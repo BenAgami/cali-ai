@@ -26,26 +26,32 @@ export const dipRubric: ExerciseRubric = {
   weights: { ROM: 0.5, CORE: 0.5, SYMMETRY: 0 },
   buildSetContext: () => ({}),
   primarySignal: (series, side) => {
-    const s = sideIndices(requireSide(side));
+    const joints = sideIndices(requireSide(side));
     return {
       signal: series.points.map((_, frame) => {
-        const angle = frameAngle(series, frame, s.shoulder, s.elbow, s.wrist);
+        const angle = frameAngle(
+          series,
+          frame,
+          joints.shoulder,
+          joints.elbow,
+          joints.wrist,
+        );
         return Number.isFinite(angle) ? angle : null;
       }),
       params: { restLevel: "high", minAmplitude: 40, ...DEFAULT_SEGMENTATION },
     };
   },
   extractFeatures: (series, rep, side) => {
-    const s = sideIndices(requireSide(side));
+    const joints = sideIndices(requireSide(side));
     const frames = repFrames(rep);
     const elbows = frames.map((frame) =>
-      frameAngle(series, frame, s.shoulder, s.elbow, s.wrist),
+      frameAngle(series, frame, joints.shoulder, joints.elbow, joints.wrist),
     );
     const hipX: number[] = [];
     const torsos: number[] = [];
     for (const frame of frames) {
-      const hip = jointPoint(series, frame, s.hip);
-      const shoulder = jointPoint(series, frame, s.shoulder);
+      const hip = jointPoint(series, frame, joints.hip);
+      const shoulder = jointPoint(series, frame, joints.shoulder);
       if (hip) hipX.push(hip[0]);
       if (hip && shoulder) torsos.push(distance(shoulder, hip));
     }
@@ -54,10 +60,21 @@ export const dipRubric: ExerciseRubric = {
       minElbowDeg: minOf(elbows),
       maxElbowDeg: maxOf(
         lockoutFrames(series, rep).map((frame) =>
-          frameAngle(series, frame, s.shoulder, s.elbow, s.wrist),
+          frameAngle(
+            series,
+            frame,
+            joints.shoulder,
+            joints.elbow,
+            joints.wrist,
+          ),
         ),
       ),
-      trunkLeanDeg: leanAt(series, rep.extremeIndex, s.hip, s.shoulder),
+      trunkLeanDeg: leanAt(
+        series,
+        rep.extremeIndex,
+        joints.hip,
+        joints.shoulder,
+      ),
       hipSwayRatio:
         hipX.length > 0 && torso > 0
           ? (Math.max(...hipX) - Math.min(...hipX)) / torso

@@ -27,9 +27,9 @@ const BASELINE_SEC = 1;
 
 /** Angle of the heel -> foot-index line from horizontal; NaN when missing. */
 const heelLineDeg = (series: PoseSeries, frame: number, side: Side): number => {
-  const s = sideIndices(side);
-  const heel = jointPoint(series, frame, s.heel);
-  const foot = jointPoint(series, frame, s.footIndex);
+  const joints = sideIndices(side);
+  const heel = jointPoint(series, frame, joints.heel);
+  const foot = jointPoint(series, frame, joints.footIndex);
   if (!heel || !foot) return Number.NaN;
   return (
     (Math.atan2(foot[1] - heel[1], Math.abs(foot[0] - heel[0])) * 180) / Math.PI
@@ -45,14 +45,16 @@ export const squatRubric: ExerciseRubric = {
   isAssessed: { ROM: true, CORE: true, SYMMETRY: false },
   weights: { ROM: 0.5, CORE: 0.5, SYMMETRY: 0 },
   buildSetContext: (series, side) => {
-    const s = sideIndices(requireSide(side));
+    const joints = sideIndices(requireSide(side));
     const start = series.timestampsSec[0] ?? 0;
-    const baseline = series.timestampsSec.flatMap((t, frame) =>
-      t - start < BASELINE_SEC ? [heelLineDeg(series, frame, side!)] : [],
+    const baseline = series.timestampsSec.flatMap((timestampSec, frame) =>
+      timestampSec - start < BASELINE_SEC
+        ? [heelLineDeg(series, frame, side!)]
+        : [],
     );
     // Unmasked points: a low-visibility knee must still yield a thigh length.
     const thighs = series.rawPoints.map((row) =>
-      distance(row[s.hip], row[s.knee]),
+      distance(row[joints.hip], row[joints.knee]),
     );
     return {
       heelBaselineDeg: median(baseline.filter((v) => Number.isFinite(v))),
@@ -60,11 +62,17 @@ export const squatRubric: ExerciseRubric = {
     };
   },
   primarySignal: (series, side, context) => {
-    const s = sideIndices(requireSide(side));
+    const joints = sideIndices(requireSide(side));
     if (isKneeReliable(series, side!)) {
       return {
         signal: series.points.map((_, frame) => {
-          const angle = frameAngle(series, frame, s.hip, s.knee, s.ankle);
+          const angle = frameAngle(
+            series,
+            frame,
+            joints.hip,
+            joints.knee,
+            joints.ankle,
+          );
           return Number.isFinite(angle) ? angle : null;
         }),
         params: {
@@ -77,31 +85,36 @@ export const squatRubric: ExerciseRubric = {
     const thigh = context.thighLength;
     return {
       signal: series.points.map((_, frame) => {
-        const hip = jointPoint(series, frame, s.hip);
+        const hip = jointPoint(series, frame, joints.hip);
         return hip && thigh > 0 ? -hip[1] / thigh : null;
       }),
       params: { restLevel: "high", minAmplitude: 0.5, ...DEFAULT_SEGMENTATION },
     };
   },
   extractFeatures: (series, rep, side, context) => {
-    const s = sideIndices(requireSide(side));
+    const joints = sideIndices(requireSide(side));
     const knees = repFrames(rep).map((frame) =>
-      frameAngle(series, frame, s.hip, s.knee, s.ankle),
+      frameAngle(series, frame, joints.hip, joints.knee, joints.ankle),
     );
-    const hip = jointPoint(series, rep.extremeIndex, s.hip);
-    const knee = jointPoint(series, rep.extremeIndex, s.knee);
+    const hip = jointPoint(series, rep.extremeIndex, joints.hip);
+    const knee = jointPoint(series, rep.extremeIndex, joints.knee);
     const thigh = context.thighLength;
     return {
       minKneeDeg: minOf(knees),
       maxKneeDeg: maxOf(
         lockoutFrames(series, rep).map((frame) =>
-          frameAngle(series, frame, s.hip, s.knee, s.ankle),
+          frameAngle(series, frame, joints.hip, joints.knee, joints.ankle),
         ),
       ),
       hipBelowKnee:
         hip && knee && thigh > 0 ? (hip[1] - knee[1]) / thigh : Number.NaN,
-      trunkLeanDeg: leanAt(series, rep.extremeIndex, s.hip, s.shoulder),
-      shinLeanDeg: leanAt(series, rep.extremeIndex, s.ankle, s.knee),
+      trunkLeanDeg: leanAt(
+        series,
+        rep.extremeIndex,
+        joints.hip,
+        joints.shoulder,
+      ),
+      shinLeanDeg: leanAt(series, rep.extremeIndex, joints.ankle, joints.knee),
       heelRiseDeg: Math.abs(
         heelLineDeg(series, rep.extremeIndex, side!) - context.heelBaselineDeg,
       ),

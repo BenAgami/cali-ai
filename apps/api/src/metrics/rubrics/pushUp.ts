@@ -30,34 +30,46 @@ export const pushUpRubric: ExerciseRubric = {
   weights: { ROM: 0.5, CORE: 0.5, SYMMETRY: 0 },
   buildSetContext: () => ({}),
   primarySignal: (series, side) => {
-    const s = sideIndices(requireSide(side));
+    const joints = sideIndices(requireSide(side));
     return {
       signal: series.points.map((_, frame) => {
-        const angle = frameAngle(series, frame, s.shoulder, s.elbow, s.wrist);
+        const angle = frameAngle(
+          series,
+          frame,
+          joints.shoulder,
+          joints.elbow,
+          joints.wrist,
+        );
         return Number.isFinite(angle) ? angle : null;
       }),
       params: { restLevel: "high", minAmplitude: 40, ...DEFAULT_SEGMENTATION },
     };
   },
   extractFeatures: (series, rep, side) => {
-    const s = sideIndices(requireSide(side));
+    const joints = sideIndices(requireSide(side));
     const frames = repFrames(rep);
     const offsets = frames.map((frame) => {
-      const shoulder = jointPoint(series, frame, s.shoulder);
-      const hip = jointPoint(series, frame, s.hip);
-      const ankle = jointPoint(series, frame, s.ankle);
+      const shoulder = jointPoint(series, frame, joints.shoulder);
+      const hip = jointPoint(series, frame, joints.hip);
+      const ankle = jointPoint(series, frame, joints.ankle);
       return shoulder && hip && ankle
         ? hipOffsetRatio(shoulder, hip, ankle)
         : Number.NaN;
     });
     const elbows = frames.map((frame) =>
-      frameAngle(series, frame, s.shoulder, s.elbow, s.wrist),
+      frameAngle(series, frame, joints.shoulder, joints.elbow, joints.wrist),
     );
     return {
       minElbowDeg: minOf(elbows),
       maxElbowDeg: maxOf(
         lockoutFrames(series, rep).map((frame) =>
-          frameAngle(series, frame, s.shoulder, s.elbow, s.wrist),
+          frameAngle(
+            series,
+            frame,
+            joints.shoulder,
+            joints.elbow,
+            joints.wrist,
+          ),
         ),
       ),
       meanHipOffset: mean(offsets.filter((v) => Number.isFinite(v))),
