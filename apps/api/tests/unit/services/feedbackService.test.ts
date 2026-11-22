@@ -10,7 +10,7 @@ import feedbackService, {
 } from "../../../src/services/feedbackService";
 import {
   createFakeLlmProvider,
-  type FormFakeStep,
+  type FormFeedbackFakeStep,
 } from "../helpers/fakeLlmProvider";
 import { COMMON_FORBIDDEN_TOPICS } from "../../../src/metrics/rubrics/shared";
 import { makeScoredMetrics } from "../helpers/scoredMetrics";
@@ -52,7 +52,7 @@ const goodDraft = (
   ...overrides,
 });
 
-const result = (feedback: FormFeedbackDraft): FormFakeStep => ({
+const result = (feedback: FormFeedbackDraft): FormFeedbackFakeStep => ({
   feedback,
   model: "claude-sonnet-5-5",
   usage,
@@ -61,10 +61,10 @@ const result = (feedback: FormFeedbackDraft): FormFakeStep => ({
 const log = { warn: vi.fn() } as unknown as Logger;
 
 const run = (
-  steps: FormFakeStep[],
+  steps: FormFeedbackFakeStep[],
   overrides: { metrics?: ReturnType<typeof makeScoredMetrics> } = {},
 ) => {
-  const provider = createFakeLlmProvider([], steps);
+  const provider = createFakeLlmProvider({ formFeedbackSteps: steps });
   vi.mocked(getLlmProvider).mockReturnValue(provider);
   const promise = feedbackService.generateFormFeedback({
     metrics: overrides.metrics ?? makeScoredMetrics(),
@@ -297,10 +297,9 @@ describe("feedbackService.generateFormFeedback", () => {
   it("throws TIMEOUT instead of repairing when the budget is spent", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     try {
-      const provider = createFakeLlmProvider(
-        [],
-        [result(goodDraft({ positives: [] }))],
-      );
+      const provider = createFakeLlmProvider({
+        formFeedbackSteps: [result(goodDraft({ positives: [] }))],
+      });
       provider.generateFormFeedback.mockImplementationOnce(() => {
         vi.advanceTimersByTime(env.analysis.llmTimeoutMs);
         return Promise.resolve(result(goodDraft({ positives: [] })) as never);
