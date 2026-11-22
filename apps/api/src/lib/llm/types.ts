@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 export type LlmErrorCode =
   | "RATE_LIMITED"
   | "TIMEOUT"
@@ -18,19 +20,25 @@ export class LlmError extends Error {
 
 export type LlmEffort = "low" | "medium" | "high";
 
-export type WorkoutPlanDraftExercise = {
-  exerciseCode: string;
-  sets: number;
-  reps: number | null;
-  durationSecs: number | null;
-  restSecs: number;
-};
+// The API ignores min/max, so ranges are re-validated server-side.
+export const buildPlanOutputSchema = (codes: [string, ...string[]]) =>
+  z.object({
+    name: z.string(),
+    note: z.string().nullable(),
+    exercises: z.array(
+      z.object({
+        exerciseCode: z.enum(codes),
+        sets: z.number().int(),
+        reps: z.number().int().nullable(),
+        durationSecs: z.number().int().nullable(),
+        restSecs: z.number().int(),
+      }),
+    ),
+  });
 
-export type WorkoutPlanDraft = {
-  name: string;
-  note: string | null;
-  exercises: WorkoutPlanDraftExercise[];
-};
+export type WorkoutPlanDraft = z.infer<
+  ReturnType<typeof buildPlanOutputSchema>
+>;
 
 export type WorkoutPlanRequest = {
   model: string;
@@ -49,16 +57,28 @@ export type WorkoutPlanResult = {
   usage: { inputTokens: number; outputTokens: number };
 };
 
-export type FormFeedbackDraft = {
-  summary: string;
-  positives: { text: string; repNumbers: number[] }[];
-  corrections: {
-    errorTag: string;
-    repNumbers: number[];
-    cue: string;
-    detail: string;
-  }[];
-};
+export const buildFormFeedbackOutputSchema = (allowedTags: string[]) =>
+  z.object({
+    summary: z.string(),
+    positives: z.array(
+      z.object({ text: z.string(), repNumbers: z.array(z.number().int()) }),
+    ),
+    corrections: z.array(
+      z.object({
+        errorTag:
+          allowedTags.length > 0
+            ? z.enum(allowedTags as [string, ...string[]])
+            : z.string(),
+        repNumbers: z.array(z.number().int()),
+        cue: z.string(),
+        detail: z.string(),
+      }),
+    ),
+  });
+
+export type FormFeedbackDraft = z.infer<
+  ReturnType<typeof buildFormFeedbackOutputSchema>
+>;
 
 export type FormFeedbackRequest = {
   model: string;
