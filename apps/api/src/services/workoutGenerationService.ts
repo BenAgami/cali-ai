@@ -210,7 +210,7 @@ export class WorkoutGenerationService {
     previousIssues: string[] | undefined,
   ): Promise<AttemptOutcome> {
     const { context, catalog } = run;
-    const { system, userPrompt } = buildWorkoutPlanPrompt({
+    const { system, user } = buildWorkoutPlanPrompt({
       experienceLevel: context.experienceLevel,
       goal: context.goal,
       heightCm: context.heightCm,
@@ -226,7 +226,7 @@ export class WorkoutGenerationService {
       timeoutMs: attempt.timeoutMs,
       signal: run.signal,
       system,
-      userPrompt,
+      user,
       exerciseCodes: catalog.codes,
     });
 

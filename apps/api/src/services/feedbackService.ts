@@ -202,7 +202,7 @@ class FeedbackService {
           timeoutMs: remaining,
           signal,
           system,
-          userPrompt: user,
+          user,
           allowedTags: metrics.corrections.map((c) => c.tag),
         });
       } catch (error) {

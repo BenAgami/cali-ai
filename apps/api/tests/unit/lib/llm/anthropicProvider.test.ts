@@ -34,7 +34,7 @@ const baseRequest = () => ({
   timeoutMs: 5000,
   signal: new AbortController().signal,
   system: "sys",
-  userPrompt: "usr",
+  user: "usr",
 });
 
 const makeWorkoutPlanRequest = (

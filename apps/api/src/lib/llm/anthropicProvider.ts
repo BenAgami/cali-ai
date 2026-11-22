@@ -66,7 +66,7 @@ export class AnthropicProvider implements LlmProvider {
           model: req.model,
           max_tokens: req.maxTokens,
           system: req.system,
-          messages: [{ role: "user", content: req.userPrompt }],
+          messages: [{ role: "user", content: req.user }],
           output_config: {
             format: zodOutputFormat(buildPlanOutputSchema(req.exerciseCodes)),
             effort: req.effort,
@@ -100,7 +100,7 @@ export class AnthropicProvider implements LlmProvider {
           model: req.model,
           max_tokens: req.maxTokens,
           system: req.system,
-          messages: [{ role: "user", content: req.userPrompt }],
+          messages: [{ role: "user", content: req.user }],
           output_config: {
             format: zodOutputFormat(
               buildFormFeedbackOutputSchema(req.allowedTags),

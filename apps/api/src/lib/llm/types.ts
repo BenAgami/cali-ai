@@ -47,7 +47,7 @@ export type WorkoutPlanRequest = {
   timeoutMs: number;
   signal: AbortSignal;
   system: string;
-  userPrompt: string;
+  user: string;
   exerciseCodes: [string, ...string[]];
 };
 
@@ -87,7 +87,7 @@ export type FormFeedbackRequest = {
   timeoutMs: number;
   signal: AbortSignal;
   system: string;
-  userPrompt: string;
+  user: string;
   allowedTags: string[];
 };
 

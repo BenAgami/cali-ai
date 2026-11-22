@@ -78,7 +78,7 @@ const lastIssues = (
   provider: ReturnType<typeof createFakeLlmProvider>,
 ): string => {
   const req = provider.generateFormFeedback.mock.calls.at(-1)?.[0];
-  return req?.userPrompt ?? "";
+  return req?.user ?? "";
 };
 
 describe("feedbackService.generateFormFeedback", () => {
