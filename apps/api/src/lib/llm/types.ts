@@ -57,49 +57,6 @@ export type WorkoutPlanResult = {
   usage: { inputTokens: number; outputTokens: number };
 };
 
-export const buildFormFeedbackOutputSchema = (allowedTags: string[]) =>
-  z.object({
-    summary: z.string(),
-    positives: z.array(
-      z.object({ text: z.string(), repNumbers: z.array(z.number().int()) }),
-    ),
-    corrections: z.array(
-      z.object({
-        errorTag:
-          allowedTags.length > 0
-            ? z.enum(allowedTags as [string, ...string[]])
-            : z.string(),
-        repNumbers: z.array(z.number().int()),
-        cue: z.string(),
-        detail: z.string(),
-      }),
-    ),
-  });
-
-export type FormFeedbackDraft = z.infer<
-  ReturnType<typeof buildFormFeedbackOutputSchema>
->;
-
-export type FormFeedbackRequest = {
-  model: string;
-  effort: LlmEffort;
-  maxTokens: number;
-  timeoutMs: number;
-  signal: AbortSignal;
-  system: string;
-  user: string;
-  allowedTags: string[];
-};
-
-export type FormFeedbackResult = {
-  feedback: FormFeedbackDraft;
-  model: string;
-  usage: { inputTokens: number; outputTokens: number };
-};
-
 export interface LlmProvider {
   generateWorkoutPlan(request: WorkoutPlanRequest): Promise<WorkoutPlanResult>;
-  generateFormFeedback(
-    request: FormFeedbackRequest,
-  ): Promise<FormFeedbackResult>;
 }

@@ -2,7 +2,6 @@ import Anthropic from "@anthropic-ai/sdk";
 
 import { AnthropicProvider } from "../../../../src/lib/llm/anthropicProvider";
 import {
-  type FormFeedbackRequest,
   LlmError,
   type WorkoutPlanRequest,
 } from "../../../../src/lib/llm/types";
@@ -21,12 +20,6 @@ const workoutPlan = {
   ],
 };
 
-const formFeedback = {
-  summary: "Solid set.",
-  positives: [{ text: "Great depth", repNumbers: [1] }],
-  corrections: [],
-};
-
 const baseRequest = () => ({
   model: "claude-haiku-5-5",
   effort: "low" as const,
@@ -40,10 +33,6 @@ const baseRequest = () => ({
 const makeWorkoutPlanRequest = (
   exerciseCodes: [string, ...string[]] = ["push-up", "squat"],
 ): WorkoutPlanRequest => ({ ...baseRequest(), exerciseCodes });
-
-const makeFormFeedbackRequest = (
-  allowedTags: string[] = [],
-): FormFeedbackRequest => ({ ...baseRequest(), allowedTags });
 
 const setup = () => {
   const parse = vi.fn();
@@ -96,15 +85,6 @@ const methodCases: MethodCase[] = [
     invoke: (provider) => {
       const request = makeWorkoutPlanRequest();
       return { request, result: provider.generateWorkoutPlan(request) };
-    },
-  },
-  {
-    method: "generateFormFeedback",
-    resultKey: "feedback",
-    output: formFeedback,
-    invoke: (provider) => {
-      const request = makeFormFeedbackRequest();
-      return { request, result: provider.generateFormFeedback(request) };
     },
   },
 ];
@@ -223,28 +203,6 @@ describe("AnthropicProvider", () => {
       expect(outputSchema(parse)).toContain(
         'enum: [\\"push-up\\",\\"squat\\"]',
       );
-    });
-  });
-
-  describe("generateFormFeedback output schema", () => {
-    it("restricts errorTag to an enum of the allowed tags", async () => {
-      const { parse, provider } = setup();
-      parse.mockResolvedValue(okMessage(formFeedback));
-
-      await provider.generateFormFeedback(
-        makeFormFeedbackRequest(["PU_HIP_SAG"]),
-      );
-
-      expect(outputSchema(parse)).toContain('enum: [\\"PU_HIP_SAG\\"]');
-    });
-
-    it("uses a plain string errorTag when there are no allowed tags", async () => {
-      const { parse, provider } = setup();
-      parse.mockResolvedValue(okMessage(formFeedback));
-
-      await provider.generateFormFeedback(makeFormFeedbackRequest([]));
-
-      expect(outputSchema(parse)).not.toContain("enum:");
     });
   });
 });

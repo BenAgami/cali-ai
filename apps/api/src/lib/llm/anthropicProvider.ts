@@ -2,10 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 
 import {
-  buildFormFeedbackOutputSchema,
   buildPlanOutputSchema,
-  type FormFeedbackRequest,
-  type FormFeedbackResult,
   LlmError,
   type LlmProvider,
   type WorkoutPlanRequest,
@@ -82,42 +79,6 @@ export class AnthropicProvider implements LlmProvider {
 
     return {
       plan,
-      model: message.model,
-      usage: {
-        inputTokens: message.usage.input_tokens,
-        outputTokens: message.usage.output_tokens,
-      },
-    };
-  }
-
-  async generateFormFeedback(
-    req: FormFeedbackRequest,
-  ): Promise<FormFeedbackResult> {
-    let message;
-    try {
-      message = await this.client.messages.parse(
-        {
-          model: req.model,
-          max_tokens: req.maxTokens,
-          system: req.system,
-          messages: [{ role: "user", content: req.user }],
-          output_config: {
-            format: zodOutputFormat(
-              buildFormFeedbackOutputSchema(req.allowedTags),
-            ),
-            effort: req.effort,
-          },
-        },
-        { signal: req.signal, timeout: req.timeoutMs, maxRetries: 0 },
-      );
-    } catch (error) {
-      throw mapAnthropicError(error);
-    }
-
-    const feedback = requireParsedOutput(message);
-
-    return {
-      feedback,
       model: message.model,
       usage: {
         inputTokens: message.usage.input_tokens,
