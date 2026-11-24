@@ -91,8 +91,7 @@ export const toPoseSeries = (
   }
 
   const aspectRatio =
-    payload.aspectRatio ??
-    (setup.orientation === "landscape" ? 16 / 9 : 9 / 16);
+    payload.aspectRatio ?? (setup.orientation === "landscape" ? 4 / 3 : 3 / 4);
   const cameraView = payload.cameraView ?? setup.cameraView;
 
   const rawPoints: Point[][] = payload.frames.map((frame) =>

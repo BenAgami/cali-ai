@@ -5,6 +5,7 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import * as ScreenOrientation from "expo-screen-orientation";
 import {
   useCameraDevice,
+  useCameraFormat,
   useCameraPermission,
 } from "react-native-vision-camera";
 import { StatusCodes } from "http-status-codes";
@@ -70,7 +71,14 @@ const WINDOW_FRAMES = SETUP_WINDOW_FRAMES * 2;
 const SECOND_MS = 1000;
 /** Keep 90% of the capture interval so ~33 ms frames thin cleanly to 15 fps. */
 const MIN_FRAME_GAP_SEC = (1 / RECORDING_TARGET_FPS) * 0.9;
-const DEFAULT_ASPECT_RATIO = 9 / 16;
+const SENSOR_ASPECT_RATIO = 4 / 3;
+/** Ranked filters: hold ~30 fps, then 4:3, then a modest resolution, since
+ * formats otherwise default to the largest, too heavy for an RGB frame processor. */
+const CAMERA_FORMAT_FILTERS = [
+  { fps: 30 },
+  { videoAspectRatio: SENSOR_ASPECT_RATIO },
+  { videoResolution: { width: 1280, height: 960 } },
+];
 const KEEP_AWAKE_TAG = "recorded-set";
 
 /**
@@ -170,6 +178,9 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
     "front",
   );
   const device = useCameraDevice(cameraPosition);
+  const format = useCameraFormat(device, CAMERA_FORMAT_FILTERS);
+  const isPortrait =
+    FORM_CAPTURE_SETUP[exerciseCode].orientation === "portrait";
 
   const [stage, setStage] = useState<Stage>("setup");
   const [setupResult, setSetupResult] = useState<SetupCheckResult>(NOT_READY);
@@ -194,7 +205,9 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
   const bufferRef = useRef<PoseFrame[]>([]);
   const lastKeptSecRef = useRef(Number.NEGATIVE_INFINITY);
   const lastFrameAtRef = useRef(0);
-  const aspectRatioRef = useRef(DEFAULT_ASPECT_RATIO);
+  const aspectRatioRef = useRef(
+    isPortrait ? 1 / SENSOR_ASPECT_RATIO : SENSOR_ASPECT_RATIO,
+  );
   const payloadRef = useRef<PoseCapturePayload | null>(null);
   const sessionIdRef = useRef<number | null>(null);
   const recordingStartedAtRef = useRef(0);
@@ -221,7 +234,7 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
   const pose = usePoseSource({
     isActive: isPoseActive,
     cameraPosition,
-    isPortrait: FORM_CAPTURE_SETUP[exerciseCode].orientation === "portrait",
+    isPortrait,
     targetFps: POSE_SOURCE_TARGET_FPS,
     onFrame,
   });
@@ -502,6 +515,7 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
     hasPermission,
     requestPermission,
     device,
+    format,
     isOrientationReady,
     onPreviewStarted,
     cameraPosition,

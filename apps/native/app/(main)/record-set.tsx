@@ -201,7 +201,7 @@ const Recorder: React.FC<RecorderProps> = ({
   }
 
   // setup | countdown | recording
-  const { cameraHandlers, device } = recorder;
+  const { cameraHandlers, device, format } = recorder;
   const isFront = recorder.cameraPosition === "front";
 
   return (
@@ -210,6 +210,7 @@ const Recorder: React.FC<RecorderProps> = ({
         <Camera
           style={StyleSheet.absoluteFill}
           device={device}
+          format={format}
           isActive
           pixelFormat="rgb"
           androidPreviewViewType="texture-view"

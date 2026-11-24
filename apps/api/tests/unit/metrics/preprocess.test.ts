@@ -41,13 +41,13 @@ describe("toPoseSeries", () => {
         .aspectRatio,
     ).toBe(2);
     expect(toPoseSeries(payloadOf(frames), "dip").aspectRatio).toBeCloseTo(
-      16 / 9,
+      4 / 3,
     );
     expect(toPoseSeries(payloadOf(frames), "squat").aspectRatio).toBeCloseTo(
-      9 / 16,
+      3 / 4,
     );
     expect(toPoseSeries(payloadOf(frames), "pull_up").aspectRatio).toBeCloseTo(
-      9 / 16,
+      3 / 4,
     );
   });
 
