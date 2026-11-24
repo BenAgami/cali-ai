@@ -52,6 +52,7 @@ const finding = (
   severity,
   label: tag,
   cue: tag,
+  detail: [tag],
   repNumbers: [1],
   affectedFraction,
 });
@@ -73,6 +74,9 @@ describe("detectFindings", () => {
       affectedFraction: 0.4,
     });
     expect(found[0].label).toBeTruthy();
+    expect(found[0].detail).toEqual(
+      pushUp.repTags.find((rule) => rule.tag === "PU_HIP_SAG")?.detail,
+    );
     expect(found[0].cue).toBeTruthy();
   });
 
@@ -141,7 +145,7 @@ describe("selectCorrections", () => {
 });
 
 describe("buildPositives", () => {
-  const dims = (
+  const dimensions = (
     rom: DimensionScore["band"],
     core: DimensionScore["band"],
   ): Record<"ROM" | "CORE" | "SYMMETRY", DimensionScore> => ({
@@ -153,7 +157,7 @@ describe("buildPositives", () => {
   it("lists good dimensions then features, capped at 2, fallback last", () => {
     const positives = buildPositives(
       reps(5),
-      dims("GOOD", "EXCELLENT"),
+      dimensions("GOOD", "EXCELLENT"),
       pushUp,
     );
     expect(positives.map((p) => p.kind)).toEqual([
@@ -175,7 +179,7 @@ describe("buildPositives", () => {
     );
     const positives = buildPositives(
       reps(5),
-      dims("GOOD", "EXCELLENT"),
+      dimensions("GOOD", "EXCELLENT"),
       pushUp,
     ).filter((p) => p.kind === "DIMENSION_GOOD");
 
@@ -186,7 +190,11 @@ describe("buildPositives", () => {
   });
 
   it("adds FULL_RANGE, CONSISTENT_DEPTH and STEADY_TEMPO when earned", () => {
-    const positives = buildPositives(reps(5), dims("FAIR", "POOR"), pushUp);
+    const positives = buildPositives(
+      reps(5),
+      dimensions("FAIR", "POOR"),
+      pushUp,
+    );
     expect(positives.map((p) => p.kind)).toEqual([
       "FULL_RANGE",
       "CONSISTENT_DEPTH",
@@ -201,7 +209,7 @@ describe("buildPositives", () => {
     }));
     const positive = buildPositives(
       set,
-      dims("FAIR", "POOR"),
+      dimensions("FAIR", "POOR"),
       getRubric("squat"),
     ).find((p) => p.kind === "FULL_RANGE");
     expect(positive?.text).toBe("You stood all the way up on every rep.");
@@ -210,7 +218,7 @@ describe("buildPositives", () => {
 
   it("skips FULL_RANGE when a lockout tag fired", () => {
     const set = reps(5, { 2: [["PU_INCOMPLETE_LOCKOUT", "LOW"]] });
-    const kinds = buildPositives(set, dims("FAIR", "POOR"), pushUp).map(
+    const kinds = buildPositives(set, dimensions("FAIR", "POOR"), pushUp).map(
       (p) => p.kind,
     );
     expect(kinds).not.toContain("FULL_RANGE");
@@ -221,7 +229,7 @@ describe("buildPositives", () => {
     const set = reps(5).map((r, i) =>
       i === 2 ? { ...r, features: { minElbowDeg: 90 } } : r,
     );
-    const kinds = buildPositives(set, dims("FAIR", "POOR"), pushUp).map(
+    const kinds = buildPositives(set, dimensions("FAIR", "POOR"), pushUp).map(
       (p) => p.kind,
     );
     expect(kinds).not.toContain("FULL_RANGE");
@@ -237,7 +245,9 @@ describe("buildPositives", () => {
       }),
     );
     expect(
-      buildPositives(set, dims("FAIR", "POOR"), pushUp).map((p) => p.kind),
+      buildPositives(set, dimensions("FAIR", "POOR"), pushUp).map(
+        (p) => p.kind,
+      ),
     ).toEqual(["COMPLETED_REPS"]);
   });
 
@@ -250,7 +260,9 @@ describe("buildPositives", () => {
       rep(i + 1, { durationSec, tags: [{ tag: "X", severity: "LOW" }] }),
     );
     expect(
-      buildPositives(steady, dims("FAIR", "POOR"), rubric).map((p) => p.kind),
+      buildPositives(steady, dimensions("FAIR", "POOR"), rubric).map(
+        (p) => p.kind,
+      ),
     ).toEqual(["STEADY_TEMPO", "COMPLETED_REPS"]);
   });
 
@@ -261,7 +273,7 @@ describe("buildPositives", () => {
       tags: [{ tag: "PU_INCOMPLETE_LOCKOUT", severity: "LOW" as const }],
       durationSec: i === 0 ? 0.4 : 3,
     }));
-    const positives = buildPositives(set, dims("POOR", "POOR"), pushUp);
+    const positives = buildPositives(set, dimensions("POOR", "POOR"), pushUp);
     expect(positives).toHaveLength(1);
     expect(positives[0].kind).toBe("COMPLETED_REPS");
   });

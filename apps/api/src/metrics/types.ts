@@ -76,6 +76,8 @@ export type DetectedFinding = {
   severity: FindingSeverity;
   label: string;
   cue: string;
+  beginnerCue?: string;
+  detail: [string, ...string[]];
   repNumbers: number[];
   affectedFraction: number;
 };
@@ -111,8 +113,8 @@ export type ScoredFormMetrics = {
   overallScore: number;
   band: FormBand;
   corrections: DetectedFinding[];
+  detectedTags: string[];
   positives: PositiveCandidate[];
-  forbiddenTopics: string[];
   metricsVersion: string;
   rubricVersion: string;
 };

@@ -1,6 +1,5 @@
 import { hipOffsetRatio, mean, linearScore } from "../geometry";
 import {
-  COMMON_FORBIDDEN_TOPICS,
   DEFAULT_SEGMENTATION,
   combine,
   definedScores,
@@ -93,6 +92,10 @@ export const pushUpRubric: ExerciseRubric = {
       dimension: "ROM",
       label: "Shallow depth",
       cue: "Lower until your chest is a fist away from the floor.",
+      detail: [
+        "Stopping high cuts the hardest part of the rep, so your chest and arms do less work.",
+        "Going lower makes every rep count for more strength.",
+      ],
       evaluate: (f) => severityAbove(f.minElbowDeg, 100, 120),
     },
     {
@@ -100,6 +103,10 @@ export const pushUpRubric: ExerciseRubric = {
       dimension: "ROM",
       label: "Arms not fully straight at the top",
       cue: "Press all the way up until your arms are straight.",
+      detail: [
+        "Finishing at the top makes each rep complete and builds strength through the full range.",
+        "Stopping just short of straight arms leaves part of the rep undone.",
+      ],
       evaluate: (f) => severityBelow(f.maxElbowDeg, 155, null),
     },
     {
@@ -107,6 +114,12 @@ export const pushUpRubric: ExerciseRubric = {
       dimension: "CORE",
       label: "Hips sagging",
       cue: "Squeeze your glutes and brace your abs to keep one straight line from head to heels.",
+      beginnerCue:
+        "Squeeze your bum and tighten your stomach so your body stays in one straight line from head to heels.",
+      detail: [
+        "When your hips drop, your core stops doing its share and the rep gets harder to control.",
+        "A straight line from head to heels keeps your core working on every rep.",
+      ],
       evaluate: (f) => severityAbove(f.meanHipOffset, 0.06, 0.12),
     },
     {
@@ -114,6 +127,10 @@ export const pushUpRubric: ExerciseRubric = {
       dimension: "CORE",
       label: "Hips piking up",
       cue: "Lower your hips so your body forms one straight line.",
+      detail: [
+        "Raising your hips takes work away from your chest and core.",
+        "Keeping your body in one line makes the push-up work as intended.",
+      ],
       evaluate: (f) => severityAbove(-f.meanHipOffset, 0.08, null),
     },
     {
@@ -121,6 +138,10 @@ export const pushUpRubric: ExerciseRubric = {
       dimension: "CORE",
       label: "Rushed reps",
       cue: "Take about a second on the way down and control the push.",
+      detail: [
+        "Moving too fast lets momentum do the work instead of your muscles.",
+        "Slower, controlled reps build more strength than fast ones.",
+      ],
       evaluate: (f) => (f.durationSec < 1.0 ? "LOW" : null),
     },
   ],
@@ -139,11 +160,13 @@ export const pushUpRubric: ExerciseRubric = {
     fullRangeTags: ["PU_INCOMPLETE_LOCKOUT"],
     rushedTag: "PU_RUSHED_TEMPO",
   },
-  forbiddenTopics: [
-    "elbow flare",
-    "neck position",
-    "shoulder blades",
-    "hand placement",
-    ...COMMON_FORBIDDEN_TOPICS,
+  linkedPairs: [
+    {
+      tags: ["PU_RUSHED_TEMPO", "PU_SHALLOW_DEPTH"],
+      text: [
+        "Rushing the reps also cut your depth short.",
+        "Moving fast made it easy to stop before reaching full depth.",
+      ],
+    },
   ],
 };

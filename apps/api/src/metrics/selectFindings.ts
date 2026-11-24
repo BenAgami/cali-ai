@@ -15,6 +15,8 @@ import type {
 } from "./types";
 
 // 05-RUBRICS section 8
+export const DETECTION_FRACTION = 0.4;
+
 const SEVERITY_WEIGHT: Record<FindingSeverity, number> = {
   LOW: 1,
   MEDIUM: 2,
@@ -23,7 +25,6 @@ const SEVERITY_WEIGHT: Record<FindingSeverity, number> = {
 const MAX_CORRECTIONS = 2;
 const MAX_FEATURE_POSITIVES = 2;
 const MAX_TEMPO_CV = 0.25;
-const DETECTION_FRACTION = 0.4;
 const FRACTION_EPSILON = 1e-9;
 
 const rankOf = (finding: DetectedFinding): number =>
@@ -64,6 +65,8 @@ export const detectFindings = (
       severity,
       label: rule.label,
       cue: rule.cue,
+      beginnerCue: rule.beginnerCue,
+      detail: rule.detail,
       repNumbers: affected.map((a) => a.repNumber),
       affectedFraction: affected.length / repCount,
     });
@@ -78,6 +81,8 @@ export const detectFindings = (
       severity: result.severity,
       label: rule.label,
       cue: rule.cue,
+      beginnerCue: rule.beginnerCue,
+      detail: rule.detail,
       repNumbers: result.repNumbers,
       affectedFraction: result.repNumbers.length / repCount,
     });

@@ -6,7 +6,10 @@ import {
 import { getRubric } from "../../../src/metrics/rubrics";
 import type { DimensionScore, RepMetrics } from "../../../src/metrics/types";
 
-const dim = (score: number | null, isAssessed = true): DimensionScore => ({
+const dimension = (
+  score: number | null,
+  isAssessed = true,
+): DimensionScore => ({
   score,
   band: null,
   isAssessed,
@@ -44,7 +47,11 @@ describe("computeOverall", () => {
   it("renormalises over assessed dimensions", () => {
     expect(
       computeOverall(
-        { ROM: dim(80), CORE: dim(60), SYMMETRY: dim(null, false) },
+        {
+          ROM: dimension(80),
+          CORE: dimension(60),
+          SYMMETRY: dimension(null, false),
+        },
         { ROM: 0.5, CORE: 0.5, SYMMETRY: 0 },
       ),
     ).toBe(70);
@@ -53,7 +60,7 @@ describe("computeOverall", () => {
   it("applies the pull_up weights", () => {
     expect(
       computeOverall(
-        { ROM: dim(90), CORE: dim(50), SYMMETRY: dim(80) },
+        { ROM: dimension(90), CORE: dimension(50), SYMMETRY: dimension(80) },
         getRubric("pull_up").weights,
       ),
     ).toBe(82);
@@ -62,7 +69,11 @@ describe("computeOverall", () => {
   it("excludes an assessed dimension that has no score", () => {
     expect(
       computeOverall(
-        { ROM: dim(80), CORE: dim(null), SYMMETRY: dim(null, false) },
+        {
+          ROM: dimension(80),
+          CORE: dimension(null),
+          SYMMETRY: dimension(null, false),
+        },
         { ROM: 0.5, CORE: 0.5, SYMMETRY: 0 },
       ),
     ).toBe(80);
@@ -75,7 +86,11 @@ describe("computeOverall with nothing to score", () => {
   it("returns null when no dimension has a score", () => {
     expect(
       computeOverall(
-        { ROM: dim(null), CORE: dim(null), SYMMETRY: dim(null, false) },
+        {
+          ROM: dimension(null),
+          CORE: dimension(null),
+          SYMMETRY: dimension(null, false),
+        },
         weights,
       ),
     ).toBeNull();
@@ -85,9 +100,9 @@ describe("computeOverall with nothing to score", () => {
     expect(
       computeOverall(
         {
-          ROM: dim(null, false),
-          CORE: dim(null, false),
-          SYMMETRY: dim(null, false),
+          ROM: dimension(null, false),
+          CORE: dimension(null, false),
+          SYMMETRY: dimension(null, false),
         },
         weights,
       ),
@@ -97,7 +112,11 @@ describe("computeOverall with nothing to score", () => {
   it("still returns 0 for a genuine zero score", () => {
     expect(
       computeOverall(
-        { ROM: dim(0), CORE: dim(0), SYMMETRY: dim(null, false) },
+        {
+          ROM: dimension(0),
+          CORE: dimension(0),
+          SYMMETRY: dimension(null, false),
+        },
         weights,
       ),
     ).toBe(0);
@@ -110,15 +129,10 @@ describe("buildDimensions", () => {
       [rep(1, { ROM: 100, CORE: 100 }), rep(2, { ROM: 100, CORE: 100 })],
       getRubric("push_up"),
     );
-    expect(result.ROM).toEqual({
-      score: 100,
-      band: "EXCELLENT",
-      isAssessed: true,
-    });
-    expect(result.SYMMETRY).toEqual({
-      score: null,
-      band: null,
-      isAssessed: false,
+    expect(result).toEqual({
+      ROM: { score: 100, band: "EXCELLENT", isAssessed: true },
+      CORE: { score: 100, band: "EXCELLENT", isAssessed: true },
+      SYMMETRY: { score: null, band: null, isAssessed: false },
     });
   });
 

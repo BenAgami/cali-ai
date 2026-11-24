@@ -1,6 +1,5 @@
 import { distance, median, linearScore } from "../geometry";
 import {
-  COMMON_FORBIDDEN_TOPICS,
   DEFAULT_SEGMENTATION,
   combine,
   definedScores,
@@ -99,6 +98,10 @@ export const dipRubric: ExerciseRubric = {
       dimension: "ROM",
       label: "Shallow depth",
       cue: "Lower until your upper arms are about parallel to the floor.",
+      detail: [
+        "Stopping high skips the deepest part of the rep, where your chest and arms work hardest.",
+        "Reaching parallel makes each rep a full one.",
+      ],
       evaluate: (f) => severityAbove(f.minElbowDeg, 110, 125),
     },
     {
@@ -107,6 +110,10 @@ export const dipRubric: ExerciseRubric = {
       dimension: "ROM",
       label: "Going very deep",
       cue: "Stop around upper arms parallel to the floor unless you've built up to deeper dips.",
+      detail: [
+        "Going much deeper than parallel is a big jump in difficulty if you haven't built up to it.",
+        "Parallel is deep enough to get the full benefit of each rep.",
+      ],
       evaluate: (f) => (f.minElbowDeg < 70 ? "LOW" : null),
     },
     {
@@ -114,6 +121,10 @@ export const dipRubric: ExerciseRubric = {
       dimension: "ROM",
       label: "Arms not fully straight at the top",
       cue: "Press up until your arms are straight.",
+      detail: [
+        "Finishing at the top makes each rep complete.",
+        "Stopping just short of straight arms leaves part of the rep undone.",
+      ],
       evaluate: (f) => severityBelow(f.maxElbowDeg, 155, null),
     },
     {
@@ -121,6 +132,10 @@ export const dipRubric: ExerciseRubric = {
       dimension: "CORE",
       label: "Leaning far forward",
       cue: "Keep your chest more upright as you lower.",
+      detail: [
+        "Leaning far forward shifts the work away from your arms.",
+        "A more upright body keeps the dip working the way it should.",
+      ],
       evaluate: (f) => severityAbove(f.trunkLeanDeg, 45, null),
     },
     {
@@ -128,6 +143,10 @@ export const dipRubric: ExerciseRubric = {
       dimension: "CORE",
       label: "Swinging",
       cue: "Keep your legs still and move only up and down.",
+      detail: [
+        "Swinging adds momentum, so your muscles do less of the work.",
+        "A still body keeps every rep controlled.",
+      ],
       evaluate: (f) => severityAbove(f.hipSwayRatio, 0.25, null),
     },
   ],
@@ -146,11 +165,12 @@ export const dipRubric: ExerciseRubric = {
     fullRangeTags: ["DIP_INCOMPLETE_LOCKOUT"],
     rushedTag: null,
   },
-  forbiddenTopics: [
-    "shoulder shrug",
-    "shoulder blades",
-    "bar width",
-    "injury",
-    ...COMMON_FORBIDDEN_TOPICS,
+  linkedPairs: [
+    {
+      tags: ["DIP_SWING", "DIP_EXCESSIVE_LEAN"],
+      text: [
+        "Swinging and leaning forward often go together, so keeping your legs still helps you stay upright.",
+      ],
+    },
   ],
 };

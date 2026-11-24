@@ -16,27 +16,6 @@ export const DEFAULT_SEGMENTATION: Pick<
   "minRepSec" | "maxRepSec" | "minValidFrameRatio"
 > = { minRepSec: 0.8, maxRepSec: 15, minValidFrameRatio: 0.6 };
 
-export const COMMON_FORBIDDEN_TOPICS = [
-  "injury",
-  "pain",
-  "medical terms",
-  "body height",
-  "body weight",
-  "how tall",
-  "how heavy",
-  "body composition",
-];
-
-const escapeRegExp = (value: string): string =>
-  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-/**
- * Matches a forbidden topic at the start of a word, so "pain" also catches
- * "painful".
- */
-export const forbiddenTopicPattern = (topic: string): RegExp =>
-  new RegExp(`\\b${escapeRegExp(topic)}`, "i");
-
 const SEVERITY_ORDER: Record<FindingSeverity, number> = {
   LOW: 1,
   MEDIUM: 2,
@@ -82,6 +61,10 @@ export const fatigueDropRule = (options: {
   dimension: "ROM",
   label: "Form faded in the last reps",
   cue: "End the set when you can't keep the same range, or rest a little longer.",
+  detail: [
+    "Your last reps lost range compared with your first ones, a sign you were getting tired.",
+    "The set started strong, but your range shrank in the final reps as you tired.",
+  ],
   evaluate: (reps) => {
     if (reps.length < 4) return null;
     const startMean = mean(

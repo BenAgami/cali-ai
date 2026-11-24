@@ -28,16 +28,6 @@ import { createWorkoutFixture } from "../helpers/db/workoutHelper";
 
 import { RegisterUserBuilder } from "../builders/registerUserBuilder";
 
-const { generateFormFeedback } = vi.hoisted(() => ({
-  generateFormFeedback: vi.fn(),
-}));
-
-// The LLM is an external I/O boundary; Postgres and Redis stay real.
-vi.mock("../../../src/lib/llm", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../../src/lib/llm")>()),
-  getLlmProvider: () => ({ generateFormFeedback }),
-}));
-
 describe("recorded set analysis result flow (FORM-08)", () => {
   let app: Application;
   let prisma: ReturnType<typeof getPrismaClient>;
@@ -67,19 +57,6 @@ describe("recorded set analysis result flow (FORM-08)", () => {
 
     await resetAnalysisQueue();
     await startWorkers();
-  });
-
-  beforeEach(() => {
-    generateFormFeedback.mockReset();
-    generateFormFeedback.mockResolvedValue({
-      feedback: {
-        summary: "Steady, controlled set.",
-        positives: [{ text: "Your tempo stayed steady", repNumbers: [1, 2] }],
-        corrections: [],
-      },
-      model: "claude-sonnet-5-5",
-      usage: { inputTokens: 100, outputTokens: 50 },
-    });
   });
 
   afterEach(() => {
@@ -150,6 +127,7 @@ describe("recorded set analysis result flow (FORM-08)", () => {
       isAssessed: false,
     });
     expect(analysis.body.data.positives.length).toBeGreaterThanOrEqual(1);
+    expect(analysis.body.data.summary).toMatch(/5 reps/);
     expect(JSON.stringify(analysis.body)).not.toContain("formScore");
 
     const recorded = await getRecordedSets(app, token, workout.id);

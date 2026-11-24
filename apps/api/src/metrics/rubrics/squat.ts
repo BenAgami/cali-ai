@@ -1,7 +1,6 @@
 import { distance, median, mean, linearScore } from "../geometry";
 import type { PoseSeries, Side } from "../types";
 import {
-  COMMON_FORBIDDEN_TOPICS,
   DEFAULT_SEGMENTATION,
   combine,
   definedScores,
@@ -138,6 +137,10 @@ export const squatRubric: ExerciseRubric = {
       dimension: "ROM",
       label: "Shallow depth",
       cue: "Sit down until your hips are level with your knees.",
+      detail: [
+        "Stopping high cuts the part of the squat where your legs work hardest.",
+        "Reaching hip level with your knees makes each rep a full one.",
+      ],
       evaluate: (f) =>
         maxSeverity(
           severityBelow(f.hipBelowKnee, -0.05, -0.2),
@@ -149,6 +152,10 @@ export const squatRubric: ExerciseRubric = {
       dimension: "CORE",
       label: "Leaning forward a lot",
       cue: "Keep your chest up and sit your hips straight down.",
+      detail: [
+        "Leaning far forward shifts the work away from your legs.",
+        "Keeping your chest up keeps the squat balanced and controlled.",
+      ],
       evaluate: (f) =>
         f.trunkLeanDeg - f.shinLeanDeg > 25 || f.trunkLeanDeg > 60
           ? "MEDIUM"
@@ -159,6 +166,10 @@ export const squatRubric: ExerciseRubric = {
       dimension: "CORE",
       label: "Heels lifting",
       cue: "Keep your whole foot on the floor and push through your heels.",
+      detail: [
+        "Lifting your heels makes you less stable and shifts your balance forward.",
+        "Flat feet give you a steady base for every rep.",
+      ],
       evaluate: (f) => severityAbove(f.heelRiseDeg, 10, null),
     },
     {
@@ -166,6 +177,10 @@ export const squatRubric: ExerciseRubric = {
       dimension: "ROM",
       label: "Not standing all the way up",
       cue: "Stand tall at the top of every rep.",
+      detail: [
+        "Standing all the way up finishes each rep before the next one starts.",
+        "Stopping short of standing tall leaves part of the rep undone.",
+      ],
       evaluate: (f) => (f.maxKneeDeg < 160 ? "LOW" : null),
     },
     {
@@ -173,6 +188,10 @@ export const squatRubric: ExerciseRubric = {
       dimension: "CORE",
       label: "Bouncing through reps",
       cue: "Control the way down and pause briefly at the bottom.",
+      detail: [
+        "Bouncing lets momentum lift you instead of your legs.",
+        "A controlled way down and a short pause make every rep count for more.",
+      ],
       evaluate: (f) => (f.durationSec < 1.0 ? "LOW" : null),
     },
   ],
@@ -191,11 +210,19 @@ export const squatRubric: ExerciseRubric = {
     fullRangeTags: ["SQ_INCOMPLETE_STAND"],
     rushedTag: "SQ_RUSHED_TEMPO",
   },
-  forbiddenTopics: [
-    "knees caving in",
-    "lower-back rounding",
-    "foot angle",
-    "knees past toes",
-    ...COMMON_FORBIDDEN_TOPICS,
+  linkedPairs: [
+    {
+      tags: ["SQ_RUSHED_TEMPO", "SQ_SHALLOW_DEPTH"],
+      text: [
+        "Bouncing through the reps also cut your depth short.",
+        "Moving fast made it easy to come up before reaching full depth.",
+      ],
+    },
+    {
+      tags: ["SQ_HEEL_RISE", "SQ_EXCESSIVE_TRUNK_LEAN"],
+      text: [
+        "Lifting your heels often tips your chest forward, so flat feet will help with both.",
+      ],
+    },
   ],
 };

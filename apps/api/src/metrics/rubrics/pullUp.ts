@@ -3,7 +3,6 @@ import { BLAZEPOSE } from "@repo/common";
 import { distance, mean, median, linearScore } from "../geometry";
 import type { Point, PoseSeries } from "../types";
 import {
-  COMMON_FORBIDDEN_TOPICS,
   DEFAULT_SEGMENTATION,
   combine,
   definedScores,
@@ -164,6 +163,10 @@ export const pullUpRubric: ExerciseRubric = {
       dimension: "ROM",
       label: "Chin not clearing the bar",
       cue: "Pull until your chin passes over the bar.",
+      detail: [
+        "Stopping short of the bar skips the top of the pull, where your back works hardest.",
+        "Getting your chin over the bar turns each rep into a full one.",
+      ],
       evaluate: (f) => severityAbove(f.mouthBelowBar, 0.03, 0.15),
     },
     {
@@ -171,6 +174,10 @@ export const pullUpRubric: ExerciseRubric = {
       dimension: "ROM",
       label: "Not lowering all the way",
       cue: "Lower until your arms are straight before the next rep.",
+      detail: [
+        "Starting each rep from a full hang trains the whole range of the pull.",
+        "Cutting the bottom short makes the reps easier and builds less strength.",
+      ],
       evaluate: (f) => severityBelow(f.maxElbowDeg, 155, null),
     },
     {
@@ -178,6 +185,10 @@ export const pullUpRubric: ExerciseRubric = {
       dimension: "SYMMETRY",
       label: "Pulling unevenly",
       cue: "Pull with both arms equally and keep your shoulders level.",
+      detail: [
+        "When one arm does more of the work, the other side falls behind.",
+        "Pulling evenly keeps both sides getting stronger at the same pace.",
+      ],
       evaluate: (f) => {
         if (f.meanElbowDiffDeg > 20 || f.maxShoulderTiltDeg > 14) return "HIGH";
         if (f.meanElbowDiffDeg > 12 || f.maxShoulderTiltDeg > 8)
@@ -190,6 +201,10 @@ export const pullUpRubric: ExerciseRubric = {
       dimension: "CORE",
       label: "Rushed reps",
       cue: "Lower yourself slowly instead of dropping.",
+      detail: [
+        "The way down builds strength too, so dropping wastes half of each rep.",
+        "Controlling the lowering makes every rep count for more.",
+      ],
       evaluate: (f) => (f.durationSec < 1.2 ? "LOW" : null),
     },
   ],
@@ -208,11 +223,13 @@ export const pullUpRubric: ExerciseRubric = {
     fullRangeTags: ["PL_NO_FULL_HANG"],
     rushedTag: "PL_RUSHED_TEMPO",
   },
-  forbiddenTopics: [
-    "kipping",
-    "body swing front-to-back",
-    "shoulder blades",
-    "grip width",
-    ...COMMON_FORBIDDEN_TOPICS,
+  linkedPairs: [
+    {
+      tags: ["PL_RUSHED_TEMPO", "PL_NO_FULL_HANG"],
+      text: [
+        "Dropping fast also made you skip the full hang at the bottom.",
+        "Lowering quickly made it easy to start the next rep before your arms were straight.",
+      ],
+    },
   ],
 };

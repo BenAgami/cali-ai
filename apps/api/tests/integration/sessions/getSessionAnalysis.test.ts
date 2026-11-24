@@ -48,11 +48,10 @@ describe("GET /api/sessions/:id/analysis", () => {
             rawFeedback: {
               metricsVersion: "1",
               rubricVersion: "1",
-              promptVersion: "1",
+              templateVersion: "1",
               repCount: 8,
               droppedRepCount: 0,
               reps: [],
-              llmUsage: null,
             },
             findings: {
               create: [

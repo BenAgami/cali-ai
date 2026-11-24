@@ -8,9 +8,6 @@ describe("dip rubric", () => {
     expect(dipRubric.exerciseCode).toBe("dip");
     expect(dipRubric.isAssessed.SYMMETRY).toBe(false);
     expect(dipRubric.weights).toEqual({ ROM: 0.5, CORE: 0.5, SYMMETRY: 0 });
-    expect(dipRubric.forbiddenTopics).toEqual(
-      expect.arrayContaining(["shoulder shrug", "bar width", "injury"]),
-    );
   });
 
   it("recovers elbow range and trunk lean, with no tags for a clean set", () => {
