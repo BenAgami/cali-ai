@@ -8,7 +8,6 @@ import { lookAheadTake, paginate } from "../utils/pagination";
 import { parseOptionalDate } from "../utils/parseDate";
 import { getUserIdByUuid } from "../utils/getUserIdByUuid";
 
-import aiPrerequisitesService from "./aiPrerequisitesService";
 import workoutService from "./workoutService";
 
 type ListWorkoutSessionsInput = {
@@ -66,7 +65,6 @@ export class WorkoutSessionService {
 
   async createSession(userUuid: string, data: CreateWorkoutSessionValues) {
     const userId = await getUserIdByUuid(this.prisma, userUuid);
-    await aiPrerequisitesService.assertAiPrerequisites(userId);
 
     const exerciseCode = normalizeString(data.exerciseCode);
     const exercise = await this.getExerciseByCode(exerciseCode);

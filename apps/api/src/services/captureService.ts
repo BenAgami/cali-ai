@@ -16,7 +16,6 @@ import { toStatusEvent } from "../utils/analysisProgress";
 import { toError } from "../utils/toError";
 import { withTimeout } from "../utils/withTimeout";
 
-import aiPrerequisitesService from "./aiPrerequisitesService";
 import analysisStateService, {
   ANALYSIS_ALREADY_STARTED_MESSAGE,
   ONLY_FAILED_RETRYABLE_MESSAGE,
@@ -31,7 +30,8 @@ const newJobId = (): string => `analysis-${randomUUID()}`;
 
 /**
  * Accepts a pose capture and queues it for analysis. Nothing heavy happens
- * here: the worker decodes the keypoints, computes metrics and calls the LLM.
+ * here: the worker decodes the keypoints, computes metrics and composes the
+ * feedback.
  */
 export class CaptureService {
   private get prisma() {
@@ -57,8 +57,6 @@ export class CaptureService {
     if (session.processingStatus !== SessionStatus.PENDING) {
       return this.acceptedRun(session);
     }
-
-    await aiPrerequisitesService.assertAiPrerequisites(session.userId);
 
     const keypoints = await encodeCapture(payload);
     const jobId = newJobId();
@@ -95,8 +93,6 @@ export class CaptureService {
     if (session.processingStatus !== SessionStatus.FAILED) {
       throw new ConflictError(ONLY_FAILED_RETRYABLE_MESSAGE);
     }
-
-    await aiPrerequisitesService.assertAiPrerequisites(session.userId);
 
     const jobId = newJobId();
     const { captureId } = await analysisStateService.restartRun(

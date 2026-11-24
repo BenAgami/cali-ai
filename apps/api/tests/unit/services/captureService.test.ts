@@ -1,11 +1,7 @@
 import { getPrismaClient, SessionStatus } from "@repo/db";
 import type { PoseCapturePayload } from "@repo/common";
 
-import {
-  ConflictError,
-  PreconditionRequiredError,
-  ServiceUnavailableError,
-} from "../../../src/errors";
+import { ConflictError, ServiceUnavailableError } from "../../../src/errors";
 
 import {
   asPrismaClient,
@@ -16,10 +12,6 @@ import {
 vi.mock("@repo/db", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@repo/db")>()),
   getPrismaClient: vi.fn(),
-}));
-
-vi.mock("../../../src/services/aiPrerequisitesService", () => ({
-  default: { assertAiPrerequisites: vi.fn() },
 }));
 
 vi.mock("../../../src/lib/progressBus", () => ({
@@ -53,8 +45,6 @@ vi.mock("../../../src/lib/logger", () => ({
 const { CaptureService } = await import("../../../src/services/captureService");
 const { default: analysisStateService } =
   await import("../../../src/services/analysisStateService");
-const { default: aiPrerequisitesService } =
-  await import("../../../src/services/aiPrerequisitesService");
 const { formAnalysisQueue } = await import("../../../src/lib/queue");
 const { logger } = await import("../../../src/lib/logger");
 
@@ -118,9 +108,6 @@ describe("CaptureService", () => {
     prisma = createPrismaMock();
     vi.mocked(getPrismaClient).mockReturnValue(asPrismaClient(prisma));
     prisma.poseCapture.count.mockResolvedValue(0);
-    vi.mocked(aiPrerequisitesService.assertAiPrerequisites).mockResolvedValue(
-      {} as never,
-    );
     service = new CaptureService();
     vi.mocked(analysisStateService.failRun).mockResolvedValue(true);
   });
@@ -221,48 +208,15 @@ describe("CaptureService", () => {
     });
   });
 
-  describe("submitCapture gating", () => {
-    it("rejects with 428 and stores nothing when prerequisites are missing", async () => {
-      stubPending();
-      vi.mocked(aiPrerequisitesService.assertAiPrerequisites).mockRejectedValue(
-        new PreconditionRequiredError("consent", "AI_CONSENT_REQUIRED"),
-      );
-
-      await expect(
-        service.submitCapture(USER, SESSION_ID, payload),
-      ).rejects.toBeInstanceOf(PreconditionRequiredError);
-      expect(aiPrerequisitesService.assertAiPrerequisites).toHaveBeenCalledWith(
-        USER_ID,
-      );
-      expect(analysisStateService.startRunWithCapture).not.toHaveBeenCalled();
-      expect(formAnalysisQueue.add).not.toHaveBeenCalled();
-    });
-  });
-
   describe("retryAnalysis", () => {
-    it("requires AI prerequisites and does not count toward the daily capture cap", async () => {
+    it("does not count toward the daily capture cap", async () => {
       stubFailed();
       vi.mocked(formAnalysisQueue.add).mockResolvedValue({} as never);
       prisma.poseCapture.count.mockResolvedValue(999);
 
       await service.retryAnalysis(USER, SESSION_ID);
 
-      expect(aiPrerequisitesService.assertAiPrerequisites).toHaveBeenCalledWith(
-        USER_ID,
-      );
       expect(prisma.poseCapture.count).not.toHaveBeenCalled();
-    });
-
-    it("rejects a retry with 428 when prerequisites are missing", async () => {
-      stubFailed();
-      vi.mocked(aiPrerequisitesService.assertAiPrerequisites).mockRejectedValue(
-        new PreconditionRequiredError("consent", "AI_CONSENT_REQUIRED"),
-      );
-
-      await expect(
-        service.retryAnalysis(USER, SESSION_ID),
-      ).rejects.toBeInstanceOf(PreconditionRequiredError);
-      expect(analysisStateService.restartRun).not.toHaveBeenCalled();
     });
 
     it("restarts a FAILED run from the stored capture", async () => {

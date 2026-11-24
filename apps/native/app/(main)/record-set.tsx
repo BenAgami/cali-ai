@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   Linking,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -18,17 +17,13 @@ import {
   isFormAnalysisExercise,
   type FormAnalysisExercise,
 } from "@repo/common";
-import AiPrerequisiteSteps from "@src/components/AiPrerequisiteSteps";
 import FramingGuide from "@src/components/form/FramingGuide";
-import { RETRY } from "@src/constants/formMessages";
 import {
   COUNTDOWN_HINT,
-  PROFILE_LOAD_ERROR,
   RETRY_UPLOAD,
   STOP,
 } from "@src/constants/recordingMessages";
 import { useTheme } from "@src/context/ThemeContext";
-import { useAiPrerequisiteSteps } from "@src/hooks/useAiPrerequisiteSteps";
 import { useRecordedSet } from "@src/hooks/useRecordedSet";
 import { baseColors } from "@src/theme/colors";
 import { parsePositiveIntParam } from "@src/utils/parsePositiveIntParam";
@@ -100,12 +95,7 @@ const Recorder: React.FC<RecorderProps> = ({
   source,
 }) => {
   const { colors } = useTheme();
-  const prerequisites = useAiPrerequisiteSteps();
   const recorder = useRecordedSet({
-    prerequisites: {
-      status: prerequisites.status,
-      refetchStatus: prerequisites.refetchStatus,
-    },
     workoutId,
     workoutLogId,
     setNumber,
@@ -120,44 +110,6 @@ const Recorder: React.FC<RecorderProps> = ({
     recorder.discard();
     router.back();
   };
-
-  if (phase === "prerequisites") {
-    return (
-      <SafeAreaView
-        style={[styles.fill, { backgroundColor: colors.background }]}
-      >
-        <ScrollView contentContainerStyle={styles.padded}>
-          {prerequisites.status === "loading" ? (
-            <ActivityIndicator size="large" color={colors.text} />
-          ) : prerequisites.status === "error" ? (
-            <View style={styles.centered}>
-              <Text style={[styles.body, { color: colors.text }]}>
-                {PROFILE_LOAD_ERROR}
-              </Text>
-              <Pressable
-                style={styles.primary}
-                onPress={() => void prerequisites.refetch()}
-                accessibilityRole="button"
-              >
-                <Text style={styles.primaryLabel}>{RETRY}</Text>
-              </Pressable>
-            </View>
-          ) : (
-            <AiPrerequisiteSteps prerequisites={prerequisites} />
-          )}
-          <Pressable
-            style={[styles.textButton]}
-            onPress={cancel}
-            accessibilityRole="button"
-          >
-            <Text style={[styles.textButtonLabel, { color: colors.text }]}>
-              Cancel
-            </Text>
-          </Pressable>
-        </ScrollView>
-      </SafeAreaView>
-    );
-  }
 
   if (phase === "permission") {
     return (
@@ -417,7 +369,6 @@ export default RecordSetScreen;
 
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: baseColors.black },
-  padded: { padding: 20, paddingBottom: 48 },
   centered: {
     flex: 1,
     alignItems: "center",

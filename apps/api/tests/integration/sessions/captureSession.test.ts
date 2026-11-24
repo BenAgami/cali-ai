@@ -21,7 +21,6 @@ import {
   submitRawCapture,
 } from "../helpers/requestSender/sessionsRequests";
 import { createExercise } from "../helpers/db/exerciseHelper";
-import { grantAiPrerequisites } from "../helpers/db/aiPrerequisitesHelper";
 
 import { PoseCaptureBuilder } from "../builders/poseCaptureBuilder";
 import { RegisterUserBuilder } from "../builders/registerUserBuilder";
@@ -43,13 +42,7 @@ describe("POST /api/sessions/:id/capture", () => {
   };
 
   const registerToken = async (): Promise<string> => {
-    const dto = new RegisterUserBuilder().build();
-    const res = await registerUser(app, dto);
-    const user = await prisma.user.findUniqueOrThrow({
-      where: { email: dto.email },
-      select: { id: true },
-    });
-    await grantAiPrerequisites(prisma, user.id);
+    const res = await registerUser(app, new RegisterUserBuilder().build());
     return res.body.data.token as string;
   };
 
@@ -289,15 +282,14 @@ describe("POST /api/sessions/:id/capture", () => {
     expect(response.body.code).toBe("ANALYSIS_FAILED");
   });
 
-  describe("consent and caps", () => {
-    const newGatedUser = async () => {
+  describe("caps", () => {
+    const newUser = async () => {
       const dto = new RegisterUserBuilder().build();
       const res = await registerUser(app, dto);
       const user = await prisma.user.findUniqueOrThrow({
         where: { email: dto.email },
         select: { id: true },
       });
-      await grantAiPrerequisites(prisma, user.id);
       return { userId: user.id, token: res.body.data.token as string };
     };
 
@@ -312,31 +304,8 @@ describe("POST /api/sessions/:id/capture", () => {
         })
       ).id;
 
-    it("returns 428 AI_CONSENT_REQUIRED for a stale consent version and stores nothing", async () => {
-      const user = await newGatedUser();
-      await prisma.user.update({
-        where: { id: user.userId },
-        data: { aiConsentVersion: "2026-11-04" },
-      });
-      const exercise = await prisma.exercise.findUniqueOrThrow({
-        where: { code: exerciseCode },
-      });
-      const sessionId = await createSetSession(user.userId, exercise.id);
-
-      const response = await submitCapture(
-        app,
-        user.token,
-        sessionId,
-        new PoseCaptureBuilder().setFrames(30).build(),
-      );
-
-      expect(response.status).toBe(StatusCodes.PRECONDITION_REQUIRED);
-      expect(response.body.code).toBe("AI_CONSENT_REQUIRED");
-      expect(await prisma.poseCapture.count({ where: { sessionId } })).toBe(0);
-    });
-
     it("returns 429 DAILY_ANALYSIS_LIMIT_REACHED once the daily cap of captures exists", async () => {
-      const user = await newGatedUser();
+      const user = await newUser();
       const exercise = await prisma.exercise.findUniqueOrThrow({
         where: { code: exerciseCode },
       });
@@ -369,7 +338,7 @@ describe("POST /api/sessions/:id/capture", () => {
 
     it("never accepts more captures than the daily cap under concurrency", async () => {
       const concurrentRequests = 5;
-      const user = await newGatedUser();
+      const user = await newUser();
       const exercise = await prisma.exercise.findUniqueOrThrow({
         where: { code: exerciseCode },
       });

@@ -1,11 +1,6 @@
 import { getPrismaClient, SessionStatus } from "@repo/db";
 
-import {
-  NotFoundError,
-  BadRequestError,
-  PreconditionRequiredError,
-} from "../../../src/errors";
-import aiPrerequisitesService from "../../../src/services/aiPrerequisitesService";
+import { NotFoundError, BadRequestError } from "../../../src/errors";
 import workoutService from "../../../src/services/workoutService";
 
 import {
@@ -19,16 +14,8 @@ vi.mock("@repo/db", async (importOriginal) => ({
   getPrismaClient: vi.fn(),
 }));
 
-vi.mock("../../../src/services/aiPrerequisitesService", () => ({
-  default: { assertAiPrerequisites: vi.fn() },
-}));
-
 vi.mock("../../../src/services/workoutService", () => ({
   default: { assertOpenWorkoutLog: vi.fn() },
-}));
-
-vi.mock("../../../src/services/aiPrerequisitesService", () => ({
-  default: { assertAiPrerequisites: vi.fn() },
 }));
 
 const { WorkoutSessionService } =
@@ -56,31 +43,9 @@ beforeEach(() => {
   prisma = createPrismaMock();
   vi.mocked(getPrismaClient).mockReturnValue(asPrismaClient(prisma));
   workoutSessionService = new WorkoutSessionService();
-  vi.mocked(aiPrerequisitesService.assertAiPrerequisites).mockResolvedValue({
-    userId: 42,
-    experienceLevel: "BEGINNER",
-    goal: { goalType: "STRENGTH", title: "Get stronger" },
-    heightCm: 180,
-    weightKg: 75,
-  });
 });
 
 describe("WorkoutSessionService.createSession", () => {
-  it("checks AI prerequisites before any exercise query and propagates failures", async () => {
-    prisma.user.findUnique.mockResolvedValue({ id: 42 });
-    vi.mocked(aiPrerequisitesService.assertAiPrerequisites).mockRejectedValue(
-      new PreconditionRequiredError("no consent", "AI_CONSENT_REQUIRED"),
-    );
-
-    await expect(
-      workoutSessionService.createSession(USER_UUID, baseDto),
-    ).rejects.toBeInstanceOf(PreconditionRequiredError);
-    expect(aiPrerequisitesService.assertAiPrerequisites).toHaveBeenCalledWith(
-      42,
-    );
-    expect(prisma.exercise.findFirst).not.toHaveBeenCalled();
-  });
-
   it("verifies workout ownership and membership when workoutId is set", async () => {
     givenUserAndExercise();
     prisma.workout.findFirst.mockResolvedValue({
@@ -155,22 +120,6 @@ describe("WorkoutSessionService.createSession", () => {
       workoutSessionService.createSession(USER_UUID, baseDto),
     ).rejects.toThrow(new NotFoundError("User not found"));
     expect(prisma.workoutSession.create).not.toHaveBeenCalled();
-  });
-
-  it("checks AI prerequisites before any exercise or workout query and propagates failures", async () => {
-    prisma.user.findUnique.mockResolvedValue({ id: 42 });
-    vi.mocked(aiPrerequisitesService.assertAiPrerequisites).mockRejectedValue(
-      new PreconditionRequiredError("no consent", "AI_CONSENT_REQUIRED"),
-    );
-
-    await expect(
-      workoutSessionService.createSession(USER_UUID, baseDto),
-    ).rejects.toBeInstanceOf(PreconditionRequiredError);
-    expect(aiPrerequisitesService.assertAiPrerequisites).toHaveBeenCalledWith(
-      42,
-    );
-    expect(prisma.exercise.findFirst).not.toHaveBeenCalled();
-    expect(prisma.workout.findFirst).not.toHaveBeenCalled();
   });
 
   it("looks up the owned workout and links the session to it", async () => {

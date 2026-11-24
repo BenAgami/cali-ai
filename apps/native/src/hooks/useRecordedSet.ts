@@ -33,14 +33,12 @@ import {
   type UploadErrorCode,
 } from "@src/constants/recordingMessages";
 import { useAnalysisTracker } from "@src/context/AnalysisTrackerContext";
-import type { AiPrerequisiteStatus } from "@src/hooks/useAiPrerequisiteSteps";
 import { useSpokenCues } from "@src/hooks/useSpokenCues";
 import type { PoseFrame } from "@src/pose/types";
 import { usePoseSource } from "@src/pose/usePoseSource";
 import { markRecordedSetDone } from "@src/state/recordedSetStore";
 
 export type RecordedSetPhase =
-  | "prerequisites"
   | "permission"
   | "setup"
   | "countdown"
@@ -147,10 +145,6 @@ const submitOrRestart = async (
 };
 
 interface UseRecordedSetParams {
-  prerequisites: {
-    status: AiPrerequisiteStatus;
-    refetchStatus: () => Promise<AiPrerequisiteStatus>;
-  };
   workoutId: number | null;
   workoutLogId: number | null;
   setNumber: number | null;
@@ -162,7 +156,6 @@ interface UseRecordedSetParams {
 
 export const useRecordedSet = (params: UseRecordedSetParams) => {
   const {
-    prerequisites,
     workoutId,
     workoutLogId,
     setNumber,
@@ -183,22 +176,16 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
   const [countdownSecondsLeft, setCountdownSecondsLeft] =
     useState(COUNTDOWN_SECS);
   const [elapsedSec, setElapsedSec] = useState(0);
-  const [hasHeldUpload, setHasHeldUpload] = useState(false);
   const [uploadErrorCode, setUploadErrorCode] =
     useState<UploadErrorCode | null>(null);
 
-  let phase: RecordedSetPhase = stage;
-  if (stage === "setup") {
-    if (prerequisites.status !== "ready") phase = "prerequisites";
-    else if (!hasPermission) phase = "permission";
-  }
+  const phase: RecordedSetPhase =
+    stage === "setup" && !hasPermission ? "permission" : stage;
   const isPoseActive =
     phase === "setup" || phase === "countdown" || phase === "recording";
 
   const phaseRef = useRef<RecordedSetPhase>(phase);
   phaseRef.current = phase;
-  const prerequisitesRef = useRef(prerequisites);
-  prerequisitesRef.current = prerequisites;
   const isRecordingRef = useRef(false);
   const onSubmittedRef = useRef(onSubmitted);
   onSubmittedRef.current = onSubmitted;
@@ -354,7 +341,6 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
     if (phase !== "countdown" || countdownSecondsLeft > 0) return;
     bufferRef.current = [];
     payloadRef.current = null;
-    setHasHeldUpload(false);
     isRecordingRef.current = true;
     recordingStartedAtRef.current = Date.now();
     setElapsedSec(0);
@@ -390,27 +376,9 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
         markRecordedSetDone({ workoutId, setNumber });
       }
       payloadRef.current = null;
-      setHasHeldUpload(false);
       setStage("submitted");
       onSubmittedRef.current();
     } catch (error) {
-      if (
-        error instanceof ApiError &&
-        error.status === Number(StatusCodes.PRECONDITION_REQUIRED)
-      ) {
-        const status = await prerequisitesRef.current.refetchStatus();
-        if (status === "ready") {
-          // The server still refuses while the fresh profile looks complete:
-          // don't loop.
-          setUploadErrorCode("UPLOAD_FAILED");
-          setStage("uploadError");
-          return;
-        }
-        // payloadRef and sessionIdRef are kept for the resume effect below.
-        setHasHeldUpload(true);
-        setStage("setup");
-        return;
-      }
       setUploadErrorCode(toUploadErrorCode(error));
       setStage("uploadError");
     }
@@ -455,19 +423,6 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
 
   // Seconds until the set ends by itself, once that is about to happen.
   const [stopsInSecs, setStopsInSecs] = useState<number | null>(null);
-  // Upload the held recording once the user has met the prerequisites.
-  useEffect(() => {
-    if (
-      stage !== "setup" ||
-      !hasHeldUpload ||
-      prerequisites.status !== "ready"
-    ) {
-      return;
-    }
-    setHasHeldUpload(false);
-    void runUpload();
-  }, [stage, hasHeldUpload, prerequisites.status, runUpload]);
-
   const finishRef = useRef(finish);
   finishRef.current = finish;
   useEffect(() => {
@@ -508,7 +463,6 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
     sessionIdRef.current = null;
     bufferRef.current = [];
     isRecordingRef.current = false;
-    setHasHeldUpload(false);
     setUploadErrorCode(null);
     setStage("setup");
   }, []);

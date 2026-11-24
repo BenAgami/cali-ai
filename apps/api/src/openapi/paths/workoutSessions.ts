@@ -32,9 +32,6 @@ registry.registerPath({
     401: errorResponse("Unauthorized"),
     404: errorResponse("Exercise, workout or workout log not found"),
     409: errorResponse("Workout log is already completed"),
-    428: errorResponse(
-      "AI prerequisites missing (PROFILE_INCOMPLETE, BODY_METRICS_REQUIRED or AI_CONSENT_REQUIRED)",
-    ),
     500: errorResponse("Internal server error"),
   },
 });
