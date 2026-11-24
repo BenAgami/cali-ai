@@ -115,7 +115,7 @@ Plans:
 
 ### Phase 5: AI Form Analysis (Camera + Post-Set)
 
-**Goal**: Users can choose to record a set; the camera and on-device pose estimation run only for recorded sets, and when such a set ends the keypoints are automatically analyzed (metrics → LLM) — user receives a form band, dimension breakdown, and rep-level coaching text with no manual upload step
+**Goal**: Users can choose to record a set; the camera and on-device pose estimation run only for recorded sets, and when such a set ends the keypoints are automatically analyzed (metrics → template feedback) — user receives a form band, dimension breakdown, and rep-level coaching text with no manual upload step
 **Depends on**: Phase 1
 **Requirements**: FORM-01, FORM-02, FORM-03, FORM-04, FORM-05, FORM-06, FORM-07, FORM-08, FORM-09, PROF-07, NOTF-02
 **Success Criteria** (what must be TRUE):
@@ -151,16 +151,16 @@ Plans:
 
 ### Phase 5.1: Training Data & Labeling (INSERTED)
 
-**Goal**: Every analysis produces a versioned label, consented sets keep their keypoints for future training, and the owner can spot-check the LLM's scores — the foundation for training an in-house form model
+**Goal**: Every analysis produces a versioned label, consented sets keep their keypoints for future training, and the owner can spot-check the rubric's scores and the template feedback — the foundation for training an in-house form model
 **Depends on**: Phase 5
 **Requirements**: DATA-01, DATA-02, DATA-03, DATA-04, DATA-05
 **Success Criteria** (what must be TRUE):
 
 1. User is asked for opt-in consent and can withdraw it; the app respects the current state
 2. Sets from non-consented users keep no raw keypoints after analysis completes
-3. Each analysis stores a label with score bucket, error tags, and the model, prompt, rubric and metrics versions
+3. Each analysis stores a label with score bucket, error tags, and the rubric, metrics and feedback template versions
 4. The owner can open a skeleton replay next to its score and record whether they agree
-5. The same stored input run through the LLM several times produces a measured agreement rate
+5. The owner's spot-check agreement with the rubric is measured per exercise and finding, as calibration evidence for the next rubric version
 6. A consented capture stores a context snapshot (body, exercise variation, set, capture quality, outcome signals) that does not change when the profile later does
    **Plans**: TBD
 

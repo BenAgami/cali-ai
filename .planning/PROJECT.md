@@ -39,14 +39,14 @@ Users can record themselves doing calisthenics exercises and get actionable AI f
 - **Monorepo:** Turborepo with `apps/api` (Express 5), `apps/native` (React Native / Expo SDK 54), `apps/web` (Next.js placeholder), shared `packages/` for DB, common schemas, and UI components
 - **Mobile:** React Native with Expo SDK 54 as a custom EAS dev build (expo-dev-client), expo-router file-based navigation; auth state is wired up through AuthContext
 - **Backend:** Three-tier REST API (Routes → Controllers → Services), PostgreSQL via Prisma 7, stateless JWT auth, Zod validation at boundary
-- **AI integration:** The form analysis pipeline (on-device keypoints → server metrics → LLM feedback) is the primary new technical surface; see docs/architecture.md
+- **AI integration:** The form analysis pipeline (on-device keypoints → server metrics → template feedback) is the primary new technical surface; see docs/architecture.md
 - **Exercise model:** Exercises are already seeded and served via API; active/inactive flag in place
 
 ## Constraints
 
 - **Tech Stack:** TypeScript monorepo, React Native / Expo for mobile, Express + PostgreSQL for backend — no stack changes
 - **Platform:** Mobile-first (iOS + Android via Expo); web is out of scope for v1
-- **AI models:** Default to Claude API for workout generation and form feedback. Pose estimation runs on-device (MoveNet via react-native-fast-tflite); the server receives keypoints, never video.
+- **AI models:** Default to Claude API for workout generation. Form feedback is composed from reviewed templates, with no LLM call (2026-11-23: an LLM call cost about $0.0067 per set, up to about 20% of a $15/month subscription for a user at the daily cap, and failed analyses whose metrics were already computed). Pose estimation runs on-device (MoveNet via react-native-fast-tflite); the server receives keypoints, never video.
 - **Existing patterns:** Follow established conventions — plain async controllers (Express 5, no asyncWrapper), validateSchema middleware, @repo/db for all DB access, @repo/common for shared schemas
 
 ## Key Decisions
@@ -58,7 +58,7 @@ Users can record themselves doing calisthenics exercises and get actionable AI f
 | Camera session with automatic post-set analysis; real-time cues deferred | One camera capture feeds the analysis — no separate upload step. Recording is offered per set, never automatic, because each analysis has a cost. | — Pending |
 | AI workout generation alongside manual builder                       | Addresses both structured planners and goal-first users                                      | — Pending |
 | Pose estimation on-device; server receives keypoints, not video      | Cheaper and lower latency than uploading video; keeps body footage on the phone              | — Pending |
-| LLM scores sets at launch; own model trained later from its labels   | Cuts cost over time. The model can match the LLM but not exceed it. Needs opt-in consent.     | — Pending |
+| Rubric scores sets and templates write the feedback at launch; own model trained later from its labels | No LLM cost per set. The model can match the rubric but not exceed it. Needs opt-in consent. | — Pending |
 | Store raw keypoints only for users who consent to training use      | Data minimization; non-consented sets keep only the result                                   | — Pending |
 | Advanced skills get researched rubrics, not trained models           | Too little data per skill; definitions are data in @repo/common                              | — Pending |
 | Pose model: BlazePose Full (33 points) | Passes 4/4 exercises (MoveNet Lightning and Thunder pass 1/4, squat only); push-up and dip scored near side only; provisional, one person; see phases/01-infrastructure/01-POSE-MODEL-DECISION.md | ✓ Good |

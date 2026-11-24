@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-AI-powered calisthenics form feedback app. Users record themselves doing exercises during a set; post-set, Claude analyzes the video and returns a form score + coaching feedback.
+AI-powered calisthenics form feedback app. Users record themselves doing exercises during a set; on-device pose tracking captures keypoints, and post-set the server scores the form and composes coaching feedback deterministically.
 
 Mobile-only for v1. Core exercises: push-up, pull-up, dip, squat.
 
@@ -34,7 +34,7 @@ Package manager: Yarn Classic 1.22.19. Task runner: Turborepo.
 
 **Environment variables** are validated at startup via Zod in `apps/api/src/config/env.ts`. Add new vars there with a schema entry — never read `process.env` directly elsewhere in the API.
 
-**Form metrics.** `apps/api/src/metrics/` is pure — no I/O, no logger. Rubric values come from `05-RUBRICS.md` and change only with a `RUBRIC_VERSION` bump (calibration evidence lives in `05-CALIBRATION.md`). Score, band and findings are computed deterministically; the LLM only phrases the server-selected findings and never scores. `formScore` is stored but never appears in a response shape (clients get the band).
+**Form metrics.** `apps/api/src/metrics/` is pure — no I/O, no logger. Rubric values come from `05-RUBRICS.md` and change only with a `RUBRIC_VERSION` bump (calibration evidence lives in `05-CALIBRATION.md`). Score, band, findings and the feedback text are all deterministic: `metrics/composeFeedback.ts` words the selected findings from reviewed template text in the rubrics (`label`, `cue`, `beginnerCue`, `detail`, `linkedPairs`) and compares with the user's previous set; no LLM is involved in form analysis. Template text changes with a `FEEDBACK_TEMPLATE_VERSION` bump and must pass `tests/unit/metrics/rubrics/templateText.test.ts`. `formScore` is stored but never appears in a response shape (clients get the band).
 
 **Logging** goes through the structured `pino` logger (`apps/api/src/lib/logger.ts`) — never `console.log`/`console.error` in `apps/api/src`. 5xx errors are always logged regardless of `NODE_ENV`. `pino-http` is the only HTTP request logger — it is mounted in every environment, with `autoLogging` disabled under `test` to keep Vitest output clean; dev readability comes from the logger's `pino-pretty` transport, which stays a devDependency since production sets `transport: undefined`. Every log line carries `service`/`env` via the logger's `base` config, and `Error` objects passed as `err` are run through `pino.stdSerializers.err` — always log errors as `{ err: error }`, never interpolate `error.message`/`error.stack` into the message string yourself. `catch (error)` bindings and rejection handlers are typed `unknown` — never pass one straight to `logger`; normalize it first with `toError` from `apps/api/src/utils/toError.ts` (e.g. `logger.error({ err: toError(error) }, "message")`), since a non-`Error` value passed bare to pino silently replaces your log message with the thrown value. Outside HTTP request context (e.g. the BullMQ worker), derive a `logger.child({ jobId, sessionId })` once per job and log through that child so job logs stay correlated — don't log through the bare `logger` singleton from within job processing.
 
@@ -57,7 +57,7 @@ syncpack (`.syncpackrc.json` at the root) is enforced in CI via `yarn deps:lint`
 What Phase 1 is building:
 
 - **Async keypoint capture**: `POST /api/sessions/:id/capture` (on-device pose keypoints, no video) returns 202 + job ID immediately
-- **BullMQ job queue** (Redis-backed): worker computes metrics from the keypoints and calls the LLM off the request thread
+- **BullMQ job queue** (Redis-backed): worker computes metrics from the keypoints and composes the feedback off the request thread
 - **SSE endpoint**: `GET /api/sessions/:id/status` streams job progress events to the client
 - **State machine**: `WorkoutSession.processingStatus` transitions PENDING → PROCESSING → COMPLETED | FAILED; stuck PROCESSING jobs auto-fail after 3 minutes
 - **Custom Expo dev build**: `react-native-vision-camera` + `react-native-fast-tflite` configured in `apps/native`

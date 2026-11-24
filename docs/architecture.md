@@ -19,7 +19,6 @@ flowchart TD
     Mobile["Mobile App (React Native)"]
     API["Backend API (Express)"]
     Worker["Analysis Worker (BullMQ)"]
-    LLM["LLM API (Claude)"]
     DB["Postgres"]
     Redis["Redis"]
 
@@ -27,8 +26,6 @@ flowchart TD
     API -->|"Store capture, enqueue"| DB
     API --> Redis
     Redis --> Worker
-    Worker -->|"Metrics + rubric"| LLM
-    LLM -->|"Score, findings"| Worker
     Worker -->|"Store result"| DB
     Worker -->|"Progress events"| API
     API -->|"SSE"| Mobile
@@ -48,8 +45,8 @@ flowchart TD
 - A setup check (framing guide, trackability, light) gates the Start button
 - Sends the keypoints to the API when the set ends, then listens for progress
   and results over SSE; an in-app banner announces the result
-- Asks for, and records, consent to send profile data and pose measurements
-  to the LLM provider
+- Asks for, and records, consent to send profile data to the LLM provider
+  for workout generation
 
 Requires a custom Expo dev build (`expo-dev-client`); it does not run in Expo Go.
 
@@ -70,22 +67,27 @@ A BullMQ worker. For each job it:
 2. Runs `computeFormMetrics` (pure TypeScript in `apps/api/src/metrics/`):
    preprocess, trackability, rep segmentation, rubric evaluation, scoring and
    finding selection
-3. If the set is `UNTRACKABLE`, short-circuits: no LLM call, the result holds
-   camera advice
-4. Otherwise asks the LLM to phrase the server-selected findings, with an
-   `AbortSignal` deadline so a timed-out call is cancelled
+3. If the set is `UNTRACKABLE`, short-circuits: no feedback text, the result
+   holds camera advice
+4. Otherwise loads the user's previous scored set of the same exercise and runs
+   `composeFeedback` (also pure, in `apps/api/src/metrics/`), which writes the
+   feedback from reviewed template text in the rubrics
 5. Persists the result with a guarded, idempotent write (a late or duplicate
    run cannot overwrite a finished one)
 6. Completes the run and emits the completion event
 
-**Score and band are deterministic; the LLM never scores.** The rubric decides
-the dimension results, the 0-100 score and the band, and chooses which
-findings are reported. The LLM only writes the wording of those findings. The
-raw score is stored for trends and is never returned by the API.
+**Score, band and feedback are deterministic; no LLM is involved.** The rubric
+decides the dimension results, the 0-100 score and the band, and chooses which
+findings are reported. `composeFeedback` words them from template text: it
+picks a phrasing variant per set (seeded by the session id), links related
+findings (a rubric's known pairs, findings on the same reps, findings only in
+the last reps), and compares the set with the previous one. The raw score is
+stored for trends and is never returned by the API.
 
-Versions stored with every result: `metrics-v1` (metrics pipeline),
+Versions stored with every result: `metrics-v2` (metrics pipeline),
 `rubric-v2` (calibrated thresholds, see `05-RUBRICS.md` and
-`05-CALIBRATION.md`) and `form-feedback-v1` (prompt), plus the LLM model.
+`05-CALIBRATION.md`) and `feedback-templates-v1` (template text and
+composition rules).
 
 ## 2.4 Database (Postgres)
 
@@ -120,12 +122,13 @@ automatically.
 
 # 4. Feedback Quality
 
-- The LLM never receives raw coordinates, only the server-selected findings
-  with their measured values, the exercise and the user's height and weight as
-  context. It does not score.
-- Output is structured and validated: up to 2 corrections, positives first.
-- Every result records the LLM model, prompt version, rubric version and
-  metrics version so results can be compared and recomputed.
+- No form data leaves our servers: feedback is composed from reviewed template
+  text, so nothing about a set is sent to an LLM provider.
+- The template text follows the rules a unit test enforces: no joint-angle
+  numbers, no medical or injury language, nothing about the user's body.
+- Output is structured: up to 2 corrections, positives first.
+- Every result records the template version, rubric version and metrics
+  version so results can be compared and recomputed.
 - Per-exercise definitions (keypoints used, metrics, target ranges, error tags,
   rubric) are data in `@repo/common`, so adding an exercise is configuration,
   not a new pipeline.
@@ -134,18 +137,18 @@ automatically.
 
 # 5. Training Data and Own Model
 
-The rubric (deterministic metrics) is the scorer at launch; the LLM only writes the coaching text. Meanwhile:
+The rubric (deterministic metrics) is the scorer at launch, and templates write the coaching text. Meanwhile:
 
 - Consented sets keep their raw keypoints. Non-consented sets keep only the
   result.
-- Planned (not built in Phase 5): each result also creates a `FormLabel` (source `RUBRIC`/`LLM`, score bucket, error
+- Planned (not built in Phase 5): each result also creates a `FormLabel` (source `RUBRIC`, score bucket, error
   tags, versions). Other label sources (`SELF_REVIEW`, `USER_RATING`,
   `OWN_MODEL`) can be added for the same capture.
 - The owner spot-checks a sample of sets by watching skeleton replays.
-- A model trained on these labels can only match the rubric and LLM, so the goal is to
-  cut cost, not to improve quality. The LLM keeps writing the coaching text.
+- A model trained on these labels can only match the rubric, so the goal is to
+  cut cost, not to improve quality. Templates keep writing the coaching text.
 - Training splits by user. The new model first runs in shadow mode, unseen by
-  users, before it replaces the LLM score.
+  users, before it replaces the rubric score.
 
 ---
 
@@ -162,7 +165,7 @@ The rubric (deterministic metrics) is the scorer at launch; the LLM only writes 
 # 6a. AI Workout Generation
 
 - Synchronous `POST /api/workouts/generate` (no queue); returns a draft plan the client previews, then saves through the normal workout endpoint.
-- Shared gate `aiPrerequisitesService.assertAiPrerequisites` checks profile completeness, AI consent and catalog; Phase 5 reuses it.
+- Shared gate `aiPrerequisitesService.assertAiPrerequisites` checks profile completeness, AI consent and catalog; Phase 5 reuses it for form analysis (where it now only supplies the experience level).
 - `LlmProvider` interface with `AnthropicProvider`: structured outputs, a per-request exercise-code enum (no exercise outside the catalog), `maxRetries: 0`, `AbortSignal` for timeouts (no `withTimeout`).
 - Attempt ladder: Haiku, then Haiku with validation feedback, then Sonnet.
 - Errors: 428 `PROFILE_INCOMPLETE`, 429 `DAILY_LIMIT_REACHED`, 409 `GENERATION_IN_PROGRESS`, 503 `GENERATION_FAILED` / `CATALOG_EMPTY`.
@@ -175,10 +178,10 @@ The rubric (deterministic metrics) is the scorer at launch; the LLM only writes 
 # 7. Architecture Principles
 
 - Pose runs where the video is, so video stays on the device.
-- Deterministic code measures; the LLM explains.
+- Deterministic code measures and explains; the LLM only plans workouts.
 - Store the least data that serves the purpose; ask before keeping more.
 - Version everything that affects a result (pose model, metrics, rubric,
-  prompt, LLM).
+  feedback templates; prompt and LLM model for generated workouts).
 - Exercises are data, not code.
 
 ---
