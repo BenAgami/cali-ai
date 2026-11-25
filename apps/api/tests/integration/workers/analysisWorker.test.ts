@@ -102,7 +102,6 @@ describe("analysis worker (real Redis + Postgres)", () => {
     const user = await prisma.user.findFirstOrThrow({
       where: { email: dto.email },
     });
-    // No level, goal, body metrics or AI consent: analysis needs none of them.
     userId = user.id;
     exerciseId = (await createExercise(prisma, { code: "push_up" })).id;
 

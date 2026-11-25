@@ -204,9 +204,6 @@ describe("session processing status transitions", () => {
       userId,
     );
 
-    // Before completeRunWithResult the result was saved in its own transaction
-    // and COMPLETED flipped afterwards, so a crash in between left a stored
-    // result on a PROCESSING session. Both now commit or neither does.
     await expect(
       service.completeRunWithResult(session.id, "job-a", async (tx) => {
         await tx.analysisResult.create({ data: { sessionId: session.id } });
