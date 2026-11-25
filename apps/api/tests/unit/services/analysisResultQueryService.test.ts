@@ -54,15 +54,13 @@ const scoredResult = (overrides: Record<string, unknown> = {}) => ({
   rawFeedback: {
     metricsVersion: "1",
     rubricVersion: "1",
-    promptVersion: "1",
+    templateVersion: "1",
     repCount: 8,
     droppedRepCount: 0,
     reps: [],
-    llmUsage: { inputTokens: 10, outputTokens: 5 },
   },
   untrackableReasons: [],
   analyzedAt: ANALYZED_AT,
-  // Supplied in the query's order: findingType asc, then sortOrder asc.
   findings: [
     finding({ description: "First", repNumbers: [1, 2], sortOrder: 0 }),
     finding({ description: "Second", sortOrder: 1 }),
@@ -368,6 +366,79 @@ describe("AnalysisResultQueryService", () => {
       await expect(
         service.getSessionAnalysis(USER, SESSION_ID),
       ).rejects.toBeInstanceOf(InternalError);
+    });
+  });
+
+  describe("getPreviousSet", () => {
+    const PERFORMED_AT = new Date("2026-11-20T10:00:00Z");
+    const input = {
+      sessionId: SESSION_ID,
+      userId: USER_ID,
+      exerciseId: 2,
+      performedAt: PERFORMED_AT,
+      rubricVersion: "1",
+    };
+    const rep = (...tags: string[]) => ({
+      repNumber: 1,
+      tags: tags.map((tag) => ({ tag, severity: "MEDIUM" })),
+    });
+
+    it("queries the latest earlier scored set of the same exercise", async () => {
+      prisma.analysisResult.findFirst.mockResolvedValue(null);
+
+      await expect(service.getPreviousSet(input)).resolves.toBeNull();
+
+      expect(prisma.analysisResult.findFirst).toHaveBeenCalledWith({
+        where: {
+          outcome: "SCORED",
+          session: {
+            id: { not: SESSION_ID },
+            userId: USER_ID,
+            exerciseId: 2,
+            performedAt: { lt: PERFORMED_AT },
+          },
+        },
+        orderBy: { session: { performedAt: "desc" } },
+        select: { rawFeedback: true },
+      });
+    });
+
+    it("counts each tag once per rep", async () => {
+      prisma.analysisResult.findFirst.mockResolvedValue({
+        rawFeedback: {
+          ...scoredResult().rawFeedback,
+          reps: [
+            rep("PU_HIP_SAG", "PU_HIP_SAG"),
+            rep("PU_HIP_SAG", "PU_SHALLOW_DEPTH"),
+            rep(),
+          ],
+        },
+      });
+
+      await expect(service.getPreviousSet(input)).resolves.toEqual({
+        repCount: 3,
+        tagCounts: { PU_HIP_SAG: 2, PU_SHALLOW_DEPTH: 1 },
+      });
+    });
+
+    it("ignores a set scored under another rubric version", async () => {
+      prisma.analysisResult.findFirst.mockResolvedValue({
+        rawFeedback: {
+          ...scoredResult().rawFeedback,
+          rubricVersion: "0",
+          reps: [rep("PU_HIP_SAG")],
+        },
+      });
+
+      await expect(service.getPreviousSet(input)).resolves.toBeNull();
+    });
+
+    it("ignores a stored row it cannot read instead of failing", async () => {
+      prisma.analysisResult.findFirst.mockResolvedValue({
+        rawFeedback: { ...scoredResult().rawFeedback, reps: [{ nope: 1 }] },
+      });
+
+      await expect(service.getPreviousSet(input)).resolves.toBeNull();
     });
   });
 });

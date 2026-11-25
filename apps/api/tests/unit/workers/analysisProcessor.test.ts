@@ -1,11 +1,9 @@
 import { UnrecoverableError } from "bullmq";
 import type { PoseCapturePayload } from "@repo/common";
 
-import { PreconditionRequiredError } from "../../../src/errors";
-import { LlmError } from "../../../src/lib/llm/types";
+import { composeFeedback } from "../../../src/metrics/composeFeedback";
 import { UnsupportedCaptureError } from "../../../src/metrics/preprocess";
 import { METRICS_VERSION } from "../../../src/metrics/types";
-import { FORM_FEEDBACK_PROMPT_VERSION } from "../../../src/prompts/formFeedbackPrompt";
 import {
   encodeCapture,
   KEYPOINTS_FORMAT,
@@ -20,13 +18,10 @@ const mockState = vi.hoisted(() => ({
   completeRunWithResult: vi.fn(),
   failRun: vi.fn(),
 }));
-const mockFeedback = vi.hoisted(() => ({ generateFormFeedback: vi.fn() }));
+const mockQuery = vi.hoisted(() => ({ getPreviousSet: vi.fn() }));
 const mockResults = vi.hoisted(() => ({
   saveScored: vi.fn(),
   saveUntrackable: vi.fn(),
-}));
-const mockPrerequisites = vi.hoisted(() => ({
-  assertAiPrerequisites: vi.fn(),
 }));
 const mockCompute = vi.hoisted(() => ({ computeFormMetrics: vi.fn() }));
 const mockChild = vi.hoisted(() => ({
@@ -39,14 +34,11 @@ const mockLogger = vi.hoisted(() => ({ child: vi.fn() }));
 vi.mock("../../../src/services/analysisStateService", () => ({
   default: mockState,
 }));
-vi.mock("../../../src/services/feedbackService", () => ({
-  default: mockFeedback,
+vi.mock("../../../src/services/analysisResultQueryService", () => ({
+  default: mockQuery,
 }));
 vi.mock("../../../src/services/formAnalysisResultService", () => ({
   default: mockResults,
-}));
-vi.mock("../../../src/services/aiPrerequisitesService", () => ({
-  default: mockPrerequisites,
 }));
 vi.mock("../../../src/metrics/computeFormMetrics", () => mockCompute);
 vi.mock("../../../src/lib/logger", () => ({ logger: mockLogger }));
@@ -57,6 +49,7 @@ import {
 } from "../../../src/workers/analysisProcessor";
 
 const fakeTx = { marker: "tx" };
+const performedAt = new Date("2026-11-20T10:00:00Z");
 
 type JobData = { sessionId: number; captureId: number };
 
@@ -75,14 +68,6 @@ const payload = (): PoseCapturePayload => ({
     ),
   })),
 });
-
-const outcome = {
-  feedback: { summary: "ok", positives: [], corrections: [] },
-  model: "claude-sonnet-5-5",
-  promptVersion: FORM_FEEDBACK_PROMPT_VERSION,
-  usage: { inputTokens: 1, outputTokens: 1 },
-  attempts: 1,
-};
 
 const untrackable = {
   outcome: "UNTRACKABLE" as const,
@@ -116,18 +101,13 @@ beforeEach(() => {
   mockState.failRun.mockResolvedValue(true);
   mockState.getAnalysisJobContext.mockResolvedValue({
     userId: 3,
+    exerciseId: 2,
     exerciseCode: "push_up",
-    exerciseDisplayName: "Push-up",
-  });
-  mockPrerequisites.assertAiPrerequisites.mockResolvedValue({
-    userId: 3,
+    performedAt,
     experienceLevel: "BEGINNER",
-    goal: { goalType: "STRENGTH", title: "First pull-up" },
-    heightCm: 180,
-    weightKg: 75,
   });
   mockCompute.computeFormMetrics.mockReturnValue(makeScoredMetrics());
-  mockFeedback.generateFormFeedback.mockResolvedValue(outcome);
+  mockQuery.getPreviousSet.mockResolvedValue(null);
   mockResults.saveScored.mockResolvedValue(true);
   mockResults.saveUntrackable.mockResolvedValue(true);
 });
@@ -140,7 +120,7 @@ describe("processAnalysisJob", () => {
       keypointsFormat: KEYPOINTS_FORMAT,
     });
 
-  it("scores the set: stages, LLM call with context and log only, save, complete", async () => {
+  it("scores the set: stages, previous set lookup, composed feedback, save, complete", async () => {
     await withCapture();
     const metrics = makeScoredMetrics();
     mockCompute.computeFormMetrics.mockReturnValue(metrics);
@@ -162,16 +142,12 @@ describe("processAnalysisJob", () => {
       [7, "job-1", "ANALYZING_REPS", 1, mockChild],
       [7, "job-1", "WRITING_FEEDBACK", 0, mockChild],
     ]);
-    expect(mockPrerequisites.assertAiPrerequisites).toHaveBeenCalledWith(3);
-    expect(mockFeedback.generateFormFeedback).toHaveBeenCalledWith({
-      metrics,
-      context: {
-        exerciseDisplayName: "Push-up",
-        experienceLevel: "BEGINNER",
-        heightCm: 180,
-        weightKg: 75,
-      },
-      log: mockChild,
+    expect(mockQuery.getPreviousSet).toHaveBeenCalledWith({
+      sessionId: 7,
+      userId: 3,
+      exerciseId: 2,
+      performedAt,
+      rubricVersion: "rubric-v0",
     });
     expect(mockState.completeRunWithResult).toHaveBeenCalledTimes(1);
     expect(mockState.completeRunWithResult).toHaveBeenCalledWith(
@@ -184,7 +160,12 @@ describe("processAnalysisJob", () => {
       fakeTx,
       7,
       metrics,
-      outcome,
+      composeFeedback({
+        metrics,
+        experienceLevel: "BEGINNER",
+        previous: null,
+        seed: 7,
+      }),
     );
     expect(mockChild.info).toHaveBeenCalledWith(
       { outcome: "SCORED", repCount: 5, band: "FAIR" },
@@ -192,7 +173,56 @@ describe("processAnalysisJob", () => {
     );
   });
 
-  it("completes an untrackable set without calling the LLM", async () => {
+  it("passes the previous set to the feedback composer", async () => {
+    await withCapture();
+    const metrics = makeScoredMetrics();
+    mockCompute.computeFormMetrics.mockReturnValue(metrics);
+    const previous = { repCount: 5, tagCounts: { PU_HIP_SAG: 5 } };
+    mockQuery.getPreviousSet.mockResolvedValue(previous);
+
+    await processAnalysisJob(makeJob());
+
+    expect(mockResults.saveScored).toHaveBeenCalledWith(
+      fakeTx,
+      7,
+      metrics,
+      composeFeedback({
+        metrics,
+        experienceLevel: "BEGINNER",
+        previous,
+        seed: 7,
+      }),
+    );
+  });
+
+  it("passes a missing experience level through to the composer", async () => {
+    await withCapture();
+    const metrics = makeScoredMetrics();
+    mockCompute.computeFormMetrics.mockReturnValue(metrics);
+    mockState.getAnalysisJobContext.mockResolvedValue({
+      userId: 3,
+      exerciseId: 2,
+      exerciseCode: "push_up",
+      performedAt,
+      experienceLevel: null,
+    });
+
+    await processAnalysisJob(makeJob());
+
+    expect(mockResults.saveScored).toHaveBeenCalledWith(
+      fakeTx,
+      7,
+      metrics,
+      composeFeedback({
+        metrics,
+        experienceLevel: null,
+        previous: null,
+        seed: 7,
+      }),
+    );
+  });
+
+  it("completes an untrackable set without writing feedback", async () => {
     await withCapture();
     mockCompute.computeFormMetrics.mockReturnValue(untrackable);
 
@@ -202,30 +232,12 @@ describe("processAnalysisJob", () => {
       "ANALYZING_REPS",
       "ANALYZING_REPS",
     ]);
-    expect(mockFeedback.generateFormFeedback).not.toHaveBeenCalled();
-    expect(mockPrerequisites.assertAiPrerequisites).not.toHaveBeenCalled();
+    expect(mockQuery.getPreviousSet).not.toHaveBeenCalled();
     expect(mockState.completeRunWithResult).toHaveBeenCalledTimes(1);
     expect(mockResults.saveUntrackable).toHaveBeenCalledWith(
       fakeTx,
       7,
       untrackable,
-    );
-  });
-
-  it("skips the LLM call and save when a newer run replaced this job", async () => {
-    await withCapture();
-    mockState.advanceStage.mockImplementation(
-      (_sessionId: number, _jobId: string, stage: string) =>
-        Promise.resolve(stage !== "WRITING_FEEDBACK"),
-    );
-
-    await processAnalysisJob(makeJob());
-
-    expect(mockFeedback.generateFormFeedback).not.toHaveBeenCalled();
-    expect(mockResults.saveScored).not.toHaveBeenCalled();
-    expect(mockState.completeRunWithResult).not.toHaveBeenCalled();
-    expect(mockChild.warn).toHaveBeenCalledWith(
-      expect.stringContaining("skipping"),
     );
   });
 
@@ -318,8 +330,10 @@ describe("processAnalysisJob", () => {
     await withCapture();
     mockState.getAnalysisJobContext.mockResolvedValue({
       userId: 3,
+      exerciseId: 9,
       exerciseCode: "plank",
-      exerciseDisplayName: "Plank",
+      performedAt,
+      experienceLevel: "BEGINNER",
     });
 
     await expect(processAnalysisJob(makeJob())).rejects.toThrow(
@@ -327,54 +341,6 @@ describe("processAnalysisJob", () => {
     );
     expect(mockCompute.computeFormMetrics).not.toHaveBeenCalled();
   });
-
-  it("abandons the job with ANALYSIS_ERROR and no LLM call when AI prerequisites lapsed", async () => {
-    await withCapture();
-    mockPrerequisites.assertAiPrerequisites.mockRejectedValue(
-      new PreconditionRequiredError("Consent needed", "AI_CONSENT_REQUIRED"),
-    );
-
-    const result = processAnalysisJob(makeJob());
-
-    await expect(result).rejects.toBeInstanceOf(UnrecoverableError);
-    await expect(result).rejects.toThrow("ANALYSIS_ERROR");
-    expect(mockFeedback.generateFormFeedback).not.toHaveBeenCalled();
-  });
-
-  it("rethrows an unexpected prerequisites error so BullMQ retries it", async () => {
-    await withCapture();
-    const boom = new Error("db down");
-    mockPrerequisites.assertAiPrerequisites.mockRejectedValue(boom);
-
-    await expect(processAnalysisJob(makeJob())).rejects.toBe(boom);
-    expect(mockFeedback.generateFormFeedback).not.toHaveBeenCalled();
-  });
-
-  it.each(["INVALID_OUTPUT", "REFUSAL"] as const)(
-    "turns an LLM %s into an unrecoverable ANALYSIS_ERROR",
-    async (code) => {
-      await withCapture();
-      mockFeedback.generateFormFeedback.mockRejectedValue(new LlmError(code));
-
-      const result = processAnalysisJob(makeJob());
-
-      await expect(result).rejects.toBeInstanceOf(UnrecoverableError);
-      await expect(result).rejects.toThrow("ANALYSIS_ERROR");
-      expect(mockResults.saveScored).not.toHaveBeenCalled();
-    },
-  );
-
-  it.each(["TIMEOUT", "RATE_LIMITED", "UNAVAILABLE"] as const)(
-    "rethrows an LLM %s unchanged so BullMQ retries",
-    async (code) => {
-      await withCapture();
-      const error = new LlmError(code);
-      mockFeedback.generateFormFeedback.mockRejectedValue(error);
-
-      await expect(processAnalysisJob(makeJob())).rejects.toBe(error);
-      expect(mockState.completeRunWithResult).not.toHaveBeenCalled();
-    },
-  );
 });
 
 describe("onAnalysisJobFailed", () => {
@@ -413,20 +379,6 @@ describe("onAnalysisJobFailed", () => {
       7,
       "job-1",
       "CAPTURE_INVALID",
-      mockChild,
-    );
-  });
-
-  it("maps an exhausted LLM timeout to LLM_TIMEOUT", async () => {
-    await onAnalysisJobFailed(
-      makeJob({ attemptsMade: 3 }),
-      new LlmError("TIMEOUT"),
-    );
-
-    expect(mockState.failRun).toHaveBeenCalledWith(
-      7,
-      "job-1",
-      "LLM_TIMEOUT",
       mockChild,
     );
   });

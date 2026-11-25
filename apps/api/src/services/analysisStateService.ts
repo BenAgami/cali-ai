@@ -1,4 +1,9 @@
-import { getPrismaClient, SessionStatus, type Prisma } from "@repo/db";
+import {
+  getPrismaClient,
+  SessionStatus,
+  type ExperienceLevel,
+  type Prisma,
+} from "@repo/db";
 import {
   ANALYSIS_LIMIT_MESSAGES,
   API_ERROR_CODES,
@@ -44,7 +49,7 @@ export type SessionSnapshot = AnalysisSnapshot & {
   bullmqJobId: string | null;
 };
 
-type WorkerStage = Extract<
+export type WorkerStage = Extract<
   AnalysisStage,
   "ANALYZING_REPS" | "WRITING_FEEDBACK"
 >;
@@ -91,9 +96,8 @@ export class AnalysisStateService {
   }
 
   /**
-   * Serializes one user's quota checks: READ COMMITTED gives each later
-   * statement a fresh snapshot, so the count after the lock sees the other
-   * transaction's committed insert.
+   * Makes one user's requests check the daily cap one at a time, so two
+   * requests at once can't both slip past it.
    */
   private async lockUserQuota(
     tx: Prisma.TransactionClient,
@@ -209,7 +213,6 @@ export class AnalysisStateService {
         throw new ConflictError(ONLY_FAILED_RETRYABLE_MESSAGE);
       }
 
-      // Last, so a refused retry rolls back without being recorded.
       await tx.analysisRetry.create({ data: { sessionId } });
     });
 
@@ -253,9 +256,8 @@ export class AnalysisStateService {
   }
 
   /**
-   * Completes the run and writes its result atomically; false (and no write)
-   * when this job no longer owns a PROCESSING session. The guarded update runs
-   * first so its row lock also serializes with failRun and the reaper.
+   * Marks the run completed and saves its result together. Returns false,
+   * saving nothing, if the run was already failed or replaced.
    */
   async completeRunWithResult(
     sessionId: number,
@@ -370,14 +372,19 @@ export class AnalysisStateService {
 
   async getAnalysisJobContext(sessionId: number): Promise<{
     userId: number;
+    exerciseId: number;
     exerciseCode: string;
-    exerciseDisplayName: string;
+    performedAt: Date;
+    experienceLevel: ExperienceLevel | null;
   } | null> {
     const session = await this.prisma.workoutSession.findUnique({
       where: { id: sessionId },
       select: {
         userId: true,
-        exercise: { select: { code: true, displayName: true } },
+        exerciseId: true,
+        performedAt: true,
+        exercise: { select: { code: true } },
+        user: { select: { experienceLevel: true } },
       },
     });
 
@@ -385,8 +392,10 @@ export class AnalysisStateService {
 
     return {
       userId: session.userId,
+      exerciseId: session.exerciseId,
       exerciseCode: session.exercise.code,
-      exerciseDisplayName: session.exercise.displayName,
+      performedAt: session.performedAt,
+      experienceLevel: session.user.experienceLevel,
     };
   }
 

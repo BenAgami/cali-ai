@@ -3,22 +3,21 @@ import {
   ANALYSIS_FAILURE_REASONS,
   isFormAnalysisExercise,
   type AnalysisFailureReason,
+  type FormAnalysisExercise,
   type PoseCapturePayload,
 } from "@repo/common";
+import type { Prisma } from "@repo/db";
 
-import { PreconditionRequiredError } from "../errors";
-import { LlmError } from "../lib/llm";
 import { logger } from "../lib/logger";
 import type { AnalysisJobData } from "../lib/queue";
+import { composeFeedback } from "../metrics/composeFeedback";
 import { computeFormMetrics } from "../metrics/computeFormMetrics";
 import { UnsupportedCaptureError } from "../metrics/preprocess";
-import analysisStateService from "../services/analysisStateService";
-import aiPrerequisitesService, {
-  type AiUserContext,
-} from "../services/aiPrerequisitesService";
-import feedbackService, {
-  type FormFeedbackOutcome,
-} from "../services/feedbackService";
+import type { FormMetrics } from "../metrics/types";
+import analysisResultQueryService from "../services/analysisResultQueryService";
+import analysisStateService, {
+  type WorkerStage,
+} from "../services/analysisStateService";
 import formAnalysisResultService from "../services/formAnalysisResultService";
 import { decodeCapture, InvalidCaptureError } from "../utils/captureCodec";
 
@@ -29,24 +28,32 @@ const toFailureReason = (error: Error): AnalysisFailureReason => {
   if (error instanceof UnrecoverableError && isFailureReason(error.message)) {
     return error.message;
   }
-  if (error instanceof LlmError && error.code === "TIMEOUT") {
-    return "LLM_TIMEOUT";
-  }
   return "ANALYSIS_ERROR";
 };
 
-/**
- * Unusable model output is permanent (the in-attempt repair already ran);
- * timeouts, rate limits and outages are rethrown so BullMQ retries them.
- */
-const toProcessingError = (error: unknown): unknown => {
-  if (
-    error instanceof LlmError &&
-    (error.code === "INVALID_OUTPUT" || error.code === "REFUSAL")
-  ) {
-    return new UnrecoverableError("ANALYSIS_ERROR");
+/** Decodes a stored capture and measures it; a bad capture can't be retried. */
+const measureCapture = async (
+  keypoints: Uint8Array,
+  exerciseCode: FormAnalysisExercise,
+): Promise<FormMetrics> => {
+  let payload: PoseCapturePayload;
+  try {
+    payload = await decodeCapture(keypoints);
+  } catch (error) {
+    if (error instanceof InvalidCaptureError) {
+      throw new UnrecoverableError("CAPTURE_INVALID");
+    }
+    throw error;
   }
-  return error;
+
+  try {
+    return computeFormMetrics(payload, exerciseCode);
+  } catch (error) {
+    if (error instanceof UnsupportedCaptureError) {
+      throw new UnrecoverableError("CAPTURE_INVALID");
+    }
+    throw error;
+  }
 };
 
 export const processAnalysisJob = async (
@@ -55,6 +62,23 @@ export const processAnalysisJob = async (
   const { sessionId, captureId } = job.data;
   const jobId = job.id ?? "";
   const log = logger.child({ jobId, sessionId });
+
+  const advance = (stage: WorkerStage, progress: number) =>
+    analysisStateService.advanceStage(sessionId, jobId, stage, progress, log);
+
+  const complete = async (
+    save: (tx: Prisma.TransactionClient) => Promise<void>,
+  ) => {
+    const isCompleted = await analysisStateService.completeRunWithResult(
+      sessionId,
+      jobId,
+      save,
+      log,
+    );
+    if (!isCompleted) {
+      log.warn("Run state changed during processing; result discarded");
+    }
+  };
 
   const capture = await analysisStateService.getCaptureForJob(
     sessionId,
@@ -71,57 +95,18 @@ export const processAnalysisJob = async (
   }
   const { exerciseCode } = jobContext;
 
-  await analysisStateService.advanceStage(
-    sessionId,
-    jobId,
-    "ANALYZING_REPS",
-    0,
-    log,
-  );
-
-  let payload: PoseCapturePayload;
-  try {
-    payload = await decodeCapture(capture.keypoints);
-  } catch (error) {
-    if (error instanceof InvalidCaptureError) {
-      throw new UnrecoverableError("CAPTURE_INVALID");
-    }
-    throw error;
-  }
-
-  let metrics: ReturnType<typeof computeFormMetrics>;
-  try {
-    metrics = computeFormMetrics(payload, exerciseCode);
-  } catch (error) {
-    if (error instanceof UnsupportedCaptureError) {
-      throw new UnrecoverableError("CAPTURE_INVALID");
-    }
-    throw error;
-  }
-
-  await analysisStateService.advanceStage(
-    sessionId,
-    jobId,
-    "ANALYZING_REPS",
-    1,
-    log,
-  );
+  await advance("ANALYZING_REPS", 0);
+  const metrics = await measureCapture(capture.keypoints, exerciseCode);
+  await advance("ANALYZING_REPS", 1);
 
   if (metrics.outcome === "UNTRACKABLE") {
     log.info(
       { outcome: metrics.outcome, reasons: metrics.reasons },
       "Form metrics computed",
     );
-
-    const isCompleted = await analysisStateService.completeRunWithResult(
-      sessionId,
-      jobId,
-      (tx) => formAnalysisResultService.saveUntrackable(tx, sessionId, metrics),
-      log,
+    await complete((tx) =>
+      formAnalysisResultService.saveUntrackable(tx, sessionId, metrics),
     );
-    if (!isCompleted) {
-      log.warn("Run state changed during processing; result discarded");
-    }
     return;
   }
 
@@ -134,64 +119,25 @@ export const processAnalysisJob = async (
     "Form metrics computed",
   );
 
-  // advanceStage is guarded on this job owning a PROCESSING session, so false
-  // means a newer run replaced it; skip the LLM call it would pay for.
-  const isRunActive = await analysisStateService.advanceStage(
+  await advance("WRITING_FEEDBACK", 0);
+
+  const previous = await analysisResultQueryService.getPreviousSet({
     sessionId,
-    jobId,
-    "WRITING_FEEDBACK",
-    0,
-    log,
+    userId: jobContext.userId,
+    exerciseId: jobContext.exerciseId,
+    performedAt: jobContext.performedAt,
+    rubricVersion: metrics.rubricVersion,
+  });
+  const feedback = composeFeedback({
+    metrics,
+    experienceLevel: jobContext.experienceLevel,
+    previous,
+    seed: sessionId,
+  });
+
+  await complete((tx) =>
+    formAnalysisResultService.saveScored(tx, sessionId, metrics, feedback),
   );
-  if (!isRunActive) {
-    log.warn("Run state changed before the LLM call; skipping it");
-    return;
-  }
-
-  let aiContext: AiUserContext;
-  try {
-    aiContext = await aiPrerequisitesService.assertAiPrerequisites(
-      jobContext.userId,
-    );
-  } catch (error) {
-    // Prerequisites lapsed after capture (e.g. consent withdrawn): never send
-    // the data to the LLM, and don't let BullMQ retry an HTTP error.
-    if (error instanceof PreconditionRequiredError) {
-      log.warn(
-        { code: error.code },
-        "AI prerequisites no longer met; analysis abandoned",
-      );
-      throw new UnrecoverableError("ANALYSIS_ERROR");
-    }
-    throw error;
-  }
-
-  let outcome: FormFeedbackOutcome;
-  try {
-    outcome = await feedbackService.generateFormFeedback({
-      metrics,
-      context: {
-        exerciseDisplayName: jobContext.exerciseDisplayName,
-        experienceLevel: aiContext.experienceLevel,
-        heightCm: aiContext.heightCm,
-        weightKg: aiContext.weightKg,
-      },
-      log,
-    });
-  } catch (error) {
-    throw toProcessingError(error);
-  }
-
-  const isCompleted = await analysisStateService.completeRunWithResult(
-    sessionId,
-    jobId,
-    (tx) =>
-      formAnalysisResultService.saveScored(tx, sessionId, metrics, outcome),
-    log,
-  );
-  if (!isCompleted) {
-    log.warn("Run state changed during processing; result discarded");
-  }
 };
 
 export const onAnalysisJobFailed = async (

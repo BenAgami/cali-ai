@@ -1,6 +1,9 @@
 import type { Prisma } from "@repo/db";
 
-import type { FormFeedbackOutcome } from "./feedbackService";
+import {
+  FEEDBACK_TEMPLATE_VERSION,
+  type FormFeedback,
+} from "../metrics/composeFeedback";
 import type {
   ScoredFormMetrics,
   UntrackableFormMetrics,
@@ -13,34 +16,25 @@ import {
 const POSITIVE_TITLE = "What went well";
 
 /**
- * Write side of form analysis. Writers run inside the caller's transaction
- * (`analysisStateService.completeRunWithResult`), which holds the run guard and
- * commits the result together with COMPLETED, so BullMQ retries and the retry
- * endpoint never duplicate findings and a superseded run writes nothing.
- * The JSON columns are built with the stored schemas the read side parses.
+ * Saves an analysis result and its findings. Call only as the `write` callback
+ * of `analysisStateService.completeRunWithResult`, which runs it only while
+ * this job still owns the session, so retried or replaced jobs save nothing.
  */
 export class FormAnalysisResultService {
   async saveScored(
     tx: Prisma.TransactionClient,
     sessionId: number,
     metrics: ScoredFormMetrics,
-    outcome: FormFeedbackOutcome,
+    feedback: FormFeedback,
   ): Promise<void> {
-    const { feedback } = outcome;
-
-    const scoreBreakdown = storedScoreBreakdownSchema.parse({
-      ROM: toStoredDimension(metrics.dimensions.ROM),
-      CORE: toStoredDimension(metrics.dimensions.CORE),
-      SYMMETRY: toStoredDimension(metrics.dimensions.SYMMETRY),
-    });
+    const scoreBreakdown = storedScoreBreakdownSchema.parse(metrics.dimensions);
     const rawFeedback = storedRawFeedbackSchema.parse({
       metricsVersion: metrics.metricsVersion,
       rubricVersion: metrics.rubricVersion,
-      promptVersion: outcome.promptVersion,
+      templateVersion: FEEDBACK_TEMPLATE_VERSION,
       repCount: metrics.repCount,
       droppedRepCount: metrics.droppedRepCount,
       reps: metrics.reps,
-      llmUsage: outcome.usage,
     });
 
     const positives = feedback.positives.map((positive, index) => ({
@@ -105,11 +99,10 @@ export class FormAnalysisResultService {
     const rawFeedback = storedRawFeedbackSchema.parse({
       metricsVersion: metrics.metricsVersion,
       rubricVersion: metrics.rubricVersion,
-      promptVersion: null,
+      templateVersion: null,
       repCount: 0,
       droppedRepCount: 0,
       reps: [],
-      llmUsage: null,
     });
 
     const data = {
@@ -133,10 +126,5 @@ export class FormAnalysisResultService {
     });
   }
 }
-
-const toStoredDimension = (dimension: {
-  score: number | null;
-  isAssessed: boolean;
-}) => ({ score: dimension.score, isAssessed: dimension.isAssessed });
 
 export default new FormAnalysisResultService();

@@ -90,15 +90,15 @@ afterEach(() => {
 
 describe("AnalysisStateService.findOwnedSession", () => {
   it("looks the session up by id and owner", async () => {
-    prisma.user.findUnique.mockResolvedValue({ id: 42 });
+    prisma.user.findUnique.mockResolvedValue({ id: USER_ID });
     prisma.workoutSession.findFirst.mockResolvedValue(snapshot());
 
     await expect(service.findOwnedSession("uuid-1", 5)).resolves.toEqual({
       ...snapshot(),
-      userId: 42,
+      userId: USER_ID,
     });
     expect(prisma.workoutSession.findFirst).toHaveBeenCalledWith({
-      where: { id: 5, userId: 42 },
+      where: { id: 5, userId: USER_ID },
       select: {
         id: true,
         processingStatus: true,
@@ -111,7 +111,7 @@ describe("AnalysisStateService.findOwnedSession", () => {
   });
 
   it("throws NotFoundError for a missing session", async () => {
-    prisma.user.findUnique.mockResolvedValue({ id: 42 });
+    prisma.user.findUnique.mockResolvedValue({ id: USER_ID });
     prisma.workoutSession.findFirst.mockResolvedValue(null);
 
     await expect(service.findOwnedSession("uuid-1", 5)).rejects.toThrow(
@@ -521,20 +521,29 @@ describe("AnalysisStateService reads", () => {
   });
 
   it("getAnalysisJobContext flattens the job context, or null when missing", async () => {
+    const performedAt = new Date("2026-11-20T10:00:00Z");
     prisma.workoutSession.findUnique.mockResolvedValueOnce({
       userId: 3,
-      exercise: { code: "push_up", displayName: "Push-up" },
+      exerciseId: 2,
+      performedAt,
+      exercise: { code: "push_up" },
+      user: { experienceLevel: "BEGINNER" },
     });
     await expect(service.getAnalysisJobContext(5)).resolves.toEqual({
       userId: 3,
+      exerciseId: 2,
       exerciseCode: "push_up",
-      exerciseDisplayName: "Push-up",
+      performedAt,
+      experienceLevel: "BEGINNER",
     });
     expect(prisma.workoutSession.findUnique).toHaveBeenCalledWith({
       where: { id: 5 },
       select: {
         userId: true,
-        exercise: { select: { code: true, displayName: true } },
+        exerciseId: true,
+        performedAt: true,
+        exercise: { select: { code: true } },
+        user: { select: { experienceLevel: true } },
       },
     });
 
