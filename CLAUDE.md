@@ -42,6 +42,8 @@ Package manager: Yarn Classic 1.22.19. Task runner: Turborepo.
 
 **Boolean names read as a yes/no question** — prefix with `is`, `has`, `can` or `should` (`isCatalogValid`, `hasRest`, `hasMore`). Applies to variables, parameters, properties and type fields, in every workspace. Don't use bare adjectives or nouns (`finalised`, `restPresent`) or verb phrases (`includeInactive`).
 
+A function named this way only answers the question (`isFormAnalysisExercise`, type guards like `isFailureReason`). A function that changes something is named for the action, even if it returns a boolean outcome (`completeRunWithResult`, `failRun`); the `is` name goes on the variable that holds the result (`isCompleted`).
+
 ## Linting & Type Checking
 
 ESLint 9 flat config (typescript-eslint, type-checked rules) at the repo root in `eslint.config.mjs`, extended by each workspace's own `eslint.config.mjs`. `apps/native` additionally applies `eslint-plugin-react-hooks`. Run `yarn lint` / `yarn check-types` from the root (Turborepo tasks) or per-workspace. `apps/api/tests/**` relaxes the `no-unsafe-*` rules since `supertest`'s `Response#body` and vitest's `Mock` are typed `any` by design, and `unbound-method` since `vi.mocked(service.method)` is an unbound method reference by construction.
