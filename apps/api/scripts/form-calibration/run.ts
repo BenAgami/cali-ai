@@ -11,7 +11,9 @@ import {
 } from "@repo/common";
 
 import { computeFormMetrics } from "../../src/metrics/computeFormMetrics";
+import { median } from "../../src/metrics/geometry";
 import { RUBRIC_VERSION } from "../../src/metrics/rubrics";
+import { finiteValues } from "../../src/metrics/rubrics/shared";
 import {
   METRICS_VERSION,
   type FormMetrics,
@@ -56,14 +58,6 @@ const runClip = (entry: ManifestEntry): ClipResult => {
     JSON.parse(raw.toString("utf8")),
   );
   return { entry, metrics: computeFormMetrics(payload, entry.exercise) };
-};
-
-const median = (values: number[]): number => {
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 0
-    ? (sorted[mid - 1] + sorted[mid]) / 2
-    : sorted[mid];
 };
 
 const clipName = (entry: ManifestEntry): string =>
@@ -131,9 +125,7 @@ const featuresBlock = ({ entry, metrics }: ClipResult): string => {
     ...new Set(metrics.reps.flatMap((rep) => Object.keys(rep.features))),
   ].sort();
   const cells = names.map((name) => {
-    const values = metrics.reps
-      .map((rep) => rep.features[name])
-      .filter((v) => Number.isFinite(v));
+    const values = finiteValues(metrics.reps.map((rep) => rep.features[name]));
     return `${name}=${values.length ? median(values).toFixed(1) : "n/a"}`;
   });
   return `- **${clipName(entry)}**: ${cells.join(", ")}`;
