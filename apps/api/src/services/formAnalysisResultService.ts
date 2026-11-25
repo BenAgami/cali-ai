@@ -76,7 +76,6 @@ export class FormAnalysisResultService {
       scoreBreakdown,
       summaryFeedback: feedback.summary,
       rawFeedback: rawFeedback as Prisma.InputJsonObject,
-      aiModelName: outcome.model,
       untrackableReasons: [],
       analyzedAt: new Date(),
     };
@@ -119,7 +118,6 @@ export class FormAnalysisResultService {
       scoreBreakdown: {},
       summaryFeedback: null,
       rawFeedback: rawFeedback as Prisma.InputJsonObject,
-      aiModelName: null,
       untrackableReasons: metrics.reasons,
       analyzedAt: new Date(),
     };

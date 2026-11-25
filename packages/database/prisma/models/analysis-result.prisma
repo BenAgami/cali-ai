@@ -12,9 +12,6 @@ model AnalysisResult {
   summaryFeedback String? @map("summary_feedback")
   rawFeedback     Json    @default("{}") @map("raw_feedback")
 
-  aiModelName    String? @map("ai_model_name") @db.VarChar(80)
-  aiModelVersion String? @map("ai_model_version") @db.VarChar(40)
-
   analyzedAt DateTime @default(now()) @map("analyzed_at")
   createdAt  DateTime @default(now()) @map("created_at")
 

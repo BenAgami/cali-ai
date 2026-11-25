@@ -77,7 +77,6 @@ describe("FormAnalysisResultService.saveScored", () => {
       outcome: "SCORED",
       formScore: 61,
       summaryFeedback: outcome.feedback.summary,
-      aiModelName: "claude-sonnet-5-5",
       untrackableReasons: [],
     });
     expect(args.update).toMatchObject({ outcome: "SCORED", formScore: 61 });

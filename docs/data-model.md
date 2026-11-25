@@ -81,8 +81,6 @@ erDiagram
         json raw_feedback
         json metrics
         text metrics_version
-        text ai_model_name
-        text ai_model_version
         text prompt_version
         text rubric_version
         timestamp analyzed_at
@@ -339,8 +337,6 @@ Fields:
   tags feed the next set's comparison with this one).
 - `metrics` JSONB NOT NULL DEFAULT `'{}'::jsonb` (per-rep metrics).
 - `metrics_version` VARCHAR(40) NULL.
-- `ai_model_name` VARCHAR(80) NULL, `ai_model_version` VARCHAR(40) NULL
-  (legacy: set while an LLM phrased the feedback; null for template feedback).
 - `prompt_version` VARCHAR(40) NULL.
 - `rubric_version` VARCHAR(40) NULL.
 - `analyzed_at` TIMESTAMPTZ DEFAULT `now()`.
