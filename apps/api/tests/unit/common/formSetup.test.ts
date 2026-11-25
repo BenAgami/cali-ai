@@ -194,7 +194,6 @@ describe("evaluateSetup", () => {
 
   it("reports TOO_FAR when the body spans 0.3 of the frame", () => {
     const { frames, aspectRatio } = makeFrames("push_up");
-    // Shrink every landmark toward the frame centre.
     const shrunk = frames.map((frame) => {
       const xs = frame.keypoints.map(([x]) => x);
       const ys = frame.keypoints.map(([, y]) => y);

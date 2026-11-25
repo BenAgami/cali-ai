@@ -85,7 +85,6 @@ export const listRecordedSets = async (
   const userUuid = requireUserUuid(req, res);
   if (!userUuid) return;
 
-  // validateSchema replaced req.query with the parsed value, defaults included.
   const query = req.query as unknown as RecordedSetsQuery;
   const data = await analysisResultQueryService.listRecordedSets(
     userUuid,
