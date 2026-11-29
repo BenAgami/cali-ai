@@ -15,7 +15,11 @@ Tag the merge commit of a phase and publish a GitHub release whose notes describ
 
    The commit must be on `origin/main`. If the phase PR hasn't merged yet, stop and say so.
 
-2. **Pick the version and confirm it.** The next phase is the next minor (`v0.4.0` → `v0.5.0`); a fix after a phase is the next patch (`v0.5.0` → `v0.5.1`). The title is `vX.Y.Z — Phase N: <name>`, with the name as written in `.planning/ROADMAP.md`. Show the user the version, title and commit, and wait for a yes.
+2. **Pick the version and confirm it.** The next phase is the next minor (`v0.4.0` → `v0.5.0`); a fix after a phase is the next patch (`v0.5.0` → `v0.5.1`). The title is `vX.Y.Z — Phase N: <name>`, with the name as written in `.planning/ROADMAP.md`.
+
+   Check that the commit already carries the new version in both places: `"version"` in `apps/native/app.json` and `info.version` in `apps/api/src/openapi/spec.ts` (`git show <merge-sha>:<path>`). If either is behind, stop and tell the user: the bump belongs in the PR being released (the phase PR, or the fix PR for a patch), before it merges, so the tagged commit is right. Don't tag a commit with the old version.
+
+   Show the user the version, title and commit, and wait for a yes.
 
 3. **Write the notes** to a file in the scratchpad, from:
    - the phase PR's description and commits
