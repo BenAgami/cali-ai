@@ -103,3 +103,7 @@ Expo Router file-based routing. Auth screens in `app/(auth)/`, main tabs in `app
 ## Planning Docs
 
 `.planning/` (`STATE.md`, `ROADMAP.md`, `REQUIREMENTS.md`) is only updated automatically by GSD commands. When work done outside GSD completes a requirement or phase, or adds or resolves a blocker, current-position item, or concern listed there, update the affected files in the same branch — never leave them for a later pass. Verify against the code before marking anything complete.
+
+## Releases
+
+One annotated tag and GitHub release per phase, named `v0.N.0` in the order phases merge into `main` (not by phase number). The tag message and release title name the phase: `v0.5.0` / `v0.5.0 — Phase 5: AI Form Analysis`. Stay on `0.x` until the POC is done; never tag `v1` or `phase-N`. A fix released after a phase is `v0.N.1`. Cut a release with `/release`.
