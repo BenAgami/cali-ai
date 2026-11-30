@@ -1,5 +1,5 @@
 import { getPrismaClient, SessionStatus } from "@repo/db";
-import type { PoseCapturePayload } from "@repo/common";
+import type { Keypoint, PoseCapturePayload } from "@repo/common";
 
 import { ConflictError, ServiceUnavailableError } from "../../../src/errors";
 
@@ -63,10 +63,7 @@ const payload: PoseCapturePayload = {
   frames: [
     {
       timestampSec: 0,
-      keypoints: Array.from(
-        { length: 17 },
-        () => [0.5, 0.5, 0.9] as [number, number, number],
-      ),
+      keypoints: Array.from({ length: 17 }, () => [0.5, 0.5, 0.9] as Keypoint),
     },
   ],
 };

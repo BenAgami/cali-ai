@@ -1,41 +1,35 @@
-import { evaluateSetEnd, type SetupFrame } from "@repo/common";
+import { evaluateSetEnd, type Keypoint, type PoseFrame } from "@repo/common";
 
 import { buildSyntheticCapture } from "../helpers/syntheticPose";
 
 const FPS = 15;
 
-const setFrames = (reps = 5): SetupFrame[] =>
+const setFrames = (reps = 5): PoseFrame[] =>
   buildSyntheticCapture({ exercise: "push_up", reps, scale: 1, fps: FPS })
     .frames;
 
 /** Appends `secs` of frames copied from the last one. */
 const withTail = (
-  frames: SetupFrame[],
+  frames: PoseFrame[],
   secs: number,
-  mutate: (frame: SetupFrame) => SetupFrame = (frame) => frame,
-): SetupFrame[] => {
+  mutate: (frame: PoseFrame) => PoseFrame = (frame) => frame,
+): PoseFrame[] => {
   const last = frames[frames.length - 1];
   if (!last) throw new Error("no frames");
   const tail = Array.from(
     { length: Math.round(secs * FPS) },
-    (_, index): SetupFrame =>
+    (_, index): PoseFrame =>
       mutate({
         timestampSec: last.timestampSec + (index + 1) / FPS,
-        keypoints: last.keypoints.map((point): [number, number, number] => [
-          ...point,
-        ]),
+        keypoints: last.keypoints.map((point): Keypoint => [...point]),
       }),
   );
   return [...frames, ...tail];
 };
 
-const hide = (frame: SetupFrame): SetupFrame => ({
+const hide = (frame: PoseFrame): PoseFrame => ({
   ...frame,
-  keypoints: frame.keypoints.map(([x, y]): [number, number, number] => [
-    x,
-    y,
-    0.1,
-  ]),
+  keypoints: frame.keypoints.map(([x, y]): Keypoint => [x, y, 0.1]),
 });
 
 describe("evaluateSetEnd", () => {

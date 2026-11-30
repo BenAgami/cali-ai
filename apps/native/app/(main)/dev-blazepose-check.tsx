@@ -8,16 +8,15 @@ import {
   useCameraDevice,
   useCameraPermission,
 } from "react-native-vision-camera";
+import { VISIBILITY_MIN, type PoseFrame } from "@repo/common";
 
 import { useTheme } from "@src/context/ThemeContext";
 import { baseColors } from "@src/theme/colors";
 import { useMediaPipePose } from "@src/pose/useMediaPipePose";
-import type { PoseFrame } from "@src/pose/types";
 
 // runAtTargetFps drops frames when the target is near half the camera rate
 // (15 on a 30 fps camera delivered ~12); 60 means unthrottled.
 const TARGET_FPS = 60;
-const VISIBILITY_THRESHOLD = 0.5;
 const LEFT_CHAIN = [11, 13, 15, 23, 27];
 const RIGHT_CHAIN = [12, 14, 16, 24, 28];
 const OVERLAY_INTERVAL_MS = 200;
@@ -41,7 +40,7 @@ const chainPercent = (frames: PoseFrame[], chain: number[]) => {
   if (frames.length === 0) return 0;
   const hits = frames.filter((frame) =>
     chain.every(
-      (index) => (frame.keypoints[index]?.[2] ?? 0) >= VISIBILITY_THRESHOLD,
+      (index) => (frame.keypoints[index]?.[2] ?? 0) >= VISIBILITY_MIN,
     ),
   ).length;
   return (hits / frames.length) * 100;
@@ -99,7 +98,7 @@ const DevBlazePoseCheck: React.FC = () => {
       if (!frame) return;
       setDots(
         frame.keypoints.flatMap(([x, y, visibility], index) =>
-          visibility >= VISIBILITY_THRESHOLD ? [{ index, x, y }] : [],
+          visibility >= VISIBILITY_MIN ? [{ index, x, y }] : [],
         ),
       );
     }, OVERLAY_INTERVAL_MS);
@@ -148,8 +147,8 @@ const DevBlazePoseCheck: React.FC = () => {
       setIsRecording(false);
       setRecordSummary([
         `frames: ${frames.length}`,
-        `left chain >= ${VISIBILITY_THRESHOLD}: ${chainPercent(frames, LEFT_CHAIN).toFixed(0)}%`,
-        `right chain >= ${VISIBILITY_THRESHOLD}: ${chainPercent(frames, RIGHT_CHAIN).toFixed(0)}%`,
+        `left chain >= ${VISIBILITY_MIN}: ${chainPercent(frames, LEFT_CHAIN).toFixed(0)}%`,
+        `right chain >= ${VISIBILITY_MIN}: ${chainPercent(frames, RIGHT_CHAIN).toFixed(0)}%`,
       ]);
     }, RECORD_MS);
   };

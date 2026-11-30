@@ -1,5 +1,10 @@
 import { useCallback, useState } from "react";
-import type { PoseCapturePayload } from "@repo/common";
+import {
+  BLAZEPOSE_KEYPOINT_COUNT,
+  isTerminalAnalysisEvent,
+  type Keypoint,
+  type PoseCapturePayload,
+} from "@repo/common";
 
 import { ApiError, sessionsApi } from "@src/api";
 import { useAnalysisStatus } from "./useAnalysisStatus";
@@ -9,7 +14,6 @@ type PipelinePhase = "idle" | "creating" | "uploading" | "watching" | "error";
 const EXERCISE_CODE = "push_up";
 const SYNTHETIC_FPS = 15;
 const SYNTHETIC_FRAME_COUNT = 60;
-const SYNTHETIC_KEYPOINTS = 33;
 const SYNTHETIC_DURATION_SEC = 4;
 const FALLBACK_ERROR = "Something went wrong. Please try again.";
 
@@ -24,8 +28,8 @@ const buildSyntheticCapture = (): PoseCapturePayload => ({
   frames: Array.from({ length: SYNTHETIC_FRAME_COUNT }, (_, i) => ({
     timestampSec: i / SYNTHETIC_FPS,
     keypoints: Array.from(
-      { length: SYNTHETIC_KEYPOINTS },
-      (): [number, number, number] => [0.5, 0.5, 0.9],
+      { length: BLAZEPOSE_KEYPOINT_COUNT },
+      (): Keypoint => [0.5, 0.5, 0.9],
     ),
   })),
 });
@@ -75,8 +79,7 @@ export const usePipelineCheck = () => {
     }
   }, [sessionId]);
 
-  const isTerminal =
-    event?.status === "COMPLETED" || event?.status === "FAILED";
+  const isTerminal = event !== null && isTerminalAnalysisEvent(event);
   const isBusy =
     phase === "creating" ||
     phase === "uploading" ||

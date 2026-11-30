@@ -9,18 +9,21 @@ import {
   type MediaPipeSolution,
   type PoseDetectionResultBundle,
 } from "react-native-mediapipe-posedetection";
+import {
+  BLAZEPOSE_KEYPOINT_COUNT,
+  type Keypoint,
+  type PoseFrame,
+} from "@repo/common";
 
-import type {
-  PoseFrame,
-  PoseKeypoint,
-  PoseSource,
-  PoseSourceInfo,
-  UsePoseSourceOptions,
+import {
+  POSE_MODEL_NAME,
+  type PoseSource,
+  type PoseSourceInfo,
+  type UsePoseSourceOptions,
 } from "./types";
 
 const MODEL_FILE = "pose_landmarker_full.task";
 const PLUGIN_VERSION = "0.4.0";
-const KEYPOINT_COUNT = 33;
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 
@@ -65,8 +68,8 @@ const isLandscapeFlippedFor = (
   return false;
 };
 
-const emptyKeypoints = (): PoseKeypoint[] =>
-  Array.from({ length: KEYPOINT_COUNT }, (): PoseKeypoint => [0, 0, 0]);
+const emptyKeypoints = (): Keypoint[] =>
+  Array.from({ length: BLAZEPOSE_KEYPOINT_COUNT }, (): Keypoint => [0, 0, 0]);
 
 type MediaPipePoseSource = PoseSource & {
   delegate: "GPU" | "CPU";
@@ -108,9 +111,9 @@ export const useMediaPipePose = (
       orientationRef.current,
       isFront,
     );
-    const keypoints: PoseKeypoint[] =
-      landmarks && landmarks.length === KEYPOINT_COUNT
-        ? landmarks.map((landmark): PoseKeypoint => {
+    const keypoints: Keypoint[] =
+      landmarks && landmarks.length === BLAZEPOSE_KEYPOINT_COUNT
+        ? landmarks.map((landmark): Keypoint => {
             const [x, y] = toUpright(
               landmark.x,
               landmark.y,
@@ -135,7 +138,7 @@ export const useMediaPipePose = (
         previous && previous.aspectRatio === aspectRatio
           ? previous
           : {
-              poseModelName: "blazepose_full",
+              poseModelName: POSE_MODEL_NAME,
               poseModelVersion: `${MODEL_FILE}@${PLUGIN_VERSION}`,
               aspectRatio,
             },

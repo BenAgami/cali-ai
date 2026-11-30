@@ -1,12 +1,10 @@
 import type { ReadonlyFrameProcessor } from "react-native-vision-camera";
+import type { PoseFrame } from "@repo/common";
 
-export type PoseKeypoint = [x: number, y: number, visibility: number];
-
-/** 33 BlazePose landmarks, x/y normalised 0..1 to the upright (oriented) image, y down, NOT mirrored. */
-export type PoseFrame = { timestampSec: number; keypoints: PoseKeypoint[] };
+export const POSE_MODEL_NAME = "blazepose_full";
 
 export type PoseSourceInfo = {
-  poseModelName: "blazepose_full";
+  poseModelName: typeof POSE_MODEL_NAME;
   /** e.g. "pose_landmarker_full.task@<plugin version>" */
   poseModelVersion: string;
   /** width / height of the oriented image the landmarks are normalised to */

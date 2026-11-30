@@ -3,6 +3,7 @@ import EventSource from "react-native-sse";
 import StatusCode from "http-status-codes";
 import {
   analysisStatusEventSchema,
+  isTerminalAnalysisEvent,
   type AnalysisStatusEvent,
 } from "@repo/common";
 
@@ -24,9 +25,6 @@ const parseStatusEvent = (data: string | null): AnalysisStatusEvent | null => {
   const parsed = analysisStatusEventSchema.safeParse(raw);
   return parsed.success ? parsed.data : null;
 };
-
-const isTerminalStatus = (event: AnalysisStatusEvent): boolean =>
-  event.status === "COMPLETED" || event.status === "FAILED";
 
 export const useAnalysisStatus = (
   sessionId: number | null,
@@ -61,14 +59,14 @@ export const useAnalysisStatus = (
         setEvent((current) => {
           if (
             current !== null &&
-            !isTerminalStatus(next) &&
+            !isTerminalAnalysisEvent(next) &&
             next.progress_percent < current.progress_percent
           ) {
             return current;
           }
           return next;
         });
-        if (isTerminalStatus(next)) source?.close();
+        if (isTerminalAnalysisEvent(next)) source?.close();
       });
 
       source.addEventListener("error", (message) => {

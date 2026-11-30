@@ -1,4 +1,4 @@
-import { FORM_BAND_LABELS } from "@repo/common";
+import { FORM_BAND_LABELS, type FormDimension } from "@repo/common";
 
 import { getRubric } from "../../../src/metrics/rubrics";
 import type { ExerciseRubric } from "../../../src/metrics/rubrics/types";
@@ -148,7 +148,7 @@ describe("buildPositives", () => {
   const dimensions = (
     rom: DimensionScore["band"],
     core: DimensionScore["band"],
-  ): Record<"ROM" | "CORE" | "SYMMETRY", DimensionScore> => ({
+  ): Record<FormDimension, DimensionScore> => ({
     ROM: { score: 80, band: rom, isAssessed: true },
     CORE: { score: 80, band: core, isAssessed: true },
     SYMMETRY: { score: null, band: null, isAssessed: false },

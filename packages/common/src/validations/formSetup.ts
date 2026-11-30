@@ -8,6 +8,7 @@ import {
 import {
   CAPTURE_LIMITS,
   quantizeCapture,
+  type Keypoint,
   type PoseCapturePayload,
 } from "./poseCapture";
 
@@ -23,10 +24,8 @@ export const SETUP_ISSUES = [
 ] as const;
 export type SetupIssue = (typeof SETUP_ISSUES)[number];
 
-export type SetupFrame = {
-  timestampSec: number;
-  keypoints: [number, number, number][];
-};
+/** 33 BlazePose landmarks, x/y normalised 0..1 to the upright (oriented) image, y down, NOT mirrored. */
+export type PoseFrame = { timestampSec: number; keypoints: Keypoint[] };
 
 export type SetupCheckResult = { isReady: boolean; issue: SetupIssue | null };
 
@@ -49,7 +48,7 @@ const notReady = (issue: SetupIssue): SetupCheckResult => ({
 });
 
 const meanVisibility = (
-  frames: readonly SetupFrame[],
+  frames: readonly PoseFrame[],
   joints: readonly number[],
 ): number => {
   const total = frames.length * joints.length;
@@ -76,7 +75,7 @@ const median = (values: number[]): number => {
 
 const keyJointsFor = (
   exerciseCode: FormAnalysisExercise,
-  frames: readonly SetupFrame[],
+  frames: readonly PoseFrame[],
 ): readonly number[] => {
   const { left, right } = FORM_KEY_JOINTS[exerciseCode];
   if (exerciseCode === "pull_up") return [...left, ...right];
@@ -86,7 +85,7 @@ const keyJointsFor = (
 };
 
 const shoulderToTorsoRatio = (
-  frame: SetupFrame,
+  frame: PoseFrame,
   aspectRatio: number,
 ): number | null => {
   const ls = frame.keypoints[BLAZEPOSE.LEFT_SHOULDER];
@@ -109,7 +108,7 @@ const shoulderToTorsoRatio = (
  * read as clipped.
  */
 const clippedEdgeOf = (
-  latestFrame: SetupFrame,
+  latestFrame: PoseFrame,
   keyJoints: readonly number[],
 ): SetupIssue | null => {
   const points = keyJoints.map((joint) => latestFrame.keypoints[joint]);
@@ -118,7 +117,7 @@ const clippedEdgeOf = (
   ).length;
   if (visibleCount === 0) return null;
   const hidden = points.filter(
-    (point): point is [number, number, number] =>
+    (point): point is Keypoint =>
       point !== undefined && point[2] < VISIBILITY_MIN,
   );
   const edges: [SetupIssue, number][] = [
@@ -144,7 +143,7 @@ const EXIT_EDGE_MAX_DISTANCE = 0.3;
  * check has no clipped joints to read. The body left through the edge its last
  * detected position was closest to; null when that was mid-frame.
  */
-export const exitEdgeOf = (latestFrame: SetupFrame): SetupIssue | null => {
+export const exitEdgeOf = (latestFrame: PoseFrame): SetupIssue | null => {
   const visible = latestFrame.keypoints.filter(
     ([, , v]) => v >= VISIBILITY_MIN,
   );
@@ -165,7 +164,7 @@ export const exitEdgeOf = (latestFrame: SetupFrame): SetupIssue | null => {
 
 /** Pure live check that gates the Start button (05-RUBRICS section 10). */
 export const evaluateSetup = (input: {
-  frames: readonly SetupFrame[];
+  frames: readonly PoseFrame[];
   exerciseCode: FormAnalysisExercise;
   aspectRatio: number;
   lumaMean: number | null;
@@ -226,7 +225,7 @@ export const evaluateSetup = (input: {
 
 /** Rebases timestamps, caps the frame count and quantizes for upload. */
 export const buildPoseCapturePayload = (
-  frames: readonly SetupFrame[],
+  frames: readonly PoseFrame[],
   meta: {
     poseModelName: string;
     poseModelVersion: string;

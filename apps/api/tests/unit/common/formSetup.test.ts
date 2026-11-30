@@ -7,7 +7,8 @@ import {
   poseCapturePayloadSchema,
   SETUP_WINDOW_FRAMES,
   type FormAnalysisExercise,
-  type SetupFrame,
+  type Keypoint,
+  type PoseFrame,
 } from "@repo/common";
 
 import {
@@ -18,7 +19,7 @@ import {
 const makeFrames = (
   exercise: FormAnalysisExercise,
   options: Partial<SyntheticOptions> = {},
-): { frames: SetupFrame[]; aspectRatio: number } => {
+): { frames: PoseFrame[]; aspectRatio: number } => {
   const capture = buildSyntheticCapture({
     exercise,
     reps: 2,
@@ -32,10 +33,10 @@ const makeFrames = (
 };
 
 const mapJoint = (
-  frames: SetupFrame[],
+  frames: PoseFrame[],
   joint: number,
-  update: (point: [number, number, number]) => [number, number, number],
-): SetupFrame[] =>
+  update: (point: Keypoint) => Keypoint,
+): PoseFrame[] =>
   frames.map((frame) => ({
     ...frame,
     keypoints: frame.keypoints.map((point, index) =>
@@ -114,9 +115,7 @@ describe("evaluateSetup", () => {
   });
 
   describe("body partly out of frame", () => {
-    const run = (
-      update: (point: [number, number, number]) => [number, number, number],
-    ) => {
+    const run = (update: (point: Keypoint) => Keypoint) => {
       const { frames, aspectRatio } = makeFrames("push_up");
       const hidden = [BLAZEPOSE.LEFT_WRIST, BLAZEPOSE.RIGHT_WRIST].reduce(
         (current, joint) => mapJoint(current, joint, update),
@@ -131,10 +130,10 @@ describe("evaluateSetup", () => {
     };
 
     it.each([
-      ["CLIPPED_LEFT", ([, y]: [number, number, number]) => [-0.1, y, 0.1]],
-      ["CLIPPED_RIGHT", ([, y]: [number, number, number]) => [1.1, y, 0.1]],
-      ["CLIPPED_TOP", ([x]: [number, number, number]) => [x, -0.1, 0.1]],
-      ["CLIPPED_BOTTOM", ([x]: [number, number, number]) => [x, 1.1, 0.1]],
+      ["CLIPPED_LEFT", ([, y]: Keypoint) => [-0.1, y, 0.1]],
+      ["CLIPPED_RIGHT", ([, y]: Keypoint) => [1.1, y, 0.1]],
+      ["CLIPPED_TOP", ([x]: Keypoint) => [x, -0.1, 0.1]],
+      ["CLIPPED_BOTTOM", ([x]: Keypoint) => [x, 1.1, 0.1]],
     ] as const)(
       "names the edge when hidden joints sit at it: %s",
       (issue, update) => {
@@ -150,9 +149,7 @@ describe("evaluateSetup", () => {
       const { frames, aspectRatio } = makeFrames("push_up");
       const empty = frames.map((frame) => ({
         ...frame,
-        keypoints: frame.keypoints.map((): [number, number, number] => [
-          0, 0, 0,
-        ]),
+        keypoints: frame.keypoints.map((): Keypoint => [0, 0, 0]),
       }));
       expect(
         evaluateSetup({
@@ -166,9 +163,7 @@ describe("evaluateSetup", () => {
   });
 
   describe("clipping", () => {
-    const run = (
-      update: (point: [number, number, number]) => [number, number, number],
-    ) => {
+    const run = (update: (point: Keypoint) => Keypoint) => {
       const { frames, aspectRatio } = makeFrames("push_up");
       return evaluateSetup({
         frames: mapJoint(frames, BLAZEPOSE.LEFT_WRIST, update),
@@ -203,7 +198,7 @@ describe("evaluateSetup", () => {
       return {
         ...frame,
         keypoints: frame.keypoints.map(
-          ([x, y, v]): [number, number, number] => [
+          ([x, y, v]): Keypoint => [
             0.5 + (x - 0.5) * factor,
             0.5 + (y - 0.5) * factor,
             v,
@@ -256,10 +251,10 @@ describe("buildPoseCapturePayload", () => {
     aspectRatio: 0.75,
     cameraView: "side" as const,
   };
-  const keypoints = (): [number, number, number][] =>
+  const keypoints = (): Keypoint[] =>
     Array.from({ length: 33 }, () => [0.123456, 0.654321, 0.987654]);
 
-  const frameAt = (index: number, fps = 15): SetupFrame => ({
+  const frameAt = (index: number, fps = 15): PoseFrame => ({
     timestampSec: 5 + index / fps,
     keypoints: keypoints(),
   });
@@ -322,13 +317,9 @@ describe("buildPoseCapturePayload", () => {
 });
 
 describe("exitEdgeOf", () => {
-  const frameAt = (x: number, y: number): SetupFrame => ({
+  const frameAt = (x: number, y: number): PoseFrame => ({
     timestampSec: 0,
-    keypoints: Array.from({ length: 33 }, (): [number, number, number] => [
-      x,
-      y,
-      0.9,
-    ]),
+    keypoints: Array.from({ length: 33 }, (): Keypoint => [x, y, 0.9]),
   });
 
   it.each([

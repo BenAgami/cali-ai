@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
+import type { ExerciseType } from "@repo/common";
 
 import { useTheme } from "@src/context/ThemeContext";
 import { useExerciseDetail } from "@src/hooks/queries/useExerciseDetail";
@@ -16,7 +17,7 @@ import { setPickedExercise } from "@src/state/pickedExerciseStore";
 
 type DetailParams = { code?: string; pickerReturnTo?: string };
 
-const formatType = (t: "DYNAMIC" | "STATIC_HOLD"): string =>
+const formatType = (t: ExerciseType): string =>
   t === "STATIC_HOLD" ? "Static Hold" : "Dynamic";
 
 const ExerciseDetailScreen: React.FC = () => {

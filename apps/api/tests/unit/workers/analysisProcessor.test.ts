@@ -1,5 +1,5 @@
 import { UnrecoverableError } from "bullmq";
-import type { PoseCapturePayload } from "@repo/common";
+import type { Keypoint, PoseCapturePayload } from "@repo/common";
 
 import { composeFeedback } from "../../../src/metrics/composeFeedback";
 import { UnsupportedCaptureError } from "../../../src/metrics/preprocess";
@@ -62,10 +62,7 @@ const payload = (): PoseCapturePayload => ({
   durationSec: 1,
   frames: [0, 0.1].map((timestampSec) => ({
     timestampSec,
-    keypoints: Array.from(
-      { length: 33 },
-      () => [0.5, 0.5, 0.8] as [number, number, number],
-    ),
+    keypoints: Array.from({ length: 33 }, () => [0.5, 0.5, 0.8] as Keypoint),
   })),
 });
 

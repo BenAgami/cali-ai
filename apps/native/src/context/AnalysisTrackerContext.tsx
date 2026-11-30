@@ -9,7 +9,10 @@ import React, {
   useState,
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import type { AnalysisStatusEvent } from "@repo/common";
+import {
+  isTerminalAnalysisEvent,
+  type AnalysisStatusEvent,
+} from "@repo/common";
 
 import { analysisKeys, sessionsApi } from "@src/api";
 import { useAnalysisStatus } from "@src/hooks/useAnalysisStatus";
@@ -86,9 +89,7 @@ export const AnalysisTrackerProvider: React.FC<{ children: ReactNode }> = ({
         [item.sessionId]: event,
       }));
 
-      const isTerminal =
-        event.status === "COMPLETED" || event.status === "FAILED";
-      if (!isTerminal) return;
+      if (!isTerminalAnalysisEvent(event)) return;
       const runId = `${item.sessionId}:${item.jobId}`;
       if (handledRuns.current.has(runId)) return;
       handledRuns.current.add(runId);

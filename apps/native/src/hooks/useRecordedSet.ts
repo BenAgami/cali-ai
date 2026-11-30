@@ -21,6 +21,7 @@ import {
   type CreateWorkoutSessionValues,
   type FormAnalysisExercise,
   type PoseCapturePayload,
+  type PoseFrame,
   type SetupCheckResult,
   type SetupIssue,
 } from "@repo/common";
@@ -35,7 +36,7 @@ import {
 } from "@src/constants/recordingMessages";
 import { useAnalysisTracker } from "@src/context/AnalysisTrackerContext";
 import { useSpokenCues } from "@src/hooks/useSpokenCues";
-import type { PoseFrame } from "@src/pose/types";
+import { POSE_MODEL_NAME } from "@src/pose/types";
 import { usePoseSource } from "@src/pose/usePoseSource";
 import { markRecordedSetDone } from "@src/state/recordedSetStore";
 
@@ -420,7 +421,7 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
         return;
       }
       payloadRef.current = buildPoseCapturePayload(frames, {
-        poseModelName: poseInfo?.poseModelName ?? "blazepose_full",
+        poseModelName: poseInfo?.poseModelName ?? POSE_MODEL_NAME,
         poseModelVersion: poseInfo?.poseModelVersion ?? "unknown",
         aspectRatio: aspectRatioRef.current,
         cameraView: FORM_CAPTURE_SETUP[exerciseCode].cameraView,

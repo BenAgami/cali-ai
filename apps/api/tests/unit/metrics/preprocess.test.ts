@@ -1,4 +1,4 @@
-import type { PoseCapturePayload } from "@repo/common";
+import type { Keypoint, PoseCapturePayload } from "@repo/common";
 
 import { angleAt } from "../../../src/metrics/geometry";
 import {
@@ -7,13 +7,11 @@ import {
   UnsupportedCaptureError,
 } from "../../../src/metrics/preprocess";
 
-type Kp = [number, number, number];
-
-const blankFrame = (count: number, visibility = 0.9): Kp[] =>
-  Array.from({ length: count }, (): Kp => [0.5, 0.5, visibility]);
+const blankFrame = (count: number, visibility = 0.9): Keypoint[] =>
+  Array.from({ length: count }, (): Keypoint => [0.5, 0.5, visibility]);
 
 const payloadOf = (
-  frames: Kp[][],
+  frames: Keypoint[][],
   extra: Partial<PoseCapturePayload> = {},
 ): PoseCapturePayload => ({
   version: 1,
@@ -76,7 +74,7 @@ describe("toPoseSeries", () => {
   });
 
   it("fills a 2-frame dropout but leaves a 5-frame one null", () => {
-    const frames = Array.from({ length: 20 }, (_, i): Kp[] => {
+    const frames = Array.from({ length: 20 }, (_, i): Keypoint[] => {
       const f = blankFrame(33);
       f[13] = [0.1 + i * 0.01, 0.5, 0.9];
       return f;
@@ -91,7 +89,7 @@ describe("toPoseSeries", () => {
   });
 
   it("attenuates a single-frame spike by at least 80%", () => {
-    const frames = Array.from({ length: 21 }, (): Kp[] => blankFrame(33));
+    const frames = Array.from({ length: 21 }, (): Keypoint[] => blankFrame(33));
     frames[10][13] = [0.5 + 0.2, 0.5, 0.9];
     const series = toPoseSeries(
       payloadOf(frames, { aspectRatio: 1 }),
