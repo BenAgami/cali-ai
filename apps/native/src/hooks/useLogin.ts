@@ -4,6 +4,7 @@ import { StatusCodes } from "http-status-codes";
 
 import { useAuth } from "@src/context/AuthContext";
 import { authApi, ApiError } from "@src/api";
+import { GENERIC_ERROR_MESSAGE } from "@src/constants/messages";
 
 import type { LoginValues } from "@repo/common";
 
@@ -26,7 +27,7 @@ export const useLogin = () => {
       ) {
         setError("Invalid email or password.");
       } else {
-        setError("Something went wrong. Please try again.");
+        setError(GENERIC_ERROR_MESSAGE);
       }
     }
   };

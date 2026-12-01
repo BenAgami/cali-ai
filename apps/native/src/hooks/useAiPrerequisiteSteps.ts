@@ -6,7 +6,7 @@ import { useProfile } from "@src/hooks/queries/useProfile";
 import { useAcceptAiConsent } from "@src/hooks/mutations/useAcceptAiConsent";
 import { useSaveBodyMetrics } from "@src/hooks/mutations/useSaveBodyMetrics";
 import { useBodyMetricsForm } from "@src/hooks/useBodyMetricsForm";
-import { AI_ERROR_FALLBACK } from "@src/constants/aiMessages";
+import { GENERIC_ERROR_MESSAGE } from "@src/constants/messages";
 import { getMissingProfilePrerequisites } from "@src/utils/aiPrerequisites";
 import {
   type AiPrerequisiteCode,
@@ -43,7 +43,7 @@ export const useAiPrerequisiteSteps = () => {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: userKeys.all });
     },
-    onError: () => setProfileError(AI_ERROR_FALLBACK),
+    onError: () => setProfileError(GENERIC_ERROR_MESSAGE),
   });
 
   const saveProfilePrerequisite = () => {
@@ -67,7 +67,7 @@ export const useAiPrerequisiteSteps = () => {
     }
     setBodyMetricsError(null);
     bodyMetricsMutation.mutate(result.data, {
-      onError: () => setBodyMetricsError(AI_ERROR_FALLBACK),
+      onError: () => setBodyMetricsError(GENERIC_ERROR_MESSAGE),
     });
   };
 

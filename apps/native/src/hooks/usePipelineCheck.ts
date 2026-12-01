@@ -7,6 +7,7 @@ import {
 } from "@repo/common";
 
 import { ApiError, sessionsApi } from "@src/api";
+import { GENERIC_ERROR_MESSAGE } from "@src/constants/messages";
 import { useAnalysisStatus } from "./useAnalysisStatus";
 
 type PipelinePhase = "idle" | "creating" | "uploading" | "watching" | "error";
@@ -15,7 +16,6 @@ const EXERCISE_CODE = "push_up";
 const SYNTHETIC_FPS = 15;
 const SYNTHETIC_FRAME_COUNT = 60;
 const SYNTHETIC_DURATION_SEC = 4;
-const FALLBACK_ERROR = "Something went wrong. Please try again.";
 
 const buildSyntheticCapture = (): PoseCapturePayload => ({
   version: 1,
@@ -35,7 +35,7 @@ const buildSyntheticCapture = (): PoseCapturePayload => ({
 });
 
 const toMessage = (err: unknown): string =>
-  err instanceof ApiError ? err.message : FALLBACK_ERROR;
+  err instanceof ApiError ? err.message : GENERIC_ERROR_MESSAGE;
 
 export const usePipelineCheck = () => {
   const [phase, setPhase] = useState<PipelinePhase>("idle");

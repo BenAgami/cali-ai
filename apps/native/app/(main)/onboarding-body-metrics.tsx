@@ -7,6 +7,7 @@ import BodyMetricsForm from "@src/components/BodyMetricsForm";
 import { useTheme } from "@src/context/ThemeContext";
 import { useSaveBodyMetrics } from "@src/hooks/mutations/useSaveBodyMetrics";
 import { useBodyMetricsForm } from "@src/hooks/useBodyMetricsForm";
+import { GENERIC_ERROR_MESSAGE } from "@src/constants/messages";
 
 const OnboardingBodyMetricsScreen: React.FC = () => {
   const { colors } = useTheme();
@@ -30,8 +31,7 @@ const OnboardingBodyMetricsScreen: React.FC = () => {
     setError(null);
     saveMutation.mutate(result.data, {
       onSuccess: () => router.replace(destination),
-      onError: () =>
-        Alert.alert("Error", "Something went wrong. Please try again."),
+      onError: () => Alert.alert("Error", GENERIC_ERROR_MESSAGE),
     });
   };
 

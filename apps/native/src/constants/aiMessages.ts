@@ -24,7 +24,6 @@ export const AI_ERROR_MESSAGES: Record<string, string> = {
   CATALOG_EMPTY: "No exercises are available yet. Please try again later.",
 };
 
-export const AI_ERROR_FALLBACK = "Something went wrong. Please try again.";
 export const AI_GENERATING_TEXT =
   "Building your workout. This can take up to a minute.";
 export const AI_ALREADY_SAVED_TEXT = "This plan is already saved.";
