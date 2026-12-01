@@ -12,7 +12,6 @@ export const useSessionAnalysis = (sessionId: number | undefined) =>
     queryFn: () => sessionsApi.getAnalysis(sessionId!),
     enabled: sessionId !== undefined,
     staleTime: Infinity,
-    // 409 means the analysis is not COMPLETED yet; retrying will not help.
     retry: (count, error) =>
       !(
         error instanceof ApiError &&

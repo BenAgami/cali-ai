@@ -1,14 +1,13 @@
 export type RecordedSetRun<T> = {
-  /** Null for sets recorded outside any run. */
+  /** Null for sets not linked to a workout run (standalone recordings). */
   runId: number | null;
-  /** When the group's first set was recorded. */
   firstPerformedAt: string;
   items: T[];
 };
 
 /**
- * Groups newest-first sets by workout run, newest run first. Sets recorded
- * outside any run always come last, wherever their newest set falls.
+ * Groups sets by workout run, newest run first; expects `items` already sorted
+ * newest first. Standalone sets (`runId: null`) always form the last group.
  */
 export const groupRecordedSetsByRun = <
   T extends { workoutLogId: number | null; performedAt: string },
@@ -20,7 +19,6 @@ export const groupRecordedSetsByRun = <
     const group = groups.get(item.workoutLogId);
     if (group) {
       group.items.push(item);
-      // Items arrive newest first, so the last one seen is the run's first.
       group.firstPerformedAt = item.performedAt;
     } else {
       groups.set(item.workoutLogId, {

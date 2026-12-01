@@ -16,7 +16,6 @@ export const SETUP_ISSUE_MESSAGES: Record<SetupIssue, string> = {
   WRONG_ANGLE: "Turn so the camera sees your side",
 };
 
-/** Pull-ups face the camera, so the generic "side" advice would be wrong. */
 export const WRONG_ANGLE_PULL_UP_MESSAGE = FORM_VIEW_HINTS.pull_up;
 
 export const UPLOAD_ERROR_MESSAGES = {
@@ -30,11 +29,6 @@ export const RETRY_UPLOAD = "Retry upload";
 export const STOP = "Stop";
 export const COUNTDOWN_HINT = "Hold this position";
 
-/**
- * Short spoken versions of the placement advice, for when the screen faces
- * away (back camera). Keyed like the on-screen messages, in landmark-frame terms
- * before the front-camera left/right swap.
- */
 export const SPOKEN_ISSUE_MESSAGES: Record<SetupIssue, string> = {
   NOT_DETECTED: "Step back so your whole body is in frame",
   TOO_DARK: "Too dark, add light",
