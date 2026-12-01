@@ -1,7 +1,7 @@
 import React from "react";
 import { Stack } from "expo-router";
 
-import AnalysisToast from "@src/components/form/AnalysisToast";
+import AnalysisToast from "@src/components/formAnalysis/AnalysisToast";
 import { AnalysisTrackerProvider } from "@src/context/AnalysisTrackerContext";
 import { FEEDBACK_SCREEN_TITLE } from "@src/constants/formMessages";
 

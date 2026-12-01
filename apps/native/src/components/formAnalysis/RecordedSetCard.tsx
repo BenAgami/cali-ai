@@ -2,8 +2,8 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
-import AnalysingRow from "@src/components/form/AnalysingRow";
-import BandBadge from "@src/components/form/BandBadge";
+import AnalysingRow from "@src/components/formAnalysis/AnalysingRow";
+import BandBadge from "@src/components/formAnalysis/BandBadge";
 import { useTheme } from "@src/context/ThemeContext";
 import type { WorkoutRecordedSet } from "@src/hooks/useWorkoutRecordedSets";
 import { baseColors } from "@src/theme/colors";

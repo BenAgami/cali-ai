@@ -17,7 +17,7 @@ import {
   isFormAnalysisExercise,
   type FormAnalysisExercise,
 } from "@repo/common";
-import FramingGuide from "@src/components/form/FramingGuide";
+import FramingGuide from "@src/components/formAnalysis/FramingGuide";
 import {
   COUNTDOWN_HINT,
   RETRY_UPLOAD,
