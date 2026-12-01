@@ -72,8 +72,7 @@ export const AnalysisTrackerProvider: React.FC<{ children: ReactNode }> = ({
     () => new Set(),
   );
   const [toast, setToast] = useState<AnalysisToastState | null>(null);
-  // Terminal events are handled once per sessionId:jobId run.
-  const handledRuns = useRef<Set<string>>(new Set());
+  const finishedRunIds = useRef<Set<string>>(new Set());
 
   const track = useCallback((item: TrackedAnalysis) => {
     setTracked((current) => [
@@ -91,8 +90,8 @@ export const AnalysisTrackerProvider: React.FC<{ children: ReactNode }> = ({
 
       if (!isTerminalAnalysisEvent(event)) return;
       const runId = `${item.sessionId}:${item.jobId}`;
-      if (handledRuns.current.has(runId)) return;
-      handledRuns.current.add(runId);
+      if (finishedRunIds.current.has(runId)) return;
+      finishedRunIds.current.add(runId);
 
       if (item.workoutId !== null) {
         void queryClient.invalidateQueries({
