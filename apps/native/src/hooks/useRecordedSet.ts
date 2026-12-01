@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useWindowDimensions } from "react-native";
 import Constants from "expo-constants";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
-import * as ScreenOrientation from "expo-screen-orientation";
 import {
   useCameraDevice,
   useCameraFormat,
@@ -35,19 +33,11 @@ import {
   type UploadErrorCode,
 } from "@src/constants/recordingMessages";
 import { useAnalysisTracker } from "@src/context/AnalysisTrackerContext";
+import { useCaptureOrientation } from "@src/hooks/useCaptureOrientation";
 import { useSpokenCues } from "@src/hooks/useSpokenCues";
 import { POSE_MODEL_NAME } from "@src/pose/types";
 import { usePoseSource } from "@src/pose/usePoseSource";
 import { markRecordedSetDone } from "@src/state/recordedSetStore";
-
-export type RecordedSetPhase =
-  | "permission"
-  | "setup"
-  | "countdown"
-  | "recording"
-  | "uploading"
-  | "uploadError"
-  | "submitted";
 
 type Stage =
   | "setup"
@@ -57,17 +47,17 @@ type Stage =
   | "uploadError"
   | "submitted";
 
-/** Seconds of continuously good placement before recording starts by itself. */
-const COUNTDOWN_SECS = 5;
+export type RecordedSetPhase = Stage | "permission";
+
+const AUTO_START_COUNTDOWN_SECS = 5;
 const AUTO_STOP_SEC = 175;
 const RECORDING_TARGET_FPS = 15;
 
-/** runAtTargetFps value that gives the camera's native ~30 fps (15 quantises to ~12). */
+// Above the camera's ~30 fps on purpose: lower values drop frames (15 gives ~12).
 const POSE_SOURCE_TARGET_FPS = 60;
 const SETUP_EVAL_INTERVAL_MS = 250;
 const FRAME_STALE_MS = 1000;
-/** How long after the body vanishes the edge it left through is still named. */
-const EXIT_MEMORY_MS = 5000;
+const EXIT_EDGE_HINT_MS = 5000;
 const WINDOW_FRAMES = SETUP_WINDOW_FRAMES * 2;
 const SECOND_MS = 1000;
 /** Keep 90% of the capture interval so ~33 ms frames thin cleanly to 15 fps. */
@@ -96,6 +86,19 @@ const toScreenIssue = (
   return issue;
 };
 
+const setupIssueMessage = (
+  messages: Record<SetupIssue, string>,
+  issue: SetupIssue | null,
+  exerciseCode: FormAnalysisExercise,
+  cameraPosition: "front" | "back",
+): string | null => {
+  if (issue === null) return null;
+  if (issue === "WRONG_ANGLE" && exerciseCode === "pull_up") {
+    return WRONG_ANGLE_PULL_UP_MESSAGE;
+  }
+  return messages[toScreenIssue(issue, cameraPosition)];
+};
+
 const NOT_READY: SetupCheckResult = { isReady: false, issue: "NOT_DETECTED" };
 
 const LIMIT_UPLOAD_ERRORS: Partial<Record<string, UploadErrorCode>> = {
@@ -114,8 +117,6 @@ const toUploadErrorCode = (error: unknown): UploadErrorCode => {
   return "UPLOAD_FAILED";
 };
 
-// A run completed elsewhere (e.g. Done on another screen) refuses new sets with
-// WORKOUT_LOG_COMPLETED; record the set outside the run instead of losing it.
 const createSessionForSet = async (input: CreateWorkoutSessionValues) => {
   try {
     return await sessionsApi.create(input);
@@ -132,9 +133,6 @@ const createSessionForSet = async (input: CreateWorkoutSessionValues) => {
   }
 };
 
-// A failed queue add leaves the stored capture on a FAILED session, which the
-// capture route refuses with ANALYSIS_FAILED; only the retry route can restart
-// it. A capture that already started a run is answered with that run.
 const submitOrRestart = async (
   sessionId: number,
   payload: PoseCapturePayload,
@@ -185,8 +183,9 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
 
   const [stage, setStage] = useState<Stage>("setup");
   const [setupResult, setSetupResult] = useState<SetupCheckResult>(NOT_READY);
-  const [countdownSecondsLeft, setCountdownSecondsLeft] =
-    useState(COUNTDOWN_SECS);
+  const [countdownSecondsLeft, setCountdownSecondsLeft] = useState(
+    AUTO_START_COUNTDOWN_SECS,
+  );
   const [elapsedSec, setElapsedSec] = useState(0);
   const [uploadErrorCode, setUploadErrorCode] =
     useState<UploadErrorCode | null>(null);
@@ -247,42 +246,8 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
     onDeviceChange(device);
   }, [device, onDeviceChange]);
 
-  // vision-camera's Android OrientationManager starts from ROTATION_0 and only
-  // learns the display rotation from change events that arrive after its
-  // listener is registered, late in session configuration. A screen already
-  // rotated when the Camera mounts therefore leaves the preview 90 degrees off
-  // until the next rotation event. So the Camera mounts in portrait (matching
-  // that start value) and the screen is turned once the preview is streaming, the
-  // same sequence as the BlazePose dev screen. The screen stays covered until
-  // the window has the capture orientation (see record-set.tsx).
-  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
-  const isOrientationReady =
-    FORM_CAPTURE_SETUP[exerciseCode].orientation === "landscape"
-      ? windowWidth > windowHeight
-      : windowHeight > windowWidth;
-
-  const [isPreviewStarted, setIsPreviewStarted] = useState(false);
-  const onPreviewStarted = useCallback(() => {
-    setIsPreviewStarted(true);
-  }, []);
-  useEffect(() => {
-    if (
-      isPreviewStarted &&
-      FORM_CAPTURE_SETUP[exerciseCode].orientation === "landscape"
-    ) {
-      void ScreenOrientation.lockAsync(
-        ScreenOrientation.OrientationLock.LANDSCAPE,
-      );
-    }
-  }, [isPreviewStarted, exerciseCode]);
-  useEffect(
-    () => () => {
-      void ScreenOrientation.lockAsync(
-        ScreenOrientation.OrientationLock.PORTRAIT_UP,
-      );
-    },
-    [],
-  );
+  const { isOrientationReady, onPreviewStarted } =
+    useCaptureOrientation(exerciseCode);
 
   const isAwake =
     phase === "setup" ||
@@ -310,7 +275,7 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
             isReady: false,
             issue:
               (lastFrame &&
-                now - lastFrameAtRef.current < EXIT_MEMORY_MS &&
+                now - lastFrameAtRef.current < EXIT_EDGE_HINT_MS &&
                 exitEdgeOf(lastFrame)) ||
               "NOT_DETECTED",
           }
@@ -336,7 +301,7 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
   // starts the countdown and losing it cancels the countdown.
   useEffect(() => {
     if (phase === "setup" && isPlacementReady) {
-      setCountdownSecondsLeft(COUNTDOWN_SECS);
+      setCountdownSecondsLeft(AUTO_START_COUNTDOWN_SECS);
       setStage("countdown");
     } else if (phase === "countdown" && !isPlacementReady) {
       setStage("setup");
@@ -489,22 +454,20 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
   }, []);
 
   const setupIssue = setupResult.issue;
-  const setupMessage =
-    setupIssue === null
-      ? null
-      : setupIssue === "WRONG_ANGLE" && exerciseCode === "pull_up"
-        ? WRONG_ANGLE_PULL_UP_MESSAGE
-        : SETUP_ISSUE_MESSAGES[toScreenIssue(setupIssue, cameraPosition)];
-
-  const spokenGuidance =
-    setupIssue === null
-      ? null
-      : setupIssue === "WRONG_ANGLE" && exerciseCode === "pull_up"
-        ? WRONG_ANGLE_PULL_UP_MESSAGE
-        : SPOKEN_ISSUE_MESSAGES[toScreenIssue(setupIssue, cameraPosition)];
+  const setupMessage = setupIssueMessage(
+    SETUP_ISSUE_MESSAGES,
+    setupIssue,
+    exerciseCode,
+    cameraPosition,
+  );
   useSpokenCues({
     phase,
-    guidance: spokenGuidance,
+    guidance: setupIssueMessage(
+      SPOKEN_ISSUE_MESSAGES,
+      setupIssue,
+      exerciseCode,
+      cameraPosition,
+    ),
     countdownSecondsLeft,
     stopsInSecs,
   });
@@ -513,7 +476,6 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
 
   return {
     phase,
-    hasPermission,
     requestPermission,
     device,
     format,
@@ -522,9 +484,7 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
     cameraPosition,
     toggleCamera,
     frameProcessor: pose.frameProcessor,
-    isPoseReady: pose.isReady,
     cameraHandlers,
-    latestFrameRef,
     setupIssue,
     setupMessage,
     isPlacementReady,
