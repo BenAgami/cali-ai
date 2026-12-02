@@ -201,7 +201,7 @@ const Recorder: React.FC<RecorderProps> = ({
   }
 
   // setup | countdown | recording
-  const { cameraHandlers, device, format } = recorder;
+  const { device, format } = recorder;
   const isFront = recorder.cameraPosition === "front";
 
   return (
@@ -217,8 +217,7 @@ const Recorder: React.FC<RecorderProps> = ({
           outputOrientation="preview"
           frameProcessor={recorder.frameProcessor}
           onPreviewStarted={recorder.onPreviewStarted}
-          onLayout={cameraHandlers.onLayout}
-          onOutputOrientationChanged={cameraHandlers.onOutputOrientationChanged}
+          onOutputOrientationChanged={recorder.onOutputOrientationChanged}
         />
       )}
       {__DEV__ && <OrientationDebug cameraPosition={recorder.cameraPosition} />}

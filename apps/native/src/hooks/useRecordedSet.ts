@@ -238,13 +238,8 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
     targetFps: POSE_SOURCE_TARGET_FPS,
     onFrame,
   });
-  const { info: poseInfo, cameraHandlers } = pose;
-  const { onDeviceChange } = cameraHandlers;
+  const { info: poseInfo } = pose;
   if (poseInfo) aspectRatioRef.current = poseInfo.aspectRatio;
-
-  useEffect(() => {
-    onDeviceChange(device);
-  }, [device, onDeviceChange]);
 
   const { isOrientationReady, onPreviewStarted } =
     useCaptureOrientation(exerciseCode);
@@ -484,7 +479,7 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
     cameraPosition,
     toggleCamera,
     frameProcessor: pose.frameProcessor,
-    cameraHandlers,
+    onOutputOrientationChanged: pose.onOutputOrientationChanged,
     setupIssue,
     setupMessage,
     isPlacementReady,

@@ -86,12 +86,6 @@ const DevBlazePoseCheck: React.FC = () => {
     targetFps: TARGET_FPS,
     onFrame,
   });
-  const { onDeviceChange } = pose.cameraHandlers;
-
-  useEffect(() => {
-    onDeviceChange(device);
-  }, [device, onDeviceChange]);
-
   useEffect(() => {
     const overlayTimer = setInterval(() => {
       const frame = latestFrame.current;
@@ -189,10 +183,7 @@ const DevBlazePoseCheck: React.FC = () => {
         isActive
         pixelFormat="rgb"
         frameProcessor={pose.frameProcessor}
-        onLayout={pose.cameraHandlers.onLayout}
-        onOutputOrientationChanged={
-          pose.cameraHandlers.onOutputOrientationChanged
-        }
+        onOutputOrientationChanged={pose.onOutputOrientationChanged}
       />
       {/* Landmarks are upright and unmirrored. The front preview is mirrored, so
           front dots flip x. Dots use `left`, which RN swaps on RTL phones, so
