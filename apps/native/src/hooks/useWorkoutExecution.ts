@@ -29,7 +29,7 @@ export const useWorkoutExecution = (
   const [exerciseIndex, setExerciseIndex] = useState(0);
   const [setNumber, setSetNumber] = useState(1);
   const [phase, setPhase] = useState<ExecutionPhase>("working");
-  const startedAtRef = useRef<number>(Date.now());
+  const startedAtRef = useRef(Date.now());
   const [totalElapsed, setTotalElapsed] = useState(0);
 
   const currentExercise: WorkoutExerciseHydrated | null =

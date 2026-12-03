@@ -6,7 +6,7 @@ import {
   type WorkoutPlanRequest,
 } from "../../../../src/lib/llm/types";
 
-const draft = {
+const workoutPlan = {
   name: "Push day",
   note: null,
   exercises: [
@@ -20,16 +20,19 @@ const draft = {
   ],
 };
 
-const makeRequest = (): WorkoutPlanRequest => ({
+const baseRequest = () => ({
   model: "claude-haiku-5-5",
-  effort: "low",
+  effort: "low" as const,
   maxTokens: 1000,
   timeoutMs: 5000,
   signal: new AbortController().signal,
   system: "sys",
-  userPrompt: "usr",
-  exerciseCodes: ["push-up", "squat"],
+  user: "usr",
 });
+
+const makeWorkoutPlanRequest = (
+  exerciseCodes: [string, ...string[]] = ["push-up", "squat"],
+): WorkoutPlanRequest => ({ ...baseRequest(), exerciseCodes });
 
 const setup = () => {
   const parse = vi.fn();
@@ -39,9 +42,12 @@ const setup = () => {
   return { parse, provider };
 };
 
-const okMessage = (overrides: Record<string, unknown> = {}) => ({
+const okMessage = (
+  parsedOutput: unknown,
+  overrides: Record<string, unknown> = {},
+) => ({
   stop_reason: "end_turn",
-  parsed_output: draft,
+  parsed_output: parsedOutput,
   model: "claude-haiku-5-5",
   usage: { input_tokens: 10, output_tokens: 20 },
   ...overrides,
@@ -54,92 +60,149 @@ const expectCode = async (promise: Promise<unknown>, code: string) => {
   return error as LlmError;
 };
 
-describe("AnthropicProvider.generateWorkoutPlan", () => {
-  it("returns the plan, model and usage", async () => {
-    const { parse, provider } = setup();
-    parse.mockResolvedValue(okMessage());
+const outputSchema = (parse: ReturnType<typeof vi.fn>) => {
+  const [params] = parse.mock.calls[0] as [
+    { output_config: { format: { schema: unknown } } },
+  ];
+  return JSON.stringify(params.output_config.format.schema);
+};
 
-    await expect(provider.generateWorkoutPlan(makeRequest())).resolves.toEqual({
-      plan: draft,
-      model: "claude-haiku-5-5",
-      usage: { inputTokens: 10, outputTokens: 20 },
+type MethodCase = {
+  method: string;
+  resultKey: string;
+  output: unknown;
+  invoke: (provider: AnthropicProvider) => {
+    request: { signal: AbortSignal };
+    result: Promise<unknown>;
+  };
+};
+
+const methodCases: MethodCase[] = [
+  {
+    method: "generateWorkoutPlan",
+    resultKey: "plan",
+    output: workoutPlan,
+    invoke: (provider) => {
+      const request = makeWorkoutPlanRequest();
+      return { request, result: provider.generateWorkoutPlan(request) };
+    },
+  },
+];
+
+const headers = new Headers();
+
+describe("AnthropicProvider", () => {
+  describe.for(methodCases)("$method", ({ resultKey, output, invoke }) => {
+    it("returns the parsed output, model and usage", async () => {
+      const { parse, provider } = setup();
+      parse.mockResolvedValue(okMessage(output));
+
+      await expect(invoke(provider).result).resolves.toEqual({
+        [resultKey]: output,
+        model: "claude-haiku-5-5",
+        usage: { inputTokens: 10, outputTokens: 20 },
+      });
+    });
+
+    it("passes request params and disables SDK retries", async () => {
+      const { parse, provider } = setup();
+      parse.mockResolvedValue(okMessage(output));
+
+      const { request, result } = invoke(provider);
+      await result;
+
+      const [params, options] = parse.mock.calls[0] as [
+        Record<string, unknown>,
+        Record<string, unknown>,
+      ];
+      expect(params).toMatchObject({
+        model: "claude-haiku-5-5",
+        max_tokens: 1000,
+        system: "sys",
+        messages: [{ role: "user", content: "usr" }],
+        output_config: { effort: "low" },
+      });
+      expect(params).not.toHaveProperty("thinking");
+      expect(
+        (params.output_config as Record<string, unknown>).format,
+      ).toBeDefined();
+      expect(options).toEqual({
+        signal: request.signal,
+        timeout: 5000,
+        maxRetries: 0,
+      });
+    });
+
+    it.for([
+      ["a refusal", "REFUSAL", { stop_reason: "refusal" }],
+      ["max_tokens", "INVALID_OUTPUT", { stop_reason: "max_tokens" }],
+      ["null parsed_output", "INVALID_OUTPUT", { parsed_output: null }],
+    ] as const)("maps %s to %s", async ([, code, overrides]) => {
+      const { parse, provider } = setup();
+      parse.mockResolvedValue(okMessage(output, overrides));
+
+      await expectCode(invoke(provider).result, code);
+    });
+
+    it.for([
+      [
+        "a 429 rate limit",
+        "RATE_LIMITED",
+        () => new Anthropic.RateLimitError(429, {}, "slow down", headers),
+      ],
+      [
+        "a connection timeout",
+        "TIMEOUT",
+        () => new Anthropic.APIConnectionTimeoutError(),
+      ],
+      ["an SDK user abort", "TIMEOUT", () => new Anthropic.APIUserAbortError()],
+      [
+        "a plain AbortError",
+        "TIMEOUT",
+        () => Object.assign(new Error("aborted"), { name: "AbortError" }),
+      ],
+      [
+        "a 500 server error",
+        "UNAVAILABLE",
+        () => new Anthropic.InternalServerError(500, {}, "boom", headers),
+      ],
+      [
+        "a 529 overload",
+        "UNAVAILABLE",
+        () => new Anthropic.APIError(529, {}, "overloaded", headers),
+      ],
+      [
+        "a 401 auth error",
+        "UNAVAILABLE",
+        () => new Anthropic.AuthenticationError(401, {}, "bad key", headers),
+      ],
+      [
+        "a non-API error",
+        "INVALID_OUTPUT",
+        () => new Error("zod parse failure"),
+      ],
+    ] as const)("maps %s to %s", async ([, code, makeError]) => {
+      const { parse, provider } = setup();
+      const cause = makeError();
+      parse.mockRejectedValue(cause);
+
+      const error = await expectCode(invoke(provider).result, code);
+      expect(error.cause).toBe(cause);
     });
   });
 
-  it("passes request params and disables SDK retries", async () => {
-    const { parse, provider } = setup();
-    parse.mockResolvedValue(okMessage());
-    const req = makeRequest();
+  describe("generateWorkoutPlan output schema", () => {
+    it("restricts exerciseCode to an enum of the requested codes", async () => {
+      const { parse, provider } = setup();
+      parse.mockResolvedValue(okMessage(workoutPlan));
 
-    await provider.generateWorkoutPlan(req);
+      await provider.generateWorkoutPlan(
+        makeWorkoutPlanRequest(["push-up", "squat"]),
+      );
 
-    const [params, options] = parse.mock.calls[0] as [
-      Record<string, unknown>,
-      Record<string, unknown>,
-    ];
-    expect(params).toMatchObject({
-      model: "claude-haiku-5-5",
-      max_tokens: 1000,
-      system: "sys",
-      messages: [{ role: "user", content: "usr" }],
-      output_config: { effort: "low" },
+      expect(outputSchema(parse)).toContain(
+        'enum: [\\"push-up\\",\\"squat\\"]',
+      );
     });
-    expect(params).not.toHaveProperty("thinking");
-    expect(
-      (params.output_config as Record<string, unknown>).format,
-    ).toBeDefined();
-    expect(options).toEqual({
-      signal: req.signal,
-      timeout: 5000,
-      maxRetries: 0,
-    });
-  });
-
-  it.for([
-    ["a refusal", { stop_reason: "refusal" }, "REFUSAL"],
-    ["max_tokens", { stop_reason: "max_tokens" }, "INVALID_OUTPUT"],
-    ["null parsed_output", { parsed_output: null }, "INVALID_OUTPUT"],
-  ] as const)("maps %s to %s", async ([, overrides, code]) => {
-    const { parse, provider } = setup();
-    parse.mockResolvedValue(okMessage(overrides));
-
-    await expectCode(provider.generateWorkoutPlan(makeRequest()), code);
-  });
-
-  const headers = new Headers();
-  it.for([
-    [
-      "RATE_LIMITED",
-      () => new Anthropic.RateLimitError(429, {}, "slow down", headers),
-    ],
-    ["TIMEOUT", () => new Anthropic.APIConnectionTimeoutError()],
-    ["TIMEOUT", () => new Anthropic.APIUserAbortError()],
-    [
-      "TIMEOUT",
-      () => Object.assign(new Error("aborted"), { name: "AbortError" }),
-    ],
-    [
-      "UNAVAILABLE",
-      () => new Anthropic.InternalServerError(500, {}, "boom", headers),
-    ],
-    [
-      "UNAVAILABLE",
-      () => new Anthropic.APIError(529, {}, "overloaded", headers),
-    ],
-    [
-      "UNAVAILABLE",
-      () => new Anthropic.AuthenticationError(401, {}, "bad key", headers),
-    ],
-    ["INVALID_OUTPUT", () => new Error("zod parse failure")],
-  ] as const)("maps a rejection to %s", async ([code, makeError]) => {
-    const { parse, provider } = setup();
-    const cause = makeError();
-    parse.mockRejectedValue(cause);
-
-    const error = await expectCode(
-      provider.generateWorkoutPlan(makeRequest()),
-      code,
-    );
-    expect(error.cause).toBe(cause);
   });
 });

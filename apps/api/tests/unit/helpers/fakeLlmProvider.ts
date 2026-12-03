@@ -4,14 +4,24 @@ import type {
   WorkoutPlanResult,
 } from "../../../src/lib/llm/types";
 
-export type FakeStep = WorkoutPlanResult | LlmError | Error;
+export type WorkoutPlanFakeStep = WorkoutPlanResult | LlmError | Error;
 
-export const createFakeLlmProvider = (steps: FakeStep[]) => {
-  const queue = [...steps];
-  const generateWorkoutPlan = vi.fn((_req: WorkoutPlanRequest) => {
-    const next = queue.shift();
-    if (!next) return Promise.reject(new Error("fake provider exhausted"));
-    return next instanceof Error ? Promise.reject(next) : Promise.resolve(next);
-  });
+const nextStep = <T>(queue: (T | Error)[]) => {
+  const next = queue.shift();
+  if (!next) return Promise.reject(new Error("fake provider exhausted"));
+  return next instanceof Error ? Promise.reject(next) : Promise.resolve(next);
+};
+
+type FakeLlmProviderSteps = {
+  workoutPlanSteps?: WorkoutPlanFakeStep[];
+};
+
+export const createFakeLlmProvider = ({
+  workoutPlanSteps = [],
+}: FakeLlmProviderSteps) => {
+  const workoutPlanQueue = [...workoutPlanSteps];
+  const generateWorkoutPlan = vi.fn((_req: WorkoutPlanRequest) =>
+    nextStep<WorkoutPlanResult>(workoutPlanQueue),
+  );
   return { generateWorkoutPlan };
 };

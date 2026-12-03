@@ -7,6 +7,7 @@ import { StatusCodes } from "http-status-codes";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { userApi, ApiError, userKeys } from "@src/api";
+import { GENERIC_ERROR_MESSAGE } from "@src/constants/messages";
 import { useProfile } from "@src/hooks/queries/useProfile";
 import { useBodyMetricsForm } from "@src/hooks/useBodyMetricsForm";
 import type { GoalDraft } from "@src/types/user";
@@ -113,7 +114,7 @@ export const useProfileEdit = () => {
         setUsernameError("Username already taken.");
         return;
       }
-      Alert.alert("Error", "Something went wrong. Please try again.");
+      Alert.alert("Error", GENERIC_ERROR_MESSAGE);
     },
   });
 

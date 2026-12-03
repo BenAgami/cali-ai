@@ -1,6 +1,7 @@
 import { gzipSync } from "node:zlib";
 import {
   poseCapturePayloadSchema,
+  type Keypoint,
   type PoseCapturePayload,
 } from "@repo/common";
 
@@ -28,7 +29,7 @@ const buildPayload = ({
     timestampSec: i / fps,
     keypoints: Array.from(
       { length: keypoints },
-      () => [0.5, 0.5, 0.9] as [number, number, number],
+      () => [0.5, 0.5, 0.9] as Keypoint,
     ),
   })),
 });

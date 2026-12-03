@@ -1,20 +1,29 @@
 import { UnrecoverableError } from "bullmq";
-import type { PoseCapturePayload } from "@repo/common";
+import type { Keypoint, PoseCapturePayload } from "@repo/common";
 
+import { composeFeedback } from "../../../src/metrics/composeFeedback";
+import { UnsupportedCaptureError } from "../../../src/metrics/preprocess";
+import { METRICS_VERSION } from "../../../src/metrics/types";
 import {
   encodeCapture,
   KEYPOINTS_FORMAT,
 } from "../../../src/utils/captureCodec";
-import { TimeoutError } from "../../../src/utils/withTimeout";
 import { createFakeJob } from "../helpers/bullmqJob";
+import { makeScoredMetrics } from "../helpers/scoredMetrics";
 
 const mockState = vi.hoisted(() => ({
   getCaptureForJob: vi.fn(),
+  getAnalysisJobContext: vi.fn(),
   advanceStage: vi.fn(),
-  completeRun: vi.fn(),
+  completeRunWithResult: vi.fn(),
   failRun: vi.fn(),
 }));
-const mockFeedback = vi.hoisted(() => ({ generateFeedback: vi.fn() }));
+const mockQuery = vi.hoisted(() => ({ getPreviousSet: vi.fn() }));
+const mockResults = vi.hoisted(() => ({
+  saveScored: vi.fn(),
+  saveUntrackable: vi.fn(),
+}));
+const mockCompute = vi.hoisted(() => ({ computeFormMetrics: vi.fn() }));
 const mockChild = vi.hoisted(() => ({
   info: vi.fn(),
   warn: vi.fn(),
@@ -25,9 +34,13 @@ const mockLogger = vi.hoisted(() => ({ child: vi.fn() }));
 vi.mock("../../../src/services/analysisStateService", () => ({
   default: mockState,
 }));
-vi.mock("../../../src/services/feedbackService", () => ({
-  default: mockFeedback,
+vi.mock("../../../src/services/analysisResultQueryService", () => ({
+  default: mockQuery,
 }));
+vi.mock("../../../src/services/formAnalysisResultService", () => ({
+  default: mockResults,
+}));
+vi.mock("../../../src/metrics/computeFormMetrics", () => mockCompute);
 vi.mock("../../../src/lib/logger", () => ({ logger: mockLogger }));
 
 import {
@@ -35,23 +48,31 @@ import {
   processAnalysisJob,
 } from "../../../src/workers/analysisProcessor";
 
+const fakeTx = { marker: "tx" };
+const performedAt = new Date("2026-11-20T10:00:00Z");
+
 type JobData = { sessionId: number; captureId: number };
 
 const payload = (): PoseCapturePayload => ({
   version: 1,
-  poseModelName: "movenet-lightning",
-  poseModelVersion: "4",
+  poseModelName: "blazepose-lite",
+  poseModelVersion: "1",
   fps: 15,
   frameCount: 2,
   durationSec: 1,
   frames: [0, 0.1].map((timestampSec) => ({
     timestampSec,
-    keypoints: Array.from(
-      { length: 17 },
-      () => [0.5, 0.5, 0.8] as [number, number, number],
-    ),
+    keypoints: Array.from({ length: 33 }, () => [0.5, 0.5, 0.8] as Keypoint),
   })),
 });
+
+const untrackable = {
+  outcome: "UNTRACKABLE" as const,
+  exerciseCode: "push_up" as const,
+  reasons: ["NO_REPS_DETECTED" as const],
+  metricsVersion: METRICS_VERSION,
+  rubricVersion: "rubric-v0",
+};
 
 const makeJob = (extra: { attemptsMade?: number; attempts?: number } = {}) =>
   createFakeJob<JobData>({
@@ -64,13 +85,28 @@ beforeEach(() => {
   vi.resetAllMocks();
   mockLogger.child.mockReturnValue(mockChild);
   mockState.advanceStage.mockResolvedValue(true);
-  mockState.completeRun.mockResolvedValue(true);
+  mockState.completeRunWithResult.mockImplementation(
+    async (
+      _sessionId: number,
+      _jobId: string,
+      write: (tx: unknown) => Promise<void>,
+    ) => {
+      await write(fakeTx);
+      return true;
+    },
+  );
   mockState.failRun.mockResolvedValue(true);
-  mockFeedback.generateFeedback.mockResolvedValue({ summary: "ok" });
-});
-
-afterEach(() => {
-  vi.useRealTimers();
+  mockState.getAnalysisJobContext.mockResolvedValue({
+    userId: 3,
+    exerciseId: 2,
+    exerciseCode: "push_up",
+    performedAt,
+    experienceLevel: "BEGINNER",
+  });
+  mockCompute.computeFormMetrics.mockReturnValue(makeScoredMetrics());
+  mockQuery.getPreviousSet.mockResolvedValue(null);
+  mockResults.saveScored.mockResolvedValue(true);
+  mockResults.saveUntrackable.mockResolvedValue(true);
 });
 
 describe("processAnalysisJob", () => {
@@ -81,8 +117,10 @@ describe("processAnalysisJob", () => {
       keypointsFormat: KEYPOINTS_FORMAT,
     });
 
-  it("advances stages, generates feedback and completes the run", async () => {
+  it("scores the set: stages, previous set lookup, composed feedback, save, complete", async () => {
     await withCapture();
+    const metrics = makeScoredMetrics();
+    mockCompute.computeFormMetrics.mockReturnValue(metrics);
 
     await processAnalysisJob(makeJob());
 
@@ -92,18 +130,130 @@ describe("processAnalysisJob", () => {
       sessionId: 7,
     });
     expect(mockState.getCaptureForJob).toHaveBeenCalledWith(7, 9);
+    expect(mockCompute.computeFormMetrics).toHaveBeenCalledWith(
+      expect.objectContaining({ frameCount: 2 }),
+      "push_up",
+    );
     expect(mockState.advanceStage.mock.calls).toEqual([
       [7, "job-1", "ANALYZING_REPS", 0, mockChild],
       [7, "job-1", "ANALYZING_REPS", 1, mockChild],
       [7, "job-1", "WRITING_FEEDBACK", 0, mockChild],
     ]);
-    expect(mockFeedback.generateFeedback).toHaveBeenCalledWith({
-      frameCount: 2,
-      keypointsPerFrame: 17,
-      meanConfidence: expect.closeTo(0.8, 5) as number,
+    expect(mockQuery.getPreviousSet).toHaveBeenCalledWith({
+      sessionId: 7,
+      userId: 3,
+      exerciseId: 2,
+      performedAt,
+      rubricVersion: "rubric-v0",
     });
-    expect(mockState.completeRun).toHaveBeenCalledWith(7, "job-1", mockChild);
+    expect(mockState.completeRunWithResult).toHaveBeenCalledTimes(1);
+    expect(mockState.completeRunWithResult).toHaveBeenCalledWith(
+      7,
+      "job-1",
+      expect.any(Function),
+      mockChild,
+    );
+    expect(mockResults.saveScored).toHaveBeenCalledWith(
+      fakeTx,
+      7,
+      metrics,
+      composeFeedback({
+        metrics,
+        experienceLevel: "BEGINNER",
+        previous: null,
+        seed: 7,
+      }),
+    );
+    expect(mockChild.info).toHaveBeenCalledWith(
+      { outcome: "SCORED", repCount: 5, band: "FAIR" },
+      "Form metrics computed",
+    );
   });
+
+  it("passes the previous set to the feedback composer", async () => {
+    await withCapture();
+    const metrics = makeScoredMetrics();
+    mockCompute.computeFormMetrics.mockReturnValue(metrics);
+    const previous = { repCount: 5, tagCounts: { PU_HIP_SAG: 5 } };
+    mockQuery.getPreviousSet.mockResolvedValue(previous);
+
+    await processAnalysisJob(makeJob());
+
+    expect(mockResults.saveScored).toHaveBeenCalledWith(
+      fakeTx,
+      7,
+      metrics,
+      composeFeedback({
+        metrics,
+        experienceLevel: "BEGINNER",
+        previous,
+        seed: 7,
+      }),
+    );
+  });
+
+  it("passes a missing experience level through to the composer", async () => {
+    await withCapture();
+    const metrics = makeScoredMetrics();
+    mockCompute.computeFormMetrics.mockReturnValue(metrics);
+    mockState.getAnalysisJobContext.mockResolvedValue({
+      userId: 3,
+      exerciseId: 2,
+      exerciseCode: "push_up",
+      performedAt,
+      experienceLevel: null,
+    });
+
+    await processAnalysisJob(makeJob());
+
+    expect(mockResults.saveScored).toHaveBeenCalledWith(
+      fakeTx,
+      7,
+      metrics,
+      composeFeedback({
+        metrics,
+        experienceLevel: null,
+        previous: null,
+        seed: 7,
+      }),
+    );
+  });
+
+  it("completes an untrackable set without writing feedback", async () => {
+    await withCapture();
+    mockCompute.computeFormMetrics.mockReturnValue(untrackable);
+
+    await processAnalysisJob(makeJob());
+
+    expect(mockState.advanceStage.mock.calls.map((call) => call[2])).toEqual([
+      "ANALYZING_REPS",
+      "ANALYZING_REPS",
+    ]);
+    expect(mockQuery.getPreviousSet).not.toHaveBeenCalled();
+    expect(mockState.completeRunWithResult).toHaveBeenCalledTimes(1);
+    expect(mockResults.saveUntrackable).toHaveBeenCalledWith(
+      fakeTx,
+      7,
+      untrackable,
+    );
+  });
+
+  it.each(["scored", "untrackable"] as const)(
+    "warns when the %s result was discarded because the run changed",
+    async (kind) => {
+      await withCapture();
+      if (kind === "untrackable") {
+        mockCompute.computeFormMetrics.mockReturnValue(untrackable);
+      }
+      mockState.completeRunWithResult.mockResolvedValue(false);
+
+      await processAnalysisJob(makeJob());
+
+      expect(mockChild.warn).toHaveBeenCalledWith(
+        expect.stringContaining("discarded"),
+      );
+    },
+  );
 
   it("fails unrecoverably with CAPTURE_MISSING when no capture exists", async () => {
     mockState.getCaptureForJob.mockResolvedValue(null);
@@ -141,36 +291,52 @@ describe("processAnalysisJob", () => {
     await expect(result).rejects.toThrow("CAPTURE_INVALID");
   });
 
-  it("rejects with a retryable LLM_TIMEOUT when feedback never settles", async () => {
+  it("maps UnsupportedCaptureError to CAPTURE_INVALID", async () => {
     await withCapture();
-    mockFeedback.generateFeedback.mockReturnValue(new Promise(() => {}));
-    vi.useFakeTimers();
+    mockCompute.computeFormMetrics.mockImplementation(() => {
+      throw new UnsupportedCaptureError("not blazepose");
+    });
 
     const result = processAnalysisJob(makeJob());
-    const assertion = expect(result).rejects.toSatisfy(
-      (error: unknown) =>
-        error instanceof TimeoutError &&
-        error.code === "LLM_TIMEOUT" &&
-        !(error instanceof UnrecoverableError),
-    );
-    await vi.waitFor(() =>
-      expect(mockFeedback.generateFeedback).toHaveBeenCalled(),
-    );
-    await vi.advanceTimersByTimeAsync(40_000);
 
-    await assertion;
-    expect(mockState.completeRun).not.toHaveBeenCalled();
+    await expect(result).rejects.toBeInstanceOf(UnrecoverableError);
+    await expect(result).rejects.toThrow("CAPTURE_INVALID");
   });
 
-  it("logs a warning when the completion write was discarded", async () => {
+  it("rethrows unexpected metrics errors so BullMQ retries", async () => {
     await withCapture();
-    mockState.completeRun.mockResolvedValue(false);
+    const boom = new Error("boom");
+    mockCompute.computeFormMetrics.mockImplementation(() => {
+      throw boom;
+    });
 
-    await processAnalysisJob(makeJob());
+    await expect(processAnalysisJob(makeJob())).rejects.toBe(boom);
+  });
 
-    expect(mockChild.warn).toHaveBeenCalledWith(
-      expect.stringContaining("discarded"),
+  it("fails with ANALYSIS_ERROR when the job context is missing", async () => {
+    await withCapture();
+    mockState.getAnalysisJobContext.mockResolvedValue(null);
+
+    const result = processAnalysisJob(makeJob());
+
+    await expect(result).rejects.toBeInstanceOf(UnrecoverableError);
+    await expect(result).rejects.toThrow("ANALYSIS_ERROR");
+  });
+
+  it("fails with ANALYSIS_ERROR for an exercise without form analysis", async () => {
+    await withCapture();
+    mockState.getAnalysisJobContext.mockResolvedValue({
+      userId: 3,
+      exerciseId: 9,
+      exerciseCode: "plank",
+      performedAt,
+      experienceLevel: "BEGINNER",
+    });
+
+    await expect(processAnalysisJob(makeJob())).rejects.toThrow(
+      "ANALYSIS_ERROR",
     );
+    expect(mockCompute.computeFormMetrics).not.toHaveBeenCalled();
   });
 });
 
@@ -210,20 +376,6 @@ describe("onAnalysisJobFailed", () => {
       7,
       "job-1",
       "CAPTURE_INVALID",
-      mockChild,
-    );
-  });
-
-  it("maps an exhausted LLM timeout to LLM_TIMEOUT", async () => {
-    await onAnalysisJobFailed(
-      makeJob({ attemptsMade: 3 }),
-      new TimeoutError("LLM_TIMEOUT", 40_000),
-    );
-
-    expect(mockState.failRun).toHaveBeenCalledWith(
-      7,
-      "job-1",
-      "LLM_TIMEOUT",
       mockChild,
     );
   });

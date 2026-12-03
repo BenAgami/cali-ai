@@ -4,6 +4,7 @@ import { StatusCodes } from "http-status-codes";
 
 import { useAuth } from "@src/context/AuthContext";
 import { authApi, ApiError } from "@src/api";
+import { GENERIC_ERROR_MESSAGE } from "@src/constants/messages";
 import type { RegisterValues } from "@repo/common";
 
 export const useRegister = () => {
@@ -28,7 +29,7 @@ export const useRegister = () => {
       ) {
         setError("An account with this email already exists.");
       } else {
-        setError("Something went wrong. Please try again.");
+        setError(GENERIC_ERROR_MESSAGE);
       }
     }
   };

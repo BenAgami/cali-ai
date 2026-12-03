@@ -1,36 +1,25 @@
 import { UnrecoverableError, type Job } from "bullmq";
 import {
   ANALYSIS_FAILURE_REASONS,
+  isFormAnalysisExercise,
   type AnalysisFailureReason,
+  type FormAnalysisExercise,
   type PoseCapturePayload,
 } from "@repo/common";
+import type { Prisma } from "@repo/db";
 
-import { env } from "../config/env";
 import { logger } from "../lib/logger";
 import type { AnalysisJobData } from "../lib/queue";
-import analysisStateService from "../services/analysisStateService";
-import feedbackService, {
-  type FeedbackInput,
-} from "../services/feedbackService";
+import { composeFeedback } from "../metrics/composeFeedback";
+import { computeFormMetrics } from "../metrics/computeFormMetrics";
+import { UnsupportedCaptureError } from "../metrics/preprocess";
+import type { FormMetrics } from "../metrics/types";
+import analysisResultQueryService from "../services/analysisResultQueryService";
+import analysisStateService, {
+  type WorkerStage,
+} from "../services/analysisStateService";
+import formAnalysisResultService from "../services/formAnalysisResultService";
 import { decodeCapture, InvalidCaptureError } from "../utils/captureCodec";
-import { TimeoutError, withTimeout } from "../utils/withTimeout";
-
-// Metrics stub: Phase 5 replaces this with real rep/form metrics.
-const summarizeCapture = (payload: PoseCapturePayload): FeedbackInput => {
-  let total = 0;
-  let count = 0;
-  for (const frame of payload.frames) {
-    for (const keypoint of frame.keypoints) {
-      total += keypoint[2];
-      count += 1;
-    }
-  }
-  return {
-    frameCount: payload.frames.length,
-    keypointsPerFrame: payload.frames[0]?.keypoints.length ?? 0,
-    meanConfidence: count === 0 ? 0 : total / count,
-  };
-};
 
 const isFailureReason = (value: string): value is AnalysisFailureReason =>
   (ANALYSIS_FAILURE_REASONS as readonly string[]).includes(value);
@@ -39,10 +28,32 @@ const toFailureReason = (error: Error): AnalysisFailureReason => {
   if (error instanceof UnrecoverableError && isFailureReason(error.message)) {
     return error.message;
   }
-  if (error instanceof TimeoutError && error.code === "LLM_TIMEOUT") {
-    return "LLM_TIMEOUT";
-  }
   return "ANALYSIS_ERROR";
+};
+
+/** Decodes a stored capture and measures it; a bad capture can't be retried. */
+const measureCapture = async (
+  keypoints: Uint8Array,
+  exerciseCode: FormAnalysisExercise,
+): Promise<FormMetrics> => {
+  let payload: PoseCapturePayload;
+  try {
+    payload = await decodeCapture(keypoints);
+  } catch (error) {
+    if (error instanceof InvalidCaptureError) {
+      throw new UnrecoverableError("CAPTURE_INVALID");
+    }
+    throw error;
+  }
+
+  try {
+    return computeFormMetrics(payload, exerciseCode);
+  } catch (error) {
+    if (error instanceof UnsupportedCaptureError) {
+      throw new UnrecoverableError("CAPTURE_INVALID");
+    }
+    throw error;
+  }
 };
 
 export const processAnalysisJob = async (
@@ -52,6 +63,23 @@ export const processAnalysisJob = async (
   const jobId = job.id ?? "";
   const log = logger.child({ jobId, sessionId });
 
+  const advance = (stage: WorkerStage, progress: number) =>
+    analysisStateService.advanceStage(sessionId, jobId, stage, progress, log);
+
+  const complete = async (
+    save: (tx: Prisma.TransactionClient) => Promise<void>,
+  ) => {
+    const isCompleted = await analysisStateService.completeRunWithResult(
+      sessionId,
+      jobId,
+      save,
+      log,
+    );
+    if (!isCompleted) {
+      log.warn("Run state changed during processing; result discarded");
+    }
+  };
+
   const capture = await analysisStateService.getCaptureForJob(
     sessionId,
     captureId,
@@ -60,53 +88,56 @@ export const processAnalysisJob = async (
     throw new UnrecoverableError("CAPTURE_MISSING");
   }
 
-  await analysisStateService.advanceStage(
-    sessionId,
-    jobId,
-    "ANALYZING_REPS",
-    0,
-    log,
-  );
+  const jobContext =
+    await analysisStateService.getAnalysisJobContext(sessionId);
+  if (!jobContext || !isFormAnalysisExercise(jobContext.exerciseCode)) {
+    throw new UnrecoverableError("ANALYSIS_ERROR");
+  }
+  const { exerciseCode } = jobContext;
 
-  let payload: PoseCapturePayload;
-  try {
-    payload = await decodeCapture(capture.keypoints);
-  } catch (error) {
-    if (error instanceof InvalidCaptureError) {
-      throw new UnrecoverableError("CAPTURE_INVALID");
-    }
-    throw error;
+  await advance("ANALYZING_REPS", 0);
+  const metrics = await measureCapture(capture.keypoints, exerciseCode);
+  await advance("ANALYZING_REPS", 1);
+
+  if (metrics.outcome === "UNTRACKABLE") {
+    log.info(
+      { outcome: metrics.outcome, reasons: metrics.reasons },
+      "Form metrics computed",
+    );
+    await complete((tx) =>
+      formAnalysisResultService.saveUntrackable(tx, sessionId, metrics),
+    );
+    return;
   }
 
-  await analysisStateService.advanceStage(
-    sessionId,
-    jobId,
-    "ANALYZING_REPS",
-    1,
-    log,
-  );
-  await analysisStateService.advanceStage(
-    sessionId,
-    jobId,
-    "WRITING_FEEDBACK",
-    0,
-    log,
+  log.info(
+    {
+      outcome: metrics.outcome,
+      repCount: metrics.repCount,
+      band: metrics.band,
+    },
+    "Form metrics computed",
   );
 
-  await withTimeout(
-    feedbackService.generateFeedback(summarizeCapture(payload)),
-    env.analysis.llmTimeoutMs,
-    "LLM_TIMEOUT",
-  );
+  await advance("WRITING_FEEDBACK", 0);
 
-  const isCompleted = await analysisStateService.completeRun(
+  const previous = await analysisResultQueryService.getPreviousSet({
     sessionId,
-    jobId,
-    log,
+    userId: jobContext.userId,
+    exerciseId: jobContext.exerciseId,
+    performedAt: jobContext.performedAt,
+    rubricVersion: metrics.rubricVersion,
+  });
+  const feedback = composeFeedback({
+    metrics,
+    experienceLevel: jobContext.experienceLevel,
+    previous,
+    seed: sessionId,
+  });
+
+  await complete((tx) =>
+    formAnalysisResultService.saveScored(tx, sessionId, metrics, feedback),
   );
-  if (!isCompleted) {
-    log.warn("Run state changed during processing; completion discarded");
-  }
 };
 
 export const onAnalysisJobFailed = async (

@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { Application } from "express";
 
 import { type getPrismaClient, SessionStatus } from "@repo/db";
-import type { PoseCapturePayload } from "@repo/common";
+import { type PoseCapturePayload } from "@repo/common";
 
 import { env } from "../../../src/config/env";
 import { closeProgressBus } from "../../../src/lib/progressBus";
@@ -13,6 +13,7 @@ import {
   maintenanceQueue,
 } from "../../../src/lib/queue";
 import { redisConnection } from "../../../src/lib/redis";
+import { FEEDBACK_TEMPLATE_VERSION } from "../../../src/metrics/composeFeedback";
 import analysisStateService, {
   type CaptureInsert,
 } from "../../../src/services/analysisStateService";
@@ -22,6 +23,7 @@ import {
 } from "../../../src/utils/captureCodec";
 import { startWorkers, stopWorkers } from "../../../src/workers";
 
+import { buildSyntheticCapture } from "../../unit/helpers/syntheticPose";
 import {
   setupIntegrationTest,
   teardownIntegrationTest,
@@ -30,30 +32,20 @@ import { registerUser } from "../helpers/requestSender/authRequests";
 import { createExercise } from "../helpers/db/exerciseHelper";
 import { RegisterUserBuilder } from "../builders/registerUserBuilder";
 
-const buildPayload = (): PoseCapturePayload => ({
-  version: 1,
-  poseModelName: "movenet-lightning",
-  poseModelVersion: "4",
-  fps: 15,
-  frameCount: 60,
-  durationSec: 4,
-  frames: Array.from({ length: 60 }, (_, i) => ({
-    timestampSec: i / 15,
-    keypoints: Array.from(
-      { length: 17 },
-      () => [0.5, 0.5, 0.9] as [number, number, number],
-    ),
-  })),
-});
+const buildPayload = (): PoseCapturePayload =>
+  buildSyntheticCapture({ exercise: "push_up", reps: 5 });
 
-const captureInsert = (keypoints: Uint8Array): CaptureInsert => ({
+const captureInsert = (
+  keypoints: Uint8Array,
+  payload: PoseCapturePayload,
+): CaptureInsert => ({
   keypoints,
   keypointsFormat: KEYPOINTS_FORMAT,
-  poseModelName: "movenet-lightning",
-  poseModelVersion: "4",
-  fps: 15,
-  frameCount: 60,
-  durationSec: 4,
+  poseModelName: payload.poseModelName,
+  poseModelVersion: payload.poseModelVersion,
+  fps: payload.fps,
+  frameCount: payload.frameCount,
+  durationSec: payload.durationSec,
   cameraView: null,
   deviceModel: null,
   appVersion: null,
@@ -80,8 +72,27 @@ describe("analysis worker (real Redis + Postgres)", () => {
       async () => {
         expect((await reload(id)).processingStatus).toBe(status);
       },
-      { timeout: 15_000, interval: 100 },
+      { timeout: 20_000, interval: 100 },
     );
+
+  const enqueue = async (
+    sessionId: number,
+    payload: PoseCapturePayload,
+    jobId = newJobId(),
+  ) => {
+    const { captureId } = await analysisStateService.startRunWithCapture(
+      sessionId,
+      captureInsert(await encodeCapture(payload), payload),
+      jobId,
+      userId,
+    );
+    await formAnalysisQueue.add(
+      ANALYSIS_JOB_NAME,
+      { sessionId, captureId },
+      { jobId },
+    );
+    return { captureId, jobId };
+  };
 
   beforeAll(async () => {
     ({ app, prisma } = await setupIntegrationTest());
@@ -92,7 +103,7 @@ describe("analysis worker (real Redis + Postgres)", () => {
       where: { email: dto.email },
     });
     userId = user.id;
-    exerciseId = (await createExercise(prisma)).id;
+    exerciseId = (await createExercise(prisma, { code: "push_up" })).id;
 
     await formAnalysisQueue.obliterate({ force: true });
     await maintenanceQueue.obliterate({ force: true });
@@ -110,25 +121,110 @@ describe("analysis worker (real Redis + Postgres)", () => {
     await teardownIntegrationTest(prisma);
   });
 
-  it("drives a valid capture to COMPLETED off the request path", async () => {
+  it("scores a synthetic 5-rep push-up and stores one SCORED result", async () => {
     const session = await createSession();
-    const jobId = newJobId();
-    const { captureId } = await analysisStateService.startRunWithCapture(
-      session.id,
-      captureInsert(await encodeCapture(buildPayload())),
-      jobId,
-    );
 
-    await formAnalysisQueue.add(
-      ANALYSIS_JOB_NAME,
-      { sessionId: session.id, captureId },
-      { jobId },
-    );
+    await enqueue(session.id, buildPayload());
 
     await waitForStatus(session.id, SessionStatus.COMPLETED);
     const row = await reload(session.id);
     expect(row.analysisStage).toBe("COMPLETED");
     expect(row.processingFinishedAt).not.toBeNull();
+
+    const results = await prisma.analysisResult.findMany({
+      where: { sessionId: session.id },
+      include: { findings: true },
+    });
+    expect(results).toHaveLength(1);
+    const [result] = results;
+    expect(result?.outcome).toBe("SCORED");
+    expect(result?.summaryFeedback).toMatch(/5 reps/);
+    expect(result?.rawFeedback).toMatchObject({
+      templateVersion: FEEDBACK_TEMPLATE_VERSION,
+    });
+    expect(result?.formScore).toBeGreaterThanOrEqual(0);
+    expect(result?.formScore).toBeLessThanOrEqual(100);
+    const findings = result?.findings ?? [];
+    expect(
+      findings.filter((f) => f.findingType === "POSITIVE").length,
+    ).toBeGreaterThanOrEqual(1);
+    expect(
+      findings.filter((f) => f.findingType === "CORRECTION").length,
+    ).toBeLessThanOrEqual(2);
+    for (const finding of findings) {
+      for (const rep of finding.repNumbers) {
+        expect(rep).toBeGreaterThanOrEqual(1);
+        expect(rep).toBeLessThanOrEqual(5);
+      }
+    }
+  });
+
+  it("completes a 1-rep capture as UNTRACKABLE", async () => {
+    const session = await createSession();
+
+    await enqueue(
+      session.id,
+      buildSyntheticCapture({ exercise: "push_up", reps: 1 }),
+    );
+
+    await waitForStatus(session.id, SessionStatus.COMPLETED);
+    const result = await prisma.analysisResult.findUniqueOrThrow({
+      where: { sessionId: session.id },
+    });
+    expect(result.outcome).toBe("UNTRACKABLE");
+    expect(result.formScore).toBeNull();
+    expect(result.untrackableReasons).toContain("NO_REPS_DETECTED");
+  });
+
+  it("compares a set with the previous one: a fault from last time that is gone", async () => {
+    const shallow = await createSession();
+    await enqueue(
+      shallow.id,
+      buildSyntheticCapture({ exercise: "push_up", reps: 5, depthDeg: 125 }),
+    );
+    await waitForStatus(shallow.id, SessionStatus.COMPLETED);
+    const shallowResult = await prisma.analysisResult.findUniqueOrThrow({
+      where: { sessionId: shallow.id },
+      include: { findings: true },
+    });
+    expect(shallowResult.findings.map((f) => f.code)).toContain(
+      "PU_SHALLOW_DEPTH",
+    );
+
+    const clean = await createSession();
+    await enqueue(clean.id, buildPayload());
+    await waitForStatus(clean.id, SessionStatus.COMPLETED);
+
+    const result = await prisma.analysisResult.findUniqueOrThrow({
+      where: { sessionId: clean.id },
+      include: { findings: { orderBy: { sortOrder: "asc" } } },
+    });
+    const [firstPositive] = result.findings.filter(
+      (f) => f.findingType === "POSITIVE",
+    );
+    expect(firstPositive?.description.toLowerCase()).toContain("shallow depth");
+  });
+
+  it("fails a 17-keypoint capture with CAPTURE_INVALID", async () => {
+    const session = await createSession();
+    const synthetic = buildPayload();
+    const legacy: PoseCapturePayload = {
+      ...synthetic,
+      poseModelName: "movenet-lightning",
+      poseModelVersion: "4",
+      frames: synthetic.frames.map((frame) => ({
+        ...frame,
+        keypoints: frame.keypoints.slice(0, 17),
+      })),
+    };
+
+    await enqueue(session.id, legacy);
+
+    await waitForStatus(session.id, SessionStatus.FAILED);
+    expect((await reload(session.id)).failureReason).toBe("CAPTURE_INVALID");
+    expect(
+      await prisma.analysisResult.count({ where: { sessionId: session.id } }),
+    ).toBe(0);
   });
 
   it("fails a corrupt capture with CAPTURE_INVALID and no retries", async () => {
@@ -136,8 +232,9 @@ describe("analysis worker (real Redis + Postgres)", () => {
     const jobId = newJobId();
     const { captureId } = await analysisStateService.startRunWithCapture(
       session.id,
-      captureInsert(Buffer.from("not gzip")),
+      captureInsert(Buffer.from("not gzip"), buildPayload()),
       jobId,
+      userId,
     );
 
     await formAnalysisQueue.add(
@@ -156,10 +253,12 @@ describe("analysis worker (real Redis + Postgres)", () => {
     const session = await createSession();
     const currentJobId = newJobId();
     const staleJobId = newJobId();
+    const payload = buildPayload();
     const { captureId } = await analysisStateService.startRunWithCapture(
       session.id,
-      captureInsert(await encodeCapture(buildPayload())),
+      captureInsert(await encodeCapture(payload), payload),
       currentJobId,
+      userId,
     );
 
     await formAnalysisQueue.add(
@@ -174,13 +273,16 @@ describe("analysis worker (real Redis + Postgres)", () => {
           await (await formAnalysisQueue.getJob(staleJobId))?.isCompleted(),
         ).toBe(true);
       },
-      { timeout: 15_000, interval: 100 },
+      { timeout: 20_000, interval: 100 },
     );
 
     const row = await reload(session.id);
     expect(row.processingStatus).toBe(SessionStatus.PROCESSING);
     expect(row.analysisStage).toBe("QUEUED");
     expect(row.bullmqJobId).toBe(currentJobId);
+    expect(
+      await prisma.analysisResult.count({ where: { sessionId: session.id } }),
+    ).toBe(0);
   });
 
   it("registers the reaper as a job scheduler", async () => {

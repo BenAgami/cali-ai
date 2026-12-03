@@ -15,7 +15,7 @@ import {
 import aiPrerequisitesService from "../../../src/services/aiPrerequisitesService";
 import {
   createFakeLlmProvider,
-  type FakeStep,
+  type WorkoutPlanFakeStep,
 } from "../helpers/fakeLlmProvider";
 import {
   asPrismaClient,
@@ -98,8 +98,8 @@ const badPlan = (): WorkoutPlanResult => {
 let prisma: PrismaMock;
 let service: InstanceType<typeof WorkoutGenerationService>;
 
-const useProvider = (steps: FakeStep[]) => {
-  const provider = createFakeLlmProvider(steps);
+const useProvider = (steps: WorkoutPlanFakeStep[]) => {
+  const provider = createFakeLlmProvider({ workoutPlanSteps: steps });
   vi.mocked(getLlmProvider).mockReturnValue(provider);
   return provider;
 };
@@ -242,7 +242,7 @@ describe("WorkoutGenerationService.generate ladder", () => {
     await generate();
 
     expect(requestAt(provider, 1).model).toBe("claude-sonnet-5-5");
-    expect(requestAt(provider, 1).userPrompt).toContain(
+    expect(requestAt(provider, 1).user).toContain(
       "Unknown exercise code: handstand",
     );
     expect(prisma.workoutGeneration.update).toHaveBeenCalledWith(
