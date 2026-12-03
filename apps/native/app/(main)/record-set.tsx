@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import {
   ActivityIndicator,
   Linking,
@@ -10,7 +10,6 @@ import {
 import { Camera } from "react-native-vision-camera";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
-import * as ScreenOrientation from "expo-screen-orientation";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import {
@@ -46,35 +45,6 @@ const formatElapsed = (totalSec: number): string => {
   const minutes = Math.floor(totalSec / SECONDS_PER_MINUTE);
   const seconds = totalSec % SECONDS_PER_MINUTE;
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
-};
-
-/** Dev-only readout of the one rotation signal the preview follows. */
-const OrientationDebug: React.FC<{ cameraPosition: string }> = ({
-  cameraPosition,
-}) => {
-  const [orientation, setOrientation] = useState("");
-  useEffect(() => {
-    void ScreenOrientation.getOrientationAsync().then((value) => {
-      setOrientation(ScreenOrientation.Orientation[value]);
-    });
-    const subscription = ScreenOrientation.addOrientationChangeListener(
-      (event) => {
-        setOrientation(
-          ScreenOrientation.Orientation[event.orientationInfo.orientation],
-        );
-      },
-    );
-    return () => {
-      subscription.remove();
-    };
-  }, []);
-  return (
-    <View style={styles.debug} pointerEvents="none">
-      <Text style={styles.debugText}>
-        {`screen ${orientation} | ${cameraPosition}`}
-      </Text>
-    </View>
-  );
 };
 
 interface RecorderProps {
@@ -200,7 +170,6 @@ const Recorder: React.FC<RecorderProps> = ({
     );
   }
 
-  // setup | countdown | recording
   const { device, format } = recorder;
   const isFront = recorder.cameraPosition === "front";
 
@@ -220,7 +189,6 @@ const Recorder: React.FC<RecorderProps> = ({
           onOutputOrientationChanged={recorder.onOutputOrientationChanged}
         />
       )}
-      {__DEV__ && <OrientationDebug cameraPosition={recorder.cameraPosition} />}
       <FramingGuide
         exerciseCode={exerciseCode}
         issue={recorder.setupIssue}
@@ -347,7 +315,6 @@ const RecordSetScreen: React.FC = () => {
   }
 
   const workoutId = parsePositiveIntParam(params.workoutId);
-  // The API rejects a setNumber or run without a workoutId.
   const setNumber =
     workoutId === null ? null : parsePositiveIntParam(params.setNumber);
   const workoutLogId =
@@ -400,12 +367,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 16,
-  },
-  debug: { position: "absolute", bottom: 96, left: 8 },
-  debugText: {
-    color: "yellow",
-    backgroundColor: PILL_BACKDROP,
-    fontSize: 13,
   },
   hud: { justifyContent: "space-between" },
   hudTop: {
