@@ -8,7 +8,6 @@ import {
 } from "@src/constants/recordingMessages";
 import type { RecordedSetPhase } from "@src/hooks/useRecordedSet";
 
-/** The advice is not spoken for a passing glitch, only if it persists. */
 const GUIDANCE_DELAY_MS = 1500;
 const GUIDANCE_REPEAT_MS = 6000;
 
@@ -32,12 +31,13 @@ export const useSpokenCues = (input: {
 
   useEffect(() => {
     if (phase !== "setup" || guidance === null) return;
+    let repeat: ReturnType<typeof setInterval> | undefined;
     const first = setTimeout(() => {
       say(guidance);
+      repeat = setInterval(() => {
+        say(guidance);
+      }, GUIDANCE_REPEAT_MS);
     }, GUIDANCE_DELAY_MS);
-    const repeat = setInterval(() => {
-      say(guidance);
-    }, GUIDANCE_REPEAT_MS);
     return () => {
       clearTimeout(first);
       clearInterval(repeat);
@@ -50,7 +50,6 @@ export const useSpokenCues = (input: {
     }
   }, [phase, countdownSecondsLeft]);
 
-  // Declared before the start/stop effect so "Recording stopped" is not cut.
   const isWarningSpokenRef = useRef(false);
   useEffect(() => {
     if (stopsInSecs !== null) {
@@ -58,7 +57,6 @@ export const useSpokenCues = (input: {
       say(String(stopsInSecs));
     } else if (isWarningSpokenRef.current) {
       isWarningSpokenRef.current = false;
-      // The user came back: drop a warning that is still being read out.
       if (phase === "recording") void Speech.stop();
     }
   }, [phase, stopsInSecs]);
