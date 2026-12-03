@@ -66,7 +66,7 @@ export const useWorkoutRecordedSets = (
   const [retryFailedIds, setRetryFailedIds] = useState<ReadonlySet<number>>(
     () => new Set(),
   );
-  const hasRequestedTrack = useRef<Set<number>>(new Set());
+  const trackRequestedIds = useRef<Set<number>>(new Set());
 
   useFocusEffect(
     useCallback(() => {
@@ -85,11 +85,11 @@ export const useWorkoutRecordedSets = (
         recorded.processingStatus !== "PROCESSING" ||
         recorded.bullmqJobId === null ||
         isTracked ||
-        hasRequestedTrack.current.has(recorded.sessionId)
+        trackRequestedIds.current.has(recorded.sessionId)
       ) {
         continue;
       }
-      hasRequestedTrack.current.add(recorded.sessionId);
+      trackRequestedIds.current.add(recorded.sessionId);
       track({
         sessionId: recorded.sessionId,
         jobId: recorded.bullmqJobId,
@@ -146,7 +146,6 @@ export const useWorkoutRecordedSets = (
         ) {
           setIsRetryLimitReached(true);
         } else {
-          // The row stays FAILED, so the Retry button remains available.
           setRetryFailedIds((current) => new Set(current).add(sessionId));
         }
       } finally {

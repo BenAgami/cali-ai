@@ -3,7 +3,6 @@ import { Stack } from "expo-router";
 
 import AnalysisToast from "@src/components/formAnalysis/AnalysisToast";
 import { AnalysisTrackerProvider } from "@src/context/AnalysisTrackerContext";
-import { FEEDBACK_SCREEN_TITLE } from "@src/constants/formMessages";
 
 const MainLayout: React.FC = () => {
   return (
@@ -41,7 +40,7 @@ const MainLayout: React.FC = () => {
         />
         <Stack.Screen
           name="analysis-result"
-          options={{ headerShown: true, title: FEEDBACK_SCREEN_TITLE }}
+          options={{ headerShown: true, title: "Form feedback" }}
         />
         <Stack.Screen
           name="workout-execute"

@@ -20,7 +20,6 @@ const FAILURE_FALLBACK_MESSAGE =
   "Something went wrong while analysing this set.";
 export const FEEDBACK_NOT_READY_TEXT = "Your feedback is still being prepared.";
 export const FEEDBACK_LOAD_ERROR_TEXT = "Couldn't load feedback.";
-export const FEEDBACK_SCREEN_TITLE = "Form feedback";
 export const MAX_CORRECTIONS_SHOWN = 2;
 
 const ANALYSIS_FAILURE_MESSAGES: Record<AnalysisFailureReason, string> = {
