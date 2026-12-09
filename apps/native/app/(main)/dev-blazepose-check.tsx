@@ -12,6 +12,7 @@ import { VISIBILITY_MIN, type PoseFrame } from "@repo/common";
 
 import { useTheme } from "@src/context/ThemeContext";
 import { baseColors } from "@src/theme/colors";
+import type { CameraPosition } from "@src/pose/types";
 import { useMediaPipePose } from "@src/pose/useMediaPipePose";
 
 // runAtTargetFps drops frames when the target is near half the camera rate
@@ -56,7 +57,7 @@ const DevBlazePoseCheck: React.FC = () => {
   useKeepAwake();
   const { colors } = useTheme();
   const { hasPermission, requestPermission } = useCameraPermission();
-  const [position, setPosition] = useState<"front" | "back">("back");
+  const [position, setPosition] = useState<CameraPosition>("back");
   const [isLandscape, setIsLandscape] = useState(false);
   const device = useCameraDevice(position);
   const [dots, setDots] = useState<Dot[]>([]);

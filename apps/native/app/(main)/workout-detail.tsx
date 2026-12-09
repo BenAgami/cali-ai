@@ -35,7 +35,6 @@ import type { WorkoutExerciseHydrated } from "@repo/common";
 
 type DetailParams = { id?: string };
 
-// Date and time, so two runs on the same day can be told apart.
 const RUN_TITLE_FORMAT: Intl.DateTimeFormatOptions = {
   month: "short",
   day: "numeric",

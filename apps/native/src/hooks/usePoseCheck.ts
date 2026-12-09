@@ -8,6 +8,7 @@ import {
 import { useTensorflowModel } from "react-native-fast-tflite";
 import { useResizePlugin } from "vision-camera-resize-plugin";
 import { Worklets } from "react-native-worklets-core";
+import type { CameraPosition } from "@src/pose/types";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-unsafe-assignment
 const MODEL_SOURCE = require("../../assets/models/movenet_singlepose_lightning_int8.tflite");
@@ -17,8 +18,6 @@ const KEYPOINT_COUNT = 17;
 const KEYPOINT_VALUES = 3;
 const SCORE_THRESHOLD = 0.3;
 const TARGET_FPS = 5;
-
-type CameraPosition = "back" | "front";
 
 type PoseStats = {
   framesProcessed: number;

@@ -6,6 +6,8 @@ import type { PoseFrame } from "@repo/common";
 
 export const POSE_MODEL_NAME = "blazepose_full";
 
+export type CameraPosition = "front" | "back";
+
 export type PoseSourceInfo = {
   poseModelName: typeof POSE_MODEL_NAME;
   poseModelVersion: string;
@@ -21,7 +23,7 @@ export type PoseSource = {
 
 export type UsePoseSourceOptions = {
   isActive: boolean;
-  cameraPosition: "front" | "back";
+  cameraPosition: CameraPosition;
   isPortrait: boolean;
   targetFps: number;
   /** Invoked on the JS thread. */

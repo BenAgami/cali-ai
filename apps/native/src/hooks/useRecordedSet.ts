@@ -35,7 +35,7 @@ import {
 import { useAnalysisTracker } from "@src/context/AnalysisTrackerContext";
 import { useCaptureOrientation } from "@src/hooks/useCaptureOrientation";
 import { useSpokenCues } from "@src/hooks/useSpokenCues";
-import { POSE_MODEL_NAME } from "@src/pose/types";
+import { POSE_MODEL_NAME, type CameraPosition } from "@src/pose/types";
 import { usePoseSource } from "@src/pose/usePoseSource";
 import { markRecordedSetDone } from "@src/state/recordedSetStore";
 
@@ -78,11 +78,12 @@ const KEEP_AWAKE_TAG = "recorded-set";
  */
 const toScreenIssue = (
   issue: SetupIssue,
-  cameraPosition: "front" | "back",
+  cameraPosition: CameraPosition,
 ): SetupIssue => {
-  if (cameraPosition !== "front") return issue;
-  if (issue === "CLIPPED_LEFT") return "CLIPPED_RIGHT";
-  if (issue === "CLIPPED_RIGHT") return "CLIPPED_LEFT";
+  if (cameraPosition === "front") {
+    if (issue === "CLIPPED_LEFT") return "CLIPPED_RIGHT";
+    if (issue === "CLIPPED_RIGHT") return "CLIPPED_LEFT";
+  }
   return issue;
 };
 
@@ -90,7 +91,7 @@ const setupIssueMessage = (
   messages: Record<SetupIssue, string>,
   issue: SetupIssue | null,
   exerciseCode: FormAnalysisExercise,
-  cameraPosition: "front" | "back",
+  cameraPosition: CameraPosition,
 ): string | null => {
   if (issue === null) return null;
   if (issue === "WRONG_ANGLE" && exerciseCode === "pull_up") {
@@ -173,9 +174,7 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
   } = params;
   const { track } = useAnalysisTracker();
   const { hasPermission, requestPermission } = useCameraPermission();
-  const [cameraPosition, setCameraPosition] = useState<"front" | "back">(
-    "front",
-  );
+  const [cameraPosition, setCameraPosition] = useState<CameraPosition>("front");
   const device = useCameraDevice(cameraPosition);
   const format = useCameraFormat(device, CAMERA_FORMAT_FILTERS);
   const isPortrait =
@@ -212,7 +211,6 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
   const sessionIdRef = useRef<number | null>(null);
   const recordingStartedAtRef = useRef(0);
 
-  // Frame callback: touches refs only, never state (it runs ~30 times a second).
   const onFrame = useCallback((frame: PoseFrame) => {
     latestFrameRef.current = frame;
     lastFrameAtRef.current = Date.now();
@@ -257,7 +255,6 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
     };
   }, [isAwake]);
 
-  // Live setup check on a JS interval, not per frame.
   const isChecking = phase === "setup" || phase === "countdown";
   useEffect(() => {
     if (!isChecking) return;
@@ -278,7 +275,6 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
             frames: windowRef.current,
             exerciseCode,
             aspectRatio: aspectRatioRef.current,
-            // The pose plugin owns the frame processor, so no luma is available.
             lumaMean: null,
           });
       setSetupResult((previous) =>
@@ -292,8 +288,6 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
 
   const isPlacementReady = setupResult.isReady;
 
-  // Hands-free start: the user is away from the phone, so good placement
-  // starts the countdown and losing it cancels the countdown.
   useEffect(() => {
     if (phase === "setup" && isPlacementReady) {
       setCountdownSecondsLeft(AUTO_START_COUNTDOWN_SECS);
@@ -366,7 +360,6 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
     workoutLogId,
   ]);
 
-  // keepCount drops the idle tail after the set (see evaluateSetEnd).
   const finish = useCallback(
     (keepCount?: number) => {
       if (!isRecordingRef.current) return;
@@ -376,7 +369,6 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
         keepCount === undefined ? recorded : recorded.slice(0, keepCount);
       bufferRef.current = [];
       if (frames.length === 0) {
-        // The pose source delivered nothing; there is nothing to upload.
         setStage("setup");
         return;
       }
@@ -395,7 +387,6 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
     finish();
   }, [finish]);
 
-  // Seconds until the set ends by itself, once that is about to happen.
   const [stopsInSecs, setStopsInSecs] = useState<number | null>(null);
   const finishRef = useRef(finish);
   finishRef.current = finish;
@@ -406,13 +397,10 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
         (Date.now() - recordingStartedAtRef.current) / SECOND_MS,
       );
       setElapsedSec(seconds);
-      // The user is away from the phone, so the set ends by itself when the
-      // body leaves the frame or stands still; the time limit is the backstop.
       const lastFrame = latestFrameRef.current;
       const verdict = evaluateSetEnd({
         frames: bufferRef.current,
         exerciseCode,
-        // Frames stop while nobody is detected, so measure from the clock.
         nowSec: lastFrame
           ? lastFrame.timestampSec +
             (Date.now() - lastFrameAtRef.current) / SECOND_MS
