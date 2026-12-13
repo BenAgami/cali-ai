@@ -156,7 +156,7 @@ Shared contracts live in `packages/common` (`@repo/common`, Zod schemas). The Pr
 ### Asynchronous Recovery Path
 
 - `workers/index.ts` upserts a repeatable job scheduler (`reap-stuck-analyses`) on the `analysis-maintenance` queue at `ANALYSIS_REAPER_INTERVAL_MS`.
-- `workers/reaperProcessor.ts` calls `analysisStateService` to find PROCESSING sets older than `ANALYSIS_STUCK_TIMEOUT_MS` and marks them FAILED.
+- `workers/reaperProcessor.ts` calls `analysisStateService` to find PROCESSING sets older than `ANALYSIS_STUCK_TIMEOUT_MS` and mark them FAILED, then deletes PENDING sets with no capture older than `ANALYSIS_PENDING_TIMEOUT_MS`.
 - Retries: `POST /api/recorded-sets/:id/analysis/retry` requeues a FAILED set from its stored capture. Job-level retries use `attempts: ANALYSIS_MAX_ATTEMPTS` with exponential backoff. `onAnalysisJobFailed` decides whether a failure is final.
 
 ### AI Workout Generation Path

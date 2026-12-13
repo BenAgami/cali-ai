@@ -80,7 +80,7 @@ last_mapped_at: 2026-12-13
 
 - Queue names in `apps/api/src/lib/queue.ts`:
   - `form-analysis` (job `analyze-capture`, payload `{ recordedSetId, captureId }`): default attempts `ANALYSIS_MAX_ATTEMPTS` (default 3), exponential backoff from `ANALYSIS_BACKOFF_DELAY_MS` (default 2000), `removeOnComplete` count 1000, `removeOnFail` count 5000
-  - `analysis-maintenance` (job `reap-stuck-analyses`): single attempt; runs the stuck-job reaper every `ANALYSIS_REAPER_INTERVAL_MS` (default 15000), marking PROCESSING jobs stuck beyond `ANALYSIS_STUCK_TIMEOUT_MS` (default 150000) as failed
+  - `analysis-maintenance` (job `reap-stuck-analyses`): single attempt; runs the stuck-job reaper every `ANALYSIS_REAPER_INTERVAL_MS` (default 15000), marking PROCESSING jobs stuck beyond `ANALYSIS_STUCK_TIMEOUT_MS` (default 150000) as failed and deleting PENDING sets with no capture older than `ANALYSIS_PENDING_TIMEOUT_MS` (default 3600000)
 - Worker: `apps/api/src/workers/index.ts` (`startWorkers`). Analysis worker concurrency 5; maintenance worker concurrency 1. Processors: `apps/api/src/workers/analysisProcessor.ts`, `apps/api/src/workers/reaperProcessor.ts`.
 - Worker process: same bundle with `SERVICE_NAME=worker` (see `apps/api/.env.example`).
 - Logging in worker uses a child logger per job (see `apps/api/src/lib/logger.ts`).
