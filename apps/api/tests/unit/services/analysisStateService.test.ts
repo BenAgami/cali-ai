@@ -508,6 +508,38 @@ describe("AnalysisStateService.reapStuck", () => {
   });
 });
 
+describe("AnalysisStateService.deleteAbandonedPending", () => {
+  it("deletes PENDING sets with no capture created before the pending timeout", async () => {
+    prisma.recordedSet.deleteMany.mockResolvedValue({ count: 3 });
+
+    await expect(service.deleteAbandonedPending(NOW)).resolves.toBe(3);
+    expect(prisma.recordedSet.deleteMany).toHaveBeenCalledWith({
+      where: {
+        processingStatus: ProcessingStatus.PENDING,
+        createdAt: { lt: new Date("2026-10-22T11:00:00Z") },
+        poseCapture: { is: null },
+      },
+    });
+    expect(publishAnalysisEvent).not.toHaveBeenCalled();
+  });
+
+  it("measures the cutoff from the current time by default", async () => {
+    vi.setSystemTime(new Date("2026-10-22T13:00:00Z"));
+    prisma.recordedSet.deleteMany.mockResolvedValue({ count: 0 });
+
+    await expect(service.deleteAbandonedPending()).resolves.toBe(0);
+    expect(prisma.recordedSet.deleteMany).toHaveBeenCalledWith({
+      where: expect.objectContaining({
+        createdAt: {
+          lt: new Date(
+            Date.parse("2026-10-22T13:00:00Z") - env.analysis.pendingTimeoutMs,
+          ),
+        },
+      }) as unknown,
+    });
+  });
+});
+
 describe("AnalysisStateService reads", () => {
   it("getCaptureForJob selects by capture and recorded set", async () => {
     prisma.poseCapture.findFirst.mockResolvedValue({ id: 9 });
