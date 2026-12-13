@@ -16,35 +16,12 @@ export const DEFAULT_SEGMENTATION: Pick<
   "minRepSec" | "maxRepSec" | "minValidFrameRatio"
 > = { minRepSec: 0.8, maxRepSec: 15, minValidFrameRatio: 0.6 };
 
-export const COMMON_FORBIDDEN_TOPICS = [
-  "injury",
-  "pain",
-  "medical terms",
-  "body height",
-  "body weight",
-  "how tall",
-  "how heavy",
-  "body composition",
-];
-
-const escapeRegExp = (value: string): string =>
-  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-/**
- * Matches a forbidden topic at the start of a word, so "pain" also catches
- * "painful" and "pains". Shared by feedback validation and the rubric-wording
- * test so the two cannot drift apart.
- */
-export const forbiddenTopicPattern = (topic: string): RegExp =>
-  new RegExp(`\\b${escapeRegExp(topic)}`, "i");
-
 const SEVERITY_ORDER: Record<FindingSeverity, number> = {
   LOW: 1,
   MEDIUM: 2,
   HIGH: 3,
 };
 
-/** HIGH above `high`, MEDIUM above `medium`; NaN never triggers. */
 export const severityAbove = (
   value: number,
   medium: number,
@@ -55,7 +32,6 @@ export const severityAbove = (
   return null;
 };
 
-/** HIGH below `high`, MEDIUM below `medium`; NaN never triggers. */
 export const severityBelow = (
   value: number,
   medium: number,
@@ -85,13 +61,22 @@ export const fatigueDropRule = (options: {
   dimension: "ROM",
   label: "Form faded in the last reps",
   cue: "End the set when you can't keep the same range, or rest a little longer.",
+  detail: [
+    "Your last reps lost range compared with your first ones, a sign you were getting tired.",
+    "The set started strong, but your range shrank in the final reps as you tired.",
+  ],
   evaluate: (reps) => {
     if (reps.length < 4) return null;
-    const first = mean(
+    const startMean = mean(
       reps.slice(0, 2).map((r) => r.features[options.feature]),
     );
-    const last = mean(reps.slice(-2).map((r) => r.features[options.feature]));
-    const drop = options.worseWhen === "higher" ? last - first : first - last;
+    const endMean = mean(
+      reps.slice(-2).map((r) => r.features[options.feature]),
+    );
+    const drop =
+      options.worseWhen === "higher"
+        ? endMean - startMean
+        : startMean - endMean;
     if (!(drop > options.threshold)) return null;
     return {
       severity: "MEDIUM",

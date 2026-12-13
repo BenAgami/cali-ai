@@ -206,9 +206,6 @@ describe("recorded set processing status transitions", () => {
       userId,
     );
 
-    // Before completeRunWithResult the result was saved in its own transaction
-    // and COMPLETED flipped afterwards, so a crash in between left a stored
-    // result on a PROCESSING recorded set. Both now commit or neither does.
     await expect(
       service.completeRunWithResult(recordedSet.id, "job-a", async (tx) => {
         await tx.analysisResult.create({

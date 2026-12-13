@@ -72,6 +72,10 @@ const windowed = (
     return [reducer(xs), reducer(ys)] as const;
   });
 
+/**
+ * Cleans one joint's track so metrics measure real movement, not model noise:
+ * a median pass drops one-frame spikes, then a mean pass evens out jitter.
+ */
 const smooth = (track: (Point | null)[]): (Point | null)[] =>
   windowed(windowed(track, MEDIAN_RADIUS, median), AVERAGE_RADIUS, mean);
 
@@ -87,8 +91,7 @@ export const toPoseSeries = (
   }
 
   const aspectRatio =
-    payload.aspectRatio ??
-    (setup.orientation === "landscape" ? 16 / 9 : 9 / 16);
+    payload.aspectRatio ?? (setup.orientation === "landscape" ? 4 / 3 : 3 / 4);
   const cameraView = payload.cameraView ?? setup.cameraView;
 
   const rawPoints: Point[][] = payload.frames.map((frame) =>

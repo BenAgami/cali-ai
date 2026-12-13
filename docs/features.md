@@ -25,8 +25,9 @@ The primary feature of CaliAI.
 
 - On a push-up, pull-up, dip or squat, the workout screen offers "Record this
   set". Declining logs the set normally; the camera opens only on accept.
-- Before the first recording the user accepts an AI notice (profile data and
-  pose measurements go to the LLM provider).
+- Before the first recording the user accepts an AI notice (profile data goes
+  to the LLM provider for workout generation; form feedback stays on our
+  servers).
 - A setup check with a framing guide shows whether the whole body is in frame,
   the light is enough and the camera angle suits the exercise (side-on for
   push-up, dip and squat; facing the camera for pull-up). There is no Start

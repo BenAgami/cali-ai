@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { userApi, userKeys } from "@src/api";
@@ -6,53 +6,22 @@ import { useProfile } from "@src/hooks/queries/useProfile";
 import { useAcceptAiConsent } from "@src/hooks/mutations/useAcceptAiConsent";
 import { useSaveBodyMetrics } from "@src/hooks/mutations/useSaveBodyMetrics";
 import { useBodyMetricsForm } from "@src/hooks/useBodyMetricsForm";
-import { AI_ERROR_FALLBACK } from "@src/constants/aiMessages";
+import { GENERIC_ERROR_MESSAGE } from "@src/constants/messages";
 import { getMissingProfilePrerequisites } from "@src/utils/aiPrerequisites";
 import {
   type AiPrerequisiteCode,
   type ExperienceLevel,
   type GoalType,
-  type UserProfile,
 } from "@repo/common";
 
 export type AiPrerequisiteStep = AiPrerequisiteCode | "READY";
 
-export type AiPrerequisiteStatus = "loading" | "error" | "missing" | "ready";
-
-// A failed fetch also leaves the profile undefined; don't read it as loading.
-const toPrerequisiteStatus = (
-  profile: UserProfile | undefined,
-  isError: boolean,
-  isFetching: boolean,
-): AiPrerequisiteStatus => {
-  if (profile === undefined) {
-    return isError && !isFetching ? "error" : "loading";
-  }
-  return getMissingProfilePrerequisites(profile).length > 0
-    ? "missing"
-    : "ready";
-};
-
 const PROFILE_ERROR = "Choose a level and enter a goal.";
 
-/**
- * Profile, body-metrics and consent prerequisites for AI features. Shared by
- * Generate with AI and the recording screen.
- */
+/** Profile, body-metrics and consent prerequisites for Generate with AI. */
 export const useAiPrerequisiteSteps = () => {
   const queryClient = useQueryClient();
-  const {
-    data: profile,
-    isLoading,
-    isError,
-    isFetching,
-    refetch,
-  } = useProfile();
-  const status = toPrerequisiteStatus(profile, isError, isFetching);
-  const refetchStatus = useCallback(async () => {
-    const result = await refetch();
-    return toPrerequisiteStatus(result.data, result.isError, false);
-  }, [refetch]);
+  const { data: profile, isLoading, refetch } = useProfile();
 
   const missing = getMissingProfilePrerequisites(profile);
   const step: AiPrerequisiteStep = missing.at(0) ?? "READY";
@@ -74,7 +43,7 @@ export const useAiPrerequisiteSteps = () => {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: userKeys.all });
     },
-    onError: () => setProfileError(AI_ERROR_FALLBACK),
+    onError: () => setProfileError(GENERIC_ERROR_MESSAGE),
   });
 
   const saveProfilePrerequisite = () => {
@@ -98,7 +67,7 @@ export const useAiPrerequisiteSteps = () => {
     }
     setBodyMetricsError(null);
     bodyMetricsMutation.mutate(result.data, {
-      onError: () => setBodyMetricsError(AI_ERROR_FALLBACK),
+      onError: () => setBodyMetricsError(GENERIC_ERROR_MESSAGE),
     });
   };
 
@@ -107,8 +76,6 @@ export const useAiPrerequisiteSteps = () => {
 
   return {
     step,
-    status,
-    refetchStatus,
     isLoading,
     refetch,
     experienceLevel,

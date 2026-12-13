@@ -5,6 +5,7 @@ import {
   captureAcceptedResponseSchema,
   poseCapturePayloadSchema,
   quantizeCapture,
+  type Keypoint,
   type PoseCapturePayload,
 } from "@repo/common";
 
@@ -31,7 +32,7 @@ const makePayload = (
     timestampSec: index / fps,
     keypoints: Array.from(
       { length: 33 },
-      () => [random(), random(), random()] as [number, number, number],
+      () => [random(), random(), random()] as Keypoint,
     ),
   })),
 });

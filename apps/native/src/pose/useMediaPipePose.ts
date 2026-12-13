@@ -1,6 +1,5 @@
-import { useCallback, useMemo, useRef, useState } from "react";
-import type { LayoutChangeEvent } from "react-native";
-import type { CameraDevice, Orientation } from "react-native-vision-camera";
+import { useCallback, useRef, useState } from "react";
+import type { Orientation } from "react-native-vision-camera";
 import {
   Delegate,
   RunningMode,
@@ -9,31 +8,29 @@ import {
   type MediaPipeSolution,
   type PoseDetectionResultBundle,
 } from "react-native-mediapipe-posedetection";
+import {
+  BLAZEPOSE_KEYPOINT_COUNT,
+  type Keypoint,
+  type PoseFrame,
+} from "@repo/common";
 
-import type {
-  PoseFrame,
-  PoseKeypoint,
-  PoseSource,
-  PoseSourceInfo,
-  UsePoseSourceOptions,
+import {
+  POSE_MODEL_NAME,
+  type PoseSource,
+  type PoseSourceInfo,
+  type UsePoseSourceOptions,
 } from "./types";
 
 const MODEL_FILE = "pose_landmarker_full.task";
 const PLUGIN_VERSION = "0.4.0";
-const KEYPOINT_COUNT = 33;
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 
 /**
- * The plugin reports landmarks in the raw landscape sensor frame (aspectRatio
- * is 4:3 wide in both screen modes). Portrait needs the landmarks turned into
- * the upright frame; the turn differs per camera because the sensors are
- * mounted 180 degrees apart (back sensor landscape-left, front landscape-right).
- * Derived from raw nose/shoulder/ankle readings of an upright person facing the
- * camera (S25+, portrait); both turns are pure rotations, so the output is an
- * unmirrored, upright view with correct left/right labels on both cameras
- * (verified: raised right hand is the right-chain wrist). Android does not
- * mirror frame-processor frames, so there is nothing to un-mirror.
+ * Turns landmarks from the camera sensor's landscape frame into an upright
+ * view. The turn differs per camera, because the front and back sensors are
+ * mounted 180 degrees apart. Android frames are not mirrored, so left and right
+ * stay correct.
  */
 const toUpright = (
   x: number,
@@ -47,12 +44,10 @@ const toUpright = (
 };
 
 /**
- * The raw landscape frame is upright in one landscape direction only: the back
- * sensor matches "landscape-left", the front sensor "landscape-right" (the
- * sensors sit 180 degrees apart). Held the other way the frame is upside down,
- * which is a pure 180 degree turn. Until the camera reports an orientation the
- * frame is assumed to match. Orientation names follow vision-camera; the
- * mapping is checked on device in the 05-18 UAT.
+ * Whether the landscape frame is upside down. The back sensor is upright in
+ * "landscape-left" and the front sensor in "landscape-right"; the other way
+ * round needs a 180 degree turn. Until the camera reports an orientation, the
+ * frame is assumed upright.
  */
 const isLandscapeFlippedFor = (
   orientation: Orientation | null,
@@ -65,17 +60,12 @@ const isLandscapeFlippedFor = (
   return false;
 };
 
-const emptyKeypoints = (): PoseKeypoint[] =>
-  Array.from({ length: KEYPOINT_COUNT }, (): PoseKeypoint => [0, 0, 0]);
+const emptyKeypoints = (): Keypoint[] =>
+  Array.from({ length: BLAZEPOSE_KEYPOINT_COUNT }, (): Keypoint => [0, 0, 0]);
 
 type MediaPipePoseSource = PoseSource & {
   delegate: "GPU" | "CPU";
   lastError: string | null;
-  cameraHandlers: {
-    onLayout: (event: LayoutChangeEvent) => void;
-    onOutputOrientationChanged: (orientation: Orientation) => void;
-    onDeviceChange: (device: CameraDevice | undefined) => void;
-  };
 };
 
 export const useMediaPipePose = (
@@ -97,8 +87,6 @@ export const useMediaPipePose = (
   const isActiveRef = useRef(isActive);
   isActiveRef.current = isActive;
 
-  // The plugin owns the frame processor and hands results to JS itself, so
-  // there is no Worklets.createRunOnJS hop in this adapter.
   const onResults = useCallback((bundle: PoseDetectionResultBundle) => {
     if (!isActiveRef.current) return;
     hasReceivedResult.current = true;
@@ -108,9 +96,9 @@ export const useMediaPipePose = (
       orientationRef.current,
       isFront,
     );
-    const keypoints: PoseKeypoint[] =
-      landmarks && landmarks.length === KEYPOINT_COUNT
-        ? landmarks.map((landmark): PoseKeypoint => {
+    const keypoints: Keypoint[] =
+      landmarks && landmarks.length === BLAZEPOSE_KEYPOINT_COUNT
+        ? landmarks.map((landmark): Keypoint => {
             const [x, y] = toUpright(
               landmark.x,
               landmark.y,
@@ -135,7 +123,7 @@ export const useMediaPipePose = (
         previous && previous.aspectRatio === aspectRatio
           ? previous
           : {
-              poseModelName: "blazepose_full",
+              poseModelName: POSE_MODEL_NAME,
               poseModelVersion: `${MODEL_FILE}@${PLUGIN_VERSION}`,
               aspectRatio,
             },
@@ -170,25 +158,12 @@ export const useMediaPipePose = (
     [cameraOrientationChangedHandler],
   );
 
-  const cameraHandlers = useMemo(
-    () => ({
-      onLayout: solution.cameraViewLayoutChangeHandler,
-      onOutputOrientationChanged,
-      onDeviceChange: solution.cameraDeviceChangeHandler,
-    }),
-    [
-      solution.cameraViewLayoutChangeHandler,
-      onOutputOrientationChanged,
-      solution.cameraDeviceChangeHandler,
-    ],
-  );
-
   return {
     isReady: true,
     info,
     frameProcessor: solution.frameProcessor,
     delegate,
     lastError,
-    cameraHandlers,
+    onOutputOrientationChanged,
   };
 };

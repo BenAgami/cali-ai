@@ -25,9 +25,6 @@ describe("squat rubric", () => {
       SYMMETRY: false,
     });
     expect(squatRubric.weights).toEqual({ ROM: 0.5, CORE: 0.5, SYMMETRY: 0 });
-    expect(squatRubric.forbiddenTopics).toEqual(
-      expect.arrayContaining(["knees caving in", "knees past toes", "pain"]),
-    );
   });
 
   it("recovers depth, lean and heel features with no tags for a clean set", () => {

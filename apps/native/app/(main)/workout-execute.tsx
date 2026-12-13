@@ -16,8 +16,8 @@ import { useWorkoutPlanDetail } from "@src/hooks/queries/useWorkoutPlanDetail";
 import { useWorkoutExecution } from "@src/hooks/useWorkoutExecution";
 import { useCompleteWorkoutRun } from "@src/hooks/mutations/useCompleteWorkoutRun";
 import RestTimer from "@src/components/RestTimer";
-import RecordedSetCard from "@src/components/form/RecordedSetCard";
-import ShowEarlierSetsButton from "@src/components/form/ShowEarlierSetsButton";
+import RecordedSetCard from "@src/components/formAnalysis/RecordedSetCard";
+import ShowEarlierSetsButton from "@src/components/formAnalysis/ShowEarlierSetsButton";
 import { useWorkoutRecordedSets } from "@src/hooks/useWorkoutRecordedSets";
 import { consumeRecordedSetDone } from "@src/state/recordedSetStore";
 import { isFormAnalysisExercise } from "@repo/common";
@@ -88,7 +88,6 @@ const WorkoutExecuteScreen: React.FC = () => {
   const handleDone = () => {
     if (!id || !workout) return;
     if (runId === null) {
-      // Opened without a run (e.g. restored navigation): nothing to save.
       Alert.alert(SAVE_RUN_FAILED_TITLE, RUN_NOT_STARTED_MESSAGE, [
         {
           text: "OK",
@@ -101,7 +100,6 @@ const WorkoutExecuteScreen: React.FC = () => {
       { workoutPlanId: id, runId },
       {
         onSuccess: () => {
-          // Pop back to the workouts tab — the list will refetch via useFocusEffect.
           router.replace("/(main)/(tabs)/workouts");
         },
         onError: () => {
@@ -142,7 +140,6 @@ const WorkoutExecuteScreen: React.FC = () => {
     );
   }
 
-  // ───────── Completion summary (D-18) ─────────
   if (execution.phase === "complete") {
     return (
       <SafeAreaView
@@ -202,7 +199,6 @@ const WorkoutExecuteScreen: React.FC = () => {
     );
   }
 
-  // ───────── Active set / rest (D-15, D-17) ─────────
   const ex = execution.currentExercise!;
   return (
     <SafeAreaView

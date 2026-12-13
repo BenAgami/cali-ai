@@ -14,7 +14,6 @@ export const analysisKeys = {
   all: ["analysis"] as const,
   recordedSet: (recordedSetId: number) =>
     ["analysis", "recorded set", recordedSetId] as const,
-  /** A run key extends recordedSets(workoutPlanId), so invalidating that key covers every run of the workout. */
   recordedSets: (workoutPlanId: number, runId?: number) =>
     runId === undefined
       ? (["analysis", "recordedSets", workoutPlanId] as const)

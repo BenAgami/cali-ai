@@ -18,7 +18,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 3: Manual Workout Builder** - Browse exercises, create and edit named workouts, start workout sessions (completed 2026-06-19)
 - [x] **Phase 4: AI Workout Generation** - Goal-to-workout via Claude Sonnet, catalog-validated structured output (completed 2026-11-04)
 - [x] **Phase 5: AI Form Analysis** - Camera open during set; on-device keypoints auto-submitted when set ends; form band + coaching feedback (completed 2026-11-12)
-- [ ] **Phase 5.2: Fix PR review findings** (INSERTED, runs before 5.1) - Verify and fix the 28 Phase 5 PR review findings; repair the PR-fix commits
+- [x] **Phase 5.2: Fix PR review findings** (INSERTED, runs before 5.1) - Verify and fix the 28 Phase 5 PR review findings; repair the PR-fix commits (completed 2026-12-13)
 - [ ] **Phase 5.1: Training Data & Labeling** (INSERTED) - Consent, retention, form labels, spot-check tool; foundation for training an own model
 - [ ] **Phase 6: Real-Time Form Cues** (DEFERRED — future milestone, not in v1) - Live audio/visual coaching cues from on-device pose estimation
 - [ ] **Phase 7: Progress Tracking** - Session history, per-exercise form score trends, overall form arc over time
@@ -115,7 +115,7 @@ Plans:
 
 ### Phase 5: AI Form Analysis (Camera + Post-Set)
 
-**Goal**: Users can choose to record a set; the camera and on-device pose estimation run only for recorded sets, and when such a set ends the keypoints are automatically analyzed (metrics → LLM) — user receives a form band, dimension breakdown, and rep-level coaching text with no manual upload step
+**Goal**: Users can choose to record a set; the camera and on-device pose estimation run only for recorded sets, and when such a set ends the keypoints are automatically analyzed (metrics → template feedback) — user receives a form band, dimension breakdown, and rep-level coaching text with no manual upload step
 **Depends on**: Phase 1
 **Requirements**: FORM-01, FORM-02, FORM-03, FORM-04, FORM-05, FORM-06, FORM-07, FORM-08, FORM-09, PROF-07, NOTF-02
 **Success Criteria** (what must be TRUE):
@@ -151,16 +151,16 @@ Plans:
 
 ### Phase 5.1: Training Data & Labeling (INSERTED)
 
-**Goal**: Every analysis produces a versioned label, consented sets keep their keypoints for future training, and the owner can spot-check the LLM's scores — the foundation for training an in-house form model
+**Goal**: Every analysis produces a versioned label, consented sets keep their keypoints for future training, and the owner can spot-check the rubric's scores and the template feedback — the foundation for training an in-house form model
 **Depends on**: Phase 5
 **Requirements**: DATA-01, DATA-02, DATA-03, DATA-04, DATA-05
 **Success Criteria** (what must be TRUE):
 
 1. User is asked for opt-in consent and can withdraw it; the app respects the current state
 2. Sets from non-consented users keep no raw keypoints after analysis completes
-3. Each analysis stores a label with score bucket, error tags, and the model, prompt, rubric and metrics versions
+3. Each analysis stores a label with score bucket, error tags, and the rubric, metrics and feedback template versions
 4. The owner can open a skeleton replay next to its score and record whether they agree
-5. The same stored input run through the LLM several times produces a measured agreement rate
+5. The owner's spot-check agreement with the rubric is measured per exercise and finding, as calibration evidence for the next rubric version
 6. A consented capture stores a context snapshot (body, exercise variation, set, capture quality, outcome signals) that does not change when the profile later does
    **Plans**: TBD
 
@@ -187,7 +187,7 @@ Plans:
 - [x] 05.2-11-PLAN.md — Per-user daily retry cap (R-02 API) under the same lock, with docs
 - [x] 05.2-12-PLAN.md — Native paging of recorded sets (R-04 native)
 - [x] 05.2-13-PLAN.md — Atomic result + COMPLETED write (R-05) and worker uses assertAiPrerequisites (R-17)
-- [ ] 05.2-14-PLAN.md — Document the common test layout (R-28), final gates and device UAT
+- [x] 05.2-14-PLAN.md — Document the common test layout (R-28), final gates and device UAT
 
 ### Phase 6: Real-Time Form Cues (DEFERRED)
 
@@ -229,7 +229,7 @@ Phases execute in numeric order, except 5.2 (urgent PR fixes) runs before 5.1: 1
 | 3. Manual Workout Builder    | 9/9            | Complete    | 2026-06-19 |
 | 4. AI Workout Generation     | 11/11          | Complete    | 2026-11-04 |
 | 5. Post-Set AI Form Analysis | 18/18          | Complete    | 2026-11-12 |
-| 5.2 Fix PR review findings   | 0/14           | Not started | -          |
+| 5.2 Fix PR review findings   | 14/14          | Complete    | 2026-12-13 |
 | 5.1 Training Data & Labeling | 0/TBD          | Not started | -          |
 | 6. Real-Time Form Cues       | 0/TBD          | Deferred    | -          |
 | 7. Progress Tracking         | 0/TBD          | Not started | -          |

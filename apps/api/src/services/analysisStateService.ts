@@ -1,4 +1,9 @@
-import { getPrismaClient, ProcessingStatus, type Prisma } from "@repo/db";
+import {
+  getPrismaClient,
+  ProcessingStatus,
+  type ExperienceLevel,
+  type Prisma,
+} from "@repo/db";
 import {
   ANALYSIS_LIMIT_MESSAGES,
   API_ERROR_CODES,
@@ -44,7 +49,7 @@ export type RecordedSetSnapshot = AnalysisSnapshot & {
   bullmqJobId: string | null;
 };
 
-type WorkerStage = Extract<
+export type WorkerStage = Extract<
   AnalysisStage,
   "ANALYZING_REPS" | "WRITING_FEEDBACK"
 >;
@@ -91,9 +96,8 @@ export class AnalysisStateService {
   }
 
   /**
-   * Serializes one user's quota checks: READ COMMITTED gives each later
-   * statement a fresh snapshot, so the count after the lock sees the other
-   * transaction's committed insert.
+   * Makes one user's requests check the daily cap one at a time, so two
+   * requests at once can't both slip past it.
    */
   private async lockUserQuota(
     tx: Prisma.TransactionClient,
@@ -214,7 +218,6 @@ export class AnalysisStateService {
         throw new ConflictError(ONLY_FAILED_RETRYABLE_MESSAGE);
       }
 
-      // Last, so a refused retry rolls back without being recorded.
       await tx.analysisRetry.create({ data: { recordedSetId } });
     });
 
@@ -258,9 +261,8 @@ export class AnalysisStateService {
   }
 
   /**
-   * Completes the run and writes its result atomically; false (and no write)
-   * when this job no longer owns a PROCESSING recorded set. The guarded update runs
-   * first so its row lock also serializes with failRun and the reaper.
+   * Marks the run completed and saves its result together. Returns false,
+   * saving nothing, if the run was already failed or replaced.
    */
   async completeRunWithResult(
     recordedSetId: number,
@@ -375,14 +377,19 @@ export class AnalysisStateService {
 
   async getAnalysisJobContext(recordedSetId: number): Promise<{
     userId: number;
+    exerciseId: number;
     exerciseCode: string;
-    exerciseDisplayName: string;
+    performedAt: Date;
+    experienceLevel: ExperienceLevel | null;
   } | null> {
     const recordedSet = await this.prisma.recordedSet.findUnique({
       where: { id: recordedSetId },
       select: {
         userId: true,
-        exercise: { select: { code: true, displayName: true } },
+        exerciseId: true,
+        performedAt: true,
+        exercise: { select: { code: true } },
+        user: { select: { experienceLevel: true } },
       },
     });
 
@@ -390,8 +397,10 @@ export class AnalysisStateService {
 
     return {
       userId: recordedSet.userId,
+      exerciseId: recordedSet.exerciseId,
       exerciseCode: recordedSet.exercise.code,
-      exerciseDisplayName: recordedSet.exercise.displayName,
+      performedAt: recordedSet.performedAt,
+      experienceLevel: recordedSet.user.experienceLevel,
     };
   }
 

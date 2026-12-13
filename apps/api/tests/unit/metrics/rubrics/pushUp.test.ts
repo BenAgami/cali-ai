@@ -26,9 +26,6 @@ describe("push_up rubric", () => {
       SYMMETRY: false,
     });
     expect(pushUpRubric.weights).toEqual({ ROM: 0.5, CORE: 0.5, SYMMETRY: 0 });
-    expect(pushUpRubric.forbiddenTopics).toEqual(
-      expect.arrayContaining(["elbow flare", "injury", "body composition"]),
-    );
   });
 
   it("recovers elbow angles and hip offset from a clean set", () => {

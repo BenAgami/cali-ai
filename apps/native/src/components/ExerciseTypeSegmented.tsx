@@ -1,9 +1,10 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import type { ExerciseType } from "@repo/common";
 
 import { useTheme } from "@src/context/ThemeContext";
 
-export type ExerciseTypeFilter = "ALL" | "DYNAMIC" | "STATIC_HOLD";
+export type ExerciseTypeFilter = "ALL" | ExerciseType;
 
 interface ExerciseTypeSegmentedProps {
   value: ExerciseTypeFilter;

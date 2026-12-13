@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 export type LlmErrorCode =
   | "RATE_LIMITED"
   | "TIMEOUT"
@@ -18,19 +20,25 @@ export class LlmError extends Error {
 
 export type LlmEffort = "low" | "medium" | "high";
 
-export type WorkoutPlanDraftExercise = {
-  exerciseCode: string;
-  sets: number;
-  reps: number | null;
-  durationSecs: number | null;
-  restSecs: number;
-};
+// The API ignores min/max, so ranges are re-validated server-side.
+export const buildPlanOutputSchema = (codes: [string, ...string[]]) =>
+  z.object({
+    name: z.string(),
+    note: z.string().nullable(),
+    exercises: z.array(
+      z.object({
+        exerciseCode: z.enum(codes),
+        sets: z.number().int(),
+        reps: z.number().int().nullable(),
+        durationSecs: z.number().int().nullable(),
+        restSecs: z.number().int(),
+      }),
+    ),
+  });
 
-export type WorkoutPlanDraft = {
-  name: string;
-  note: string | null;
-  exercises: WorkoutPlanDraftExercise[];
-};
+export type WorkoutPlanDraft = z.infer<
+  ReturnType<typeof buildPlanOutputSchema>
+>;
 
 export type WorkoutPlanRequest = {
   model: string;
@@ -39,7 +47,7 @@ export type WorkoutPlanRequest = {
   timeoutMs: number;
   signal: AbortSignal;
   system: string;
-  userPrompt: string;
+  user: string;
   exerciseCodes: [string, ...string[]];
 };
 
@@ -49,37 +57,6 @@ export type WorkoutPlanResult = {
   usage: { inputTokens: number; outputTokens: number };
 };
 
-export type FormFeedbackDraft = {
-  summary: string;
-  positives: { text: string; repNumbers: number[] }[];
-  corrections: {
-    errorTag: string;
-    repNumbers: number[];
-    cue: string;
-    detail: string;
-  }[];
-};
-
-export type FormFeedbackRequest = {
-  model: string;
-  effort: LlmEffort;
-  maxTokens: number;
-  timeoutMs: number;
-  signal: AbortSignal;
-  system: string;
-  userPrompt: string;
-  allowedTags: string[];
-};
-
-export type FormFeedbackResult = {
-  feedback: FormFeedbackDraft;
-  model: string;
-  usage: { inputTokens: number; outputTokens: number };
-};
-
 export interface LlmProvider {
   generateWorkoutPlan(request: WorkoutPlanRequest): Promise<WorkoutPlanResult>;
-  generateFormFeedback(
-    request: FormFeedbackRequest,
-  ): Promise<FormFeedbackResult>;
 }

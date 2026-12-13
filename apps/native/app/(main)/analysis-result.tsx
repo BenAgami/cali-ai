@@ -10,10 +10,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams } from "expo-router";
 import { FORM_DIMENSIONS } from "@repo/common";
 
-import BandBadge from "@src/components/form/BandBadge";
-import CameraAdvice from "@src/components/form/CameraAdvice";
-import DimensionRow from "@src/components/form/DimensionRow";
-import FeedbackBlocks from "@src/components/form/FeedbackBlocks";
+import BandBadge from "@src/components/formAnalysis/BandBadge";
+import CameraAdvice from "@src/components/formAnalysis/CameraAdvice";
+import DimensionRow from "@src/components/formAnalysis/DimensionRow";
+import FeedbackBlocks from "@src/components/formAnalysis/FeedbackBlocks";
 import { useTheme } from "@src/context/ThemeContext";
 import { useAnalysisResultScreen } from "@src/hooks/useAnalysisResultScreen";
 import {

@@ -5,7 +5,6 @@ import { analysisKeys, workoutPlanApi } from "@src/api";
 
 const FIRST_PAGE_OFFSET = 0;
 
-/** Without a run id, the recorded sets of every run of the workout. */
 export const useRecordedSets = (
   workoutPlanId: number | undefined,
   runId?: number,

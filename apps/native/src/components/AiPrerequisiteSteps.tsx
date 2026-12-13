@@ -1,22 +1,18 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import AiBodyMetricsPrerequisite from "@src/components/AiBodyMetricsPrerequisite";
 import AiConsentNotice from "@src/components/AiConsentNotice";
 import AiProfilePrerequisite from "@src/components/AiProfilePrerequisite";
-import BodyMetricsForm from "@src/components/BodyMetricsForm";
-import { useTheme } from "@src/context/ThemeContext";
 import type { AiPrerequisiteStepsState } from "@src/hooks/useAiPrerequisiteSteps";
 
 interface AiPrerequisiteStepsProps {
   prerequisites: AiPrerequisiteStepsState;
 }
 
-/** Renders the current missing-prerequisite step; nothing once READY. */
+/** Renders the next missing prerequisite, or nothing once all are done. */
 const AiPrerequisiteSteps: React.FC<AiPrerequisiteStepsProps> = ({
   prerequisites,
 }) => {
-  const { colors } = useTheme();
-
   if (prerequisites.step === "PROFILE_INCOMPLETE") {
     return (
       <AiProfilePrerequisite
@@ -35,31 +31,12 @@ const AiPrerequisiteSteps: React.FC<AiPrerequisiteStepsProps> = ({
 
   if (prerequisites.step === "BODY_METRICS_REQUIRED") {
     return (
-      <View>
-        <Text style={[styles.heading, { color: colors.text }]}>
-          Add your height and weight
-        </Text>
-        <BodyMetricsForm form={prerequisites.bodyMetricsForm} />
-        {prerequisites.bodyMetricsError && (
-          <Text style={styles.error}>{prerequisites.bodyMetricsError}</Text>
-        )}
-        <Pressable
-          style={({ pressed }) => [
-            styles.button,
-            {
-              backgroundColor:
-                prerequisites.isSavingBodyMetrics || pressed
-                  ? "#007AFF88"
-                  : "#007AFF",
-            },
-          ]}
-          onPress={prerequisites.saveBodyMetrics}
-          disabled={prerequisites.isSavingBodyMetrics}
-          accessibilityRole="button"
-        >
-          <Text style={styles.buttonText}>Save</Text>
-        </Pressable>
-      </View>
+      <AiBodyMetricsPrerequisite
+        form={prerequisites.bodyMetricsForm}
+        onSave={prerequisites.saveBodyMetrics}
+        isSaving={prerequisites.isSavingBodyMetrics}
+        error={prerequisites.bodyMetricsError}
+      />
     );
   }
 
@@ -76,15 +53,3 @@ const AiPrerequisiteSteps: React.FC<AiPrerequisiteStepsProps> = ({
 };
 
 export default AiPrerequisiteSteps;
-
-const styles = StyleSheet.create({
-  heading: { fontSize: 20, fontWeight: "700", marginBottom: 12 },
-  button: {
-    marginTop: 24,
-    borderRadius: 10,
-    paddingVertical: 14,
-    alignItems: "center",
-  },
-  buttonText: { color: "#FFFFFF", fontSize: 16, fontWeight: "600" },
-  error: { color: "#E57373", fontSize: 14, marginTop: 12 },
-});

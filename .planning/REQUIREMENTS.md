@@ -9,7 +9,7 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Infrastructure
 
-- [x] **INFRA-01**: Redis + BullMQ async job queue is set up for form-analysis processing (keypoints in, LLM feedback out)
+- [x] **INFRA-01**: Redis + BullMQ async job queue is set up for form-analysis processing (keypoints in, feedback out; feedback was LLM-phrased until 2026-11-23 and is now composed from templates)
 - [x] **INFRA-02**: Set keypoints (no video) are automatically submitted for analysis when the set ends; the endpoint returns a job ID and processes asynchronously
 - [x] **INFRA-03**: Server-Sent Events (SSE) endpoint delivers job progress and results to the client
 - [x] **INFRA-04**: Workout session processingStatus state machine handles PENDING → PROCESSING → COMPLETED / FAILED transitions
@@ -23,7 +23,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **PROF-04**: User can set a primary goal (e.g. "build strength", "learn handstand", "lose weight")
 - [x] **PROF-05**: User can view and edit their profile
 - [x] **PROF-06**: User must provide their height (cm) and weight (kg), both together, before using any AI feature (workout generation or form analysis); they can update them later, and each submission is kept as a new `body_metrics` entry (the latest is the current value)
-- [x] **PROF-07**: The latest height and weight are included in the LLM context for workout generation and form feedback. The privacy notice states that profile data is sent to the LLM provider
+- [x] **PROF-07**: The latest height and weight are included in the LLM context for workout generation. Form feedback is composed from templates on our servers and sends nothing to the LLM provider (changed 2026-11-23). The privacy notice states which profile data is sent to the LLM provider
 
 ### Workout Builder
 
@@ -51,7 +51,7 @@ Requirements for initial release. Each maps to roadmap phases.
 
 - [ ] **DATA-01**: User is asked for explicit opt-in consent to keep pose data for model training; consent can be withdrawn
 - [ ] **DATA-02**: Raw keypoints are kept only for consented sets; non-consented sets keep only the result
-- [ ] **DATA-03**: Every analysis stores a label (score bucket and error tags) with the model, prompt, rubric and metrics versions
+- [ ] **DATA-03**: Every analysis stores a label (score bucket and error tags) with the rubric, metrics and feedback template versions
 - [ ] **DATA-04**: Owner can spot-check a sample of sets by viewing a skeleton replay next to the score and record agreement
 - [ ] **DATA-05**: For consented sets, each capture stores a context snapshot taken at capture time (versioned), so later changes to the profile do not alter past records:
   - Body and profile: height, weight, experience level, goal type

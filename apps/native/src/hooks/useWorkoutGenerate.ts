@@ -8,9 +8,9 @@ import { useGenerateWorkout } from "@src/hooks/mutations/useGenerateWorkout";
 import { useAiPrerequisiteSteps } from "@src/hooks/useAiPrerequisiteSteps";
 import {
   AI_ALREADY_SAVED_TEXT,
-  AI_ERROR_FALLBACK,
   AI_ERROR_MESSAGES,
 } from "@src/constants/aiMessages";
+import { GENERIC_ERROR_MESSAGE } from "@src/constants/messages";
 import { setGeneratedPlan } from "@src/state/generatedPlanStore";
 import {
   generateWorkoutSchema,
@@ -62,7 +62,9 @@ export const useWorkoutGenerate = () => {
             return;
           }
           const code = err instanceof ApiError ? err.code : undefined;
-          setErrorMessage(AI_ERROR_MESSAGES[code ?? ""] ?? AI_ERROR_FALLBACK);
+          setErrorMessage(
+            AI_ERROR_MESSAGES[code ?? ""] ?? GENERIC_ERROR_MESSAGE,
+          );
         },
       },
     );
@@ -103,7 +105,7 @@ export const useWorkoutGenerate = () => {
           const alreadySaved =
             err instanceof ApiError && err.code === GENERATION_ALREADY_SAVED;
           setErrorMessage(
-            alreadySaved ? AI_ALREADY_SAVED_TEXT : AI_ERROR_FALLBACK,
+            alreadySaved ? AI_ALREADY_SAVED_TEXT : GENERIC_ERROR_MESSAGE,
           );
         },
       },

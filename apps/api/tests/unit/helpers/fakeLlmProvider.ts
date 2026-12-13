@@ -1,13 +1,10 @@
 import type { LlmError } from "../../../src/lib/llm";
 import type {
-  FormFeedbackRequest,
-  FormFeedbackResult,
   WorkoutPlanRequest,
   WorkoutPlanResult,
 } from "../../../src/lib/llm/types";
 
-export type FakeStep = WorkoutPlanResult | LlmError | Error;
-export type FormFakeStep = FormFeedbackResult | LlmError | Error;
+export type WorkoutPlanFakeStep = WorkoutPlanResult | LlmError | Error;
 
 const nextStep = <T>(queue: (T | Error)[]) => {
   const next = queue.shift();
@@ -15,17 +12,16 @@ const nextStep = <T>(queue: (T | Error)[]) => {
   return next instanceof Error ? Promise.reject(next) : Promise.resolve(next);
 };
 
-export const createFakeLlmProvider = (
-  steps: FakeStep[],
-  formSteps: FormFakeStep[] = [],
-) => {
-  const queue = [...steps];
-  const formQueue = [...formSteps];
+type FakeLlmProviderSteps = {
+  workoutPlanSteps?: WorkoutPlanFakeStep[];
+};
+
+export const createFakeLlmProvider = ({
+  workoutPlanSteps = [],
+}: FakeLlmProviderSteps) => {
+  const workoutPlanQueue = [...workoutPlanSteps];
   const generateWorkoutPlan = vi.fn((_req: WorkoutPlanRequest) =>
-    nextStep<WorkoutPlanResult>(queue),
+    nextStep<WorkoutPlanResult>(workoutPlanQueue),
   );
-  const generateFormFeedback = vi.fn((_req: FormFeedbackRequest) =>
-    nextStep<FormFeedbackResult>(formQueue),
-  );
-  return { generateWorkoutPlan, generateFormFeedback };
+  return { generateWorkoutPlan };
 };

@@ -13,19 +13,23 @@ import type {
 /** Per-set constants measured once (baselines, bar height, limb lengths). */
 export type SetContext = Record<string, number>;
 
-export type TagRule = {
-  tag: string;
-  dimension: FormDimension;
+/** Reviewed feedback copy for one finding (no numbers, no medical terms). */
+export type FindingText = {
   label: string;
   cue: string;
+  beginnerCue?: string;
+  detail: [string, ...string[]];
+};
+
+export type TagRule = FindingText & {
+  tag: string;
+  dimension: FormDimension;
   evaluate: (features: RepFeatures) => FindingSeverity | null;
 };
 
-export type SetTagRule = {
+export type SetTagRule = FindingText & {
   tag: string;
   dimension: FormDimension;
-  label: string;
-  cue: string;
   evaluate: (
     reps: RepMetrics[],
   ) => { severity: FindingSeverity; repNumbers: number[] } | null;
@@ -59,5 +63,6 @@ export type ExerciseRubric = {
     fullRangeTags: string[];
     rushedTag: string | null;
   };
-  forbiddenTopics: string[];
+  /** Related findings: when both are detected, one is explained by the other. */
+  linkedPairs: { tags: [string, string]; text: [string, ...string[]] }[];
 };

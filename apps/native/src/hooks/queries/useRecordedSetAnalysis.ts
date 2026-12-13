@@ -12,7 +12,6 @@ export const useRecordedSetAnalysis = (recordedSetId: number | undefined) =>
     queryFn: () => recordedSetsApi.getAnalysis(recordedSetId!),
     enabled: recordedSetId !== undefined,
     staleTime: Infinity,
-    // 409 means the analysis is not COMPLETED yet; retrying will not help.
     retry: (count, error) =>
       !(
         error instanceof ApiError &&

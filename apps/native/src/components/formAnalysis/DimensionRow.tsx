@@ -6,7 +6,7 @@ import {
   type FormDimension,
 } from "@repo/common";
 
-import BandBadge from "@src/components/form/BandBadge";
+import BandBadge from "@src/components/formAnalysis/BandBadge";
 import { useTheme } from "@src/context/ThemeContext";
 import { NOT_ASSESSED_TEXT } from "@src/constants/formMessages";
 

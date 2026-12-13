@@ -32,6 +32,10 @@ export const analysisStatusEventSchema = z.object({
 });
 export type AnalysisStatusEvent = z.infer<typeof analysisStatusEventSchema>;
 
+/** True once the run has finished, successfully or not. */
+export const isTerminalAnalysisEvent = (event: AnalysisStatusEvent): boolean =>
+  event.status === "COMPLETED" || event.status === "FAILED";
+
 export const ANALYSIS_FAILURE_REASONS = [
   "TIMEOUT",
   "ENQUEUE_FAILED",

@@ -9,7 +9,10 @@ import React, {
   useState,
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import type { AnalysisStatusEvent } from "@repo/common";
+import {
+  isTerminalAnalysisEvent,
+  type AnalysisStatusEvent,
+} from "@repo/common";
 
 import { analysisKeys, recordedSetsApi } from "@src/api";
 import { useAnalysisStatus } from "@src/hooks/useAnalysisStatus";
@@ -69,8 +72,7 @@ export const AnalysisTrackerProvider: React.FC<{ children: ReactNode }> = ({
     ReadonlySet<number>
   >(() => new Set());
   const [toast, setToast] = useState<AnalysisToastState | null>(null);
-  // Terminal events are handled once per recordedSetId:jobId run.
-  const handledRuns = useRef<Set<string>>(new Set());
+  const finishedRunIds = useRef<Set<string>>(new Set());
 
   const track = useCallback((item: TrackedAnalysis) => {
     setTracked((current) => [
@@ -86,12 +88,10 @@ export const AnalysisTrackerProvider: React.FC<{ children: ReactNode }> = ({
         [item.recordedSetId]: event,
       }));
 
-      const isTerminal =
-        event.status === "COMPLETED" || event.status === "FAILED";
-      if (!isTerminal) return;
+      if (!isTerminalAnalysisEvent(event)) return;
       const runId = `${item.recordedSetId}:${item.jobId}`;
-      if (handledRuns.current.has(runId)) return;
-      handledRuns.current.add(runId);
+      if (finishedRunIds.current.has(runId)) return;
+      finishedRunIds.current.add(runId);
 
       if (item.workoutPlanId !== null) {
         void queryClient.invalidateQueries({

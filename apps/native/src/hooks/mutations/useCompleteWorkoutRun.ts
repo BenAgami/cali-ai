@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { WorkoutRunResponse } from "@repo/common";
 
-import { analysisKeys, workoutPlanApi, workoutPlanKeys } from "@src/api";
+import { analysisKeys, workoutPlanApi } from "@src/api";
 
 interface CompleteWorkoutRunVariables {
   workoutPlanId: number;
@@ -15,7 +15,6 @@ export const useCompleteWorkoutRun = () => {
     mutationFn: ({ workoutPlanId, runId }) =>
       workoutPlanApi.completeRun(workoutPlanId, runId),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: workoutPlanKeys.all });
       void queryClient.invalidateQueries({ queryKey: analysisKeys.all });
     },
   });

@@ -12,8 +12,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 
 import AiDisclaimer from "@src/components/AiDisclaimer";
-import RecordedSetCard from "@src/components/form/RecordedSetCard";
-import ShowEarlierSetsButton from "@src/components/form/ShowEarlierSetsButton";
+import RecordedSetCard from "@src/components/formAnalysis/RecordedSetCard";
+import ShowEarlierSetsButton from "@src/components/formAnalysis/ShowEarlierSetsButton";
 import {
   EARLIER_SETS_TITLE,
   RECORDED_SETS_TITLE,
@@ -35,7 +35,6 @@ import type { WorkoutExerciseHydrated } from "@repo/common";
 
 type DetailParams = { id?: string };
 
-// Date and time, so two runs on the same day can be told apart.
 const RUN_TITLE_FORMAT: Intl.DateTimeFormatOptions = {
   month: "short",
   day: "numeric",

@@ -282,7 +282,6 @@ export class WorkoutPlanService {
       Math.round((completedAt.getTime() - startedAt.getTime()) / SECOND_MS),
     );
 
-    // Guarded on completedAt so a concurrent request cannot complete it twice.
     const { count } = await this.prisma.workoutRun.updateMany({
       where: { id: runId, completedAt: null },
       data: { completedAt, durationSecs },

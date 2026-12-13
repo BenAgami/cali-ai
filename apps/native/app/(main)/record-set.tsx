@@ -1,9 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import {
   ActivityIndicator,
   Linking,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -11,24 +10,19 @@ import {
 import { Camera } from "react-native-vision-camera";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
-import * as ScreenOrientation from "expo-screen-orientation";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import {
   isFormAnalysisExercise,
   type FormAnalysisExercise,
 } from "@repo/common";
-import AiPrerequisiteSteps from "@src/components/AiPrerequisiteSteps";
-import FramingGuide from "@src/components/form/FramingGuide";
-import { RETRY } from "@src/constants/formMessages";
+import FramingGuide from "@src/components/formAnalysis/FramingGuide";
 import {
   COUNTDOWN_HINT,
-  PROFILE_LOAD_ERROR,
   RETRY_UPLOAD,
   STOP,
 } from "@src/constants/recordingMessages";
 import { useTheme } from "@src/context/ThemeContext";
-import { useAiPrerequisiteSteps } from "@src/hooks/useAiPrerequisiteSteps";
 import { useRecordedSet } from "@src/hooks/useRecordedSet";
 import { baseColors } from "@src/theme/colors";
 import { parsePositiveIntParam } from "@src/utils/parsePositiveIntParam";
@@ -53,35 +47,6 @@ const formatElapsed = (totalSec: number): string => {
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 };
 
-/** Dev-only readout of the one rotation signal the preview follows. */
-const OrientationDebug: React.FC<{ cameraPosition: string }> = ({
-  cameraPosition,
-}) => {
-  const [orientation, setOrientation] = useState("");
-  useEffect(() => {
-    void ScreenOrientation.getOrientationAsync().then((value) => {
-      setOrientation(ScreenOrientation.Orientation[value]);
-    });
-    const subscription = ScreenOrientation.addOrientationChangeListener(
-      (event) => {
-        setOrientation(
-          ScreenOrientation.Orientation[event.orientationInfo.orientation],
-        );
-      },
-    );
-    return () => {
-      subscription.remove();
-    };
-  }, []);
-  return (
-    <View style={styles.debug} pointerEvents="none">
-      <Text style={styles.debugText}>
-        {`screen ${orientation} | ${cameraPosition}`}
-      </Text>
-    </View>
-  );
-};
-
 interface RecorderProps {
   workoutPlanId: number | null;
   workoutRunId: number | null;
@@ -100,12 +65,7 @@ const Recorder: React.FC<RecorderProps> = ({
   source,
 }) => {
   const { colors } = useTheme();
-  const prerequisites = useAiPrerequisiteSteps();
   const recorder = useRecordedSet({
-    prerequisites: {
-      status: prerequisites.status,
-      refetchStatus: prerequisites.refetchStatus,
-    },
     workoutPlanId,
     workoutRunId,
     setNumber,
@@ -120,44 +80,6 @@ const Recorder: React.FC<RecorderProps> = ({
     recorder.discard();
     router.back();
   };
-
-  if (phase === "prerequisites") {
-    return (
-      <SafeAreaView
-        style={[styles.fill, { backgroundColor: colors.background }]}
-      >
-        <ScrollView contentContainerStyle={styles.padded}>
-          {prerequisites.status === "loading" ? (
-            <ActivityIndicator size="large" color={colors.text} />
-          ) : prerequisites.status === "error" ? (
-            <View style={styles.centered}>
-              <Text style={[styles.body, { color: colors.text }]}>
-                {PROFILE_LOAD_ERROR}
-              </Text>
-              <Pressable
-                style={styles.primary}
-                onPress={() => void prerequisites.refetch()}
-                accessibilityRole="button"
-              >
-                <Text style={styles.primaryLabel}>{RETRY}</Text>
-              </Pressable>
-            </View>
-          ) : (
-            <AiPrerequisiteSteps prerequisites={prerequisites} />
-          )}
-          <Pressable
-            style={[styles.textButton]}
-            onPress={cancel}
-            accessibilityRole="button"
-          >
-            <Text style={[styles.textButtonLabel, { color: colors.text }]}>
-              Cancel
-            </Text>
-          </Pressable>
-        </ScrollView>
-      </SafeAreaView>
-    );
-  }
 
   if (phase === "permission") {
     return (
@@ -248,8 +170,7 @@ const Recorder: React.FC<RecorderProps> = ({
     );
   }
 
-  // setup | countdown | recording
-  const { cameraHandlers, device } = recorder;
+  const { device, format } = recorder;
   const isFront = recorder.cameraPosition === "front";
 
   return (
@@ -258,17 +179,16 @@ const Recorder: React.FC<RecorderProps> = ({
         <Camera
           style={StyleSheet.absoluteFill}
           device={device}
+          format={format}
           isActive
           pixelFormat="rgb"
           androidPreviewViewType="texture-view"
           outputOrientation="preview"
           frameProcessor={recorder.frameProcessor}
           onPreviewStarted={recorder.onPreviewStarted}
-          onLayout={cameraHandlers.onLayout}
-          onOutputOrientationChanged={cameraHandlers.onOutputOrientationChanged}
+          onOutputOrientationChanged={recorder.onOutputOrientationChanged}
         />
       )}
-      {__DEV__ && <OrientationDebug cameraPosition={recorder.cameraPosition} />}
       <FramingGuide
         exerciseCode={exerciseCode}
         issue={recorder.setupIssue}
@@ -395,7 +315,6 @@ const RecordSetScreen: React.FC = () => {
   }
 
   const workoutPlanId = parsePositiveIntParam(params.workoutPlanId);
-  // The API rejects a setNumber or run without a workoutPlanId.
   const setNumber =
     workoutPlanId === null ? null : parsePositiveIntParam(params.setNumber);
   const workoutRunId =
@@ -417,7 +336,6 @@ export default RecordSetScreen;
 
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: baseColors.black },
-  padded: { padding: 20, paddingBottom: 48 },
   centered: {
     flex: 1,
     alignItems: "center",
@@ -449,12 +367,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 16,
-  },
-  debug: { position: "absolute", bottom: 96, left: 8 },
-  debugText: {
-    color: "yellow",
-    backgroundColor: PILL_BACKDROP,
-    fontSize: 13,
   },
   hud: { justifyContent: "space-between" },
   hudTop: {

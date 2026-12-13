@@ -113,7 +113,7 @@ const runOne = async (
       timeoutMs: target.timeoutMs,
       signal: AbortSignal.timeout(target.timeoutMs),
       system: prompt.system,
-      userPrompt: prompt.userPrompt,
+      user: prompt.user,
       exerciseCodes,
     });
     record.latencyMs = Math.round(performance.now() - start);

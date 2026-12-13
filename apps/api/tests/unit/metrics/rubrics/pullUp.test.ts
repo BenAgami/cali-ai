@@ -30,9 +30,6 @@ describe("pull_up rubric", () => {
       CORE: 0.1,
       SYMMETRY: 0.4,
     });
-    expect(pullUpRubric.forbiddenTopics).toEqual(
-      expect.arrayContaining(["kipping", "grip width", "injury"]),
-    );
   });
 
   it("registers a rubric for every form-analysis exercise", () => {

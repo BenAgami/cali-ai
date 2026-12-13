@@ -26,26 +26,27 @@ export const runRubric = (
     ...options,
   });
   mutate?.(payload);
+
   const series = toPoseSeries(payload, rubric.exerciseCode);
   const side = chooseNearSide(series);
   const context = rubric.buildSetContext(series, side);
+
   const { signal, params } = rubric.primarySignal(series, side, context);
   const segmentation = segmentReps(signal, series.timestampsSec, params);
+
   const features = segmentation.reps.map((rep) =>
     rubric.extractFeatures(series, rep, side, context),
   );
+
   const tags = features.map((f) =>
     rubric.repTags.flatMap((rule) => {
       const severity = rule.evaluate(f);
       return severity ? [{ tag: rule.tag, severity }] : [];
     }),
   );
-  return {
-    segmentation,
-    features,
-    tags,
-    scores: features.map((f) => rubric.scoreRep(f)),
-  };
+  const scores = features.map((f) => rubric.scoreRep(f));
+
+  return { segmentation, features, tags, scores };
 };
 
 export const tagLabels = (run: RubricRun): string[][] =>

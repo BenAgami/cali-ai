@@ -16,14 +16,13 @@ export const storedScoreBreakdownSchema = z.object({
 export const storedRawFeedbackSchema = z.object({
   metricsVersion: z.string(),
   rubricVersion: z.string(),
-  promptVersion: z.string().nullable(),
+  templateVersion: z.string().nullable(),
   repCount: z.number().int().min(0),
   droppedRepCount: z.number().int().min(0),
   reps: z.array(z.unknown()),
-  llmUsage: z
-    .object({
-      inputTokens: z.number().int().min(0),
-      outputTokens: z.number().int().min(0),
-    })
-    .nullable(),
 });
+
+/** The per-rep tags inside a stored `rawFeedback.reps`. */
+export const storedRepTagsSchema = z.array(
+  z.object({ tags: z.array(z.object({ tag: z.string() })) }),
+);

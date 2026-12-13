@@ -39,7 +39,6 @@ export const envSchema = z
       .transform((v) => v.replace(/^https?:\/\//, "")),
     ANALYSIS_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(5).default(3),
     ANALYSIS_BACKOFF_DELAY_MS: z.coerce.number().int().min(0).default(2000),
-    ANALYSIS_LLM_TIMEOUT_MS: z.coerce.number().int().min(1000).default(40000),
     ANALYSIS_STUCK_TIMEOUT_MS: z.coerce
       .number()
       .int()
@@ -88,9 +87,8 @@ export const envSchema = z
     }
 
     const budget =
-      v.ANALYSIS_MAX_ATTEMPTS * v.ANALYSIS_LLM_TIMEOUT_MS +
-      v.ANALYSIS_BACKOFF_DELAY_MS * (2 ** (v.ANALYSIS_MAX_ATTEMPTS - 1) - 1) +
-      ANALYSIS_COMPUTE_MARGIN_MS;
+      v.ANALYSIS_MAX_ATTEMPTS * ANALYSIS_COMPUTE_MARGIN_MS +
+      v.ANALYSIS_BACKOFF_DELAY_MS * (2 ** (v.ANALYSIS_MAX_ATTEMPTS - 1) - 1);
 
     if (v.ANALYSIS_STUCK_TIMEOUT_MS <= budget) {
       ctx.addIssue({
@@ -140,7 +138,6 @@ export const env = {
   analysis: {
     maxAttempts: parsedData.ANALYSIS_MAX_ATTEMPTS,
     backoffDelayMs: parsedData.ANALYSIS_BACKOFF_DELAY_MS,
-    llmTimeoutMs: parsedData.ANALYSIS_LLM_TIMEOUT_MS,
     stuckTimeoutMs: parsedData.ANALYSIS_STUCK_TIMEOUT_MS,
     reaperIntervalMs: parsedData.ANALYSIS_REAPER_INTERVAL_MS,
   },

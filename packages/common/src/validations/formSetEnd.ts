@@ -3,7 +3,7 @@ import {
   type FormAnalysisExercise,
   VISIBILITY_MIN,
 } from "./formAnalysis";
-import type { SetupFrame } from "./formSetup";
+import type { PoseFrame } from "./formSetup";
 
 /** Seconds without a tracked body before the set counts as over. */
 const LOST_SECS = 5;
@@ -23,12 +23,10 @@ const MOVING_JOINTS = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
 export type SetEndVerdict =
   | {
       isOver: false;
-      /** Whole seconds until the set ends, inside the warning window only. */
       stopsInSecs: number | null;
     }
   | {
       isOver: true;
-      /** Frames to keep: everything up to the end of the set, idle tail dropped. */
       keepCount: number;
     };
 
@@ -42,11 +40,11 @@ const endsIn = (remainingSecs: number): SetEndVerdict => ({
       : null,
 });
 
-const isSeen = (frame: SetupFrame, joint: number): boolean =>
+const isSeen = (frame: PoseFrame, joint: number): boolean =>
   (frame.keypoints[joint]?.[2] ?? 0) >= VISIBILITY_MIN;
 
 const isTracked = (
-  frame: SetupFrame,
+  frame: PoseFrame,
   exerciseCode: FormAnalysisExercise,
 ): boolean => {
   const { left, right } = FORM_KEY_JOINTS[exerciseCode];
@@ -58,7 +56,7 @@ const isTracked = (
 };
 
 /** Largest travel of any body joint across the frames, as a frame fraction. */
-const motionRange = (frames: readonly SetupFrame[]): number => {
+const motionRange = (frames: readonly PoseFrame[]): number => {
   let range = 0;
   for (const joint of MOVING_JOINTS) {
     let minX = Infinity;
@@ -78,11 +76,10 @@ const motionRange = (frames: readonly SetupFrame[]): number => {
   return range;
 };
 
-const hadMotion = (frames: readonly SetupFrame[]): boolean => {
+const hadMotion = (frames: readonly PoseFrame[]): boolean => {
   const first = frames[0];
   const last = frames[frames.length - 1];
   if (!first || !last) return false;
-  // Frames arrive in timestamp order, so both window edges only move forward.
   let windowStart = 0;
   let windowEnd = 0;
   for (
@@ -110,7 +107,7 @@ const hadMotion = (frames: readonly SetupFrame[]): boolean => {
  * null. There must be frames before it, so a set that never moved cannot match.
  */
 const tailStillIndex = (
-  frames: readonly SetupFrame[],
+  frames: readonly PoseFrame[],
   exerciseCode: FormAnalysisExercise,
   secs: number,
 ): number | null => {
@@ -138,7 +135,7 @@ const tailStillIndex = (
  * current time on the frames' clock; without it the newest frame stands in.
  */
 export const evaluateSetEnd = (input: {
-  frames: readonly SetupFrame[];
+  frames: readonly PoseFrame[];
   exerciseCode: FormAnalysisExercise;
   nowSec?: number;
 }): SetEndVerdict => {
@@ -167,7 +164,6 @@ export const evaluateSetEnd = (input: {
   }
   if (lostSecs > 0) return endsIn(LOST_SECS - lostSecs);
 
-  // Windows are nested, so the longest still tail is found by growing it.
   let stillSecs = 0;
   let stillIndex = 0;
   for (let secs = 1; secs <= STILL_SECS; secs += 1) {

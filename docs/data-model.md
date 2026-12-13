@@ -81,8 +81,6 @@ erDiagram
         json raw_feedback
         json metrics
         text metrics_version
-        text ai_model_name
-        text ai_model_version
         text prompt_version
         text rubric_version
         timestamp analyzed_at
@@ -334,11 +332,11 @@ Fields:
 - `score_breakdown` JSONB NOT NULL DEFAULT `'{}'::jsonb`
   (example keys: `posture`, `range_of_motion`, `stability`, `symmetry`).
 - `summary_feedback` TEXT NULL.
-- `raw_feedback` JSONB NOT NULL DEFAULT `'{}'::jsonb`.
-- `metrics` JSONB NOT NULL DEFAULT `'{}'::jsonb` (per-rep metrics the LLM was given).
+- `raw_feedback` JSONB NOT NULL DEFAULT `'{}'::jsonb` (metrics, rubric and
+  `templateVersion` versions, rep count, per-rep metrics and tags; the per-rep
+  tags feed the next set's comparison with this one).
+- `metrics` JSONB NOT NULL DEFAULT `'{}'::jsonb` (per-rep metrics).
 - `metrics_version` VARCHAR(40) NULL.
-- `ai_model_name` VARCHAR(80) NULL.
-- `ai_model_version` VARCHAR(40) NULL.
 - `prompt_version` VARCHAR(40) NULL.
 - `rubric_version` VARCHAR(40) NULL.
 - `analyzed_at` TIMESTAMPTZ DEFAULT `now()`.
@@ -386,7 +384,7 @@ Fields:
 
 - `id` INT PK.
 - `capture_id` INT FK -> `pose_captures(id)` ON DELETE CASCADE.
-- `source` VARCHAR(20) (`LLM`, `SELF_REVIEW`, `USER_RATING`, `OWN_MODEL`).
+- `source` VARCHAR(20) (`RUBRIC`, `SELF_REVIEW`, `USER_RATING`, `OWN_MODEL`).
 - `score_bucket` VARCHAR(20) (for example `90-100`, `50-60`).
 - `tags` JSONB (error tags per rep).
 - `model_version`, `prompt_version`, `rubric_version` VARCHAR(40) NULL.

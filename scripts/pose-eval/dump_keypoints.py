@@ -34,7 +34,7 @@ RECOMMENDED_VIEW = {
 DIM_CLIPS = {("push_up", "side_2"), ("dip", "diag45_1"), ("squat", "side_2")}
 
 
-def clip_view(exercise: str, stem: str) -> str:
+def clip_view(stem: str) -> str:
     if "front" in stem:
         return "front"
     if "back" in stem:
@@ -139,7 +139,7 @@ def main() -> int:
                         "exercise": exercise,
                         "clip": stem,
                         "kind": kind,
-                        "view": clip_view(exercise, stem),
+                        "view": clip_view(stem),
                         "light": "dim" if (exercise, stem) in DIM_CLIPS else "normal",
                         "expectedReps": 5 if kind == "reps" else 0,
                     }

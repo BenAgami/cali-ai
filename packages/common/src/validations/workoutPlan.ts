@@ -25,9 +25,6 @@ export const updateWorkoutPlanSchema = z.object({
 });
 export type UpdateWorkoutPlanValues = z.infer<typeof updateWorkoutPlanSchema>;
 
-const DEFAULT_RECORDED_SETS_LIMIT = 50;
-const MAX_RECORDED_SETS_LIMIT = 100;
-
 export const workoutPlanIdParamSchema = z.object({
   id: z.coerce.number().int().positive(),
 });
@@ -38,12 +35,7 @@ export const workoutRunIdParamSchema = workoutPlanIdParamSchema.extend({
 
 export const recordedSetsQuerySchema = z.object({
   workoutRunId: z.coerce.number().int().positive().optional(),
-  limit: z.coerce
-    .number()
-    .int()
-    .min(1)
-    .max(MAX_RECORDED_SETS_LIMIT)
-    .default(DEFAULT_RECORDED_SETS_LIMIT),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
   offset: z.coerce.number().int().min(0).default(0),
 });
 export type RecordedSetsQuery = z.infer<typeof recordedSetsQuerySchema>;

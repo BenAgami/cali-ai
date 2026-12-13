@@ -14,10 +14,12 @@ import {
 import { getPrismaClient, ProcessingStatus } from "@repo/db";
 
 import { ConflictError, InternalError, NotFoundError } from "../errors";
+import type { PreviousSet } from "../metrics/composeFeedback";
 import { getUserIdByUuid } from "../utils/getUserIdByUuid";
 import { lookAheadTake, paginate } from "../utils/pagination";
 import {
   storedRawFeedbackSchema,
+  storedRepTagsSchema,
   storedScoreBreakdownSchema,
 } from "../utils/storedAnalysis";
 
@@ -128,8 +130,6 @@ export class AnalysisResultQueryService {
       throw new InternalError("Stored analysis is not readable");
     }
 
-    // The query orders by findingType then sortOrder, so each filtered subset
-    // below is already in sortOrder.
     const { findings } = result;
 
     return this.validated({
@@ -181,7 +181,6 @@ export class AnalysisResultQueryService {
     }
 
     const recordedSets = await this.prisma.recordedSet.findMany({
-      // PENDING means no capture was accepted, so there is nothing to show.
       where: {
         workoutPlanId,
         userId,
@@ -237,6 +236,55 @@ export class AnalysisResultQueryService {
       throw new InternalError("Recorded sets are not readable");
     }
     return parsed.data;
+  }
+
+  /**
+   * Per-tag rep counts of the user's most recent earlier scored set of the
+   * same exercise, for the feedback's comparison with last time. Null when
+   * there is none, or when it was scored under another rubric version, whose
+   * thresholds make the counts incomparable.
+   */
+  async getPreviousSet(input: {
+    recordedSetId: number;
+    userId: number;
+    exerciseId: number;
+    performedAt: Date;
+    rubricVersion: string;
+  }): Promise<PreviousSet | null> {
+    const previous = await this.prisma.analysisResult.findFirst({
+      where: {
+        outcome: "SCORED",
+        recordedSet: {
+          id: { not: input.recordedSetId },
+          userId: input.userId,
+          exerciseId: input.exerciseId,
+          performedAt: { lt: input.performedAt },
+        },
+      },
+      orderBy: { recordedSet: { performedAt: "desc" } },
+      select: { rawFeedback: true },
+    });
+    if (!previous) return null;
+
+    const rawFeedback = storedRawFeedbackSchema.safeParse(previous.rawFeedback);
+    const reps = storedRepTagsSchema.safeParse(
+      rawFeedback.success ? rawFeedback.data.reps : null,
+    );
+    if (
+      !rawFeedback.success ||
+      !reps.success ||
+      rawFeedback.data.rubricVersion !== input.rubricVersion
+    ) {
+      return null;
+    }
+
+    const tagCounts: Record<string, number> = {};
+    for (const rep of reps.data) {
+      for (const tag of new Set(rep.tags.map((t) => t.tag))) {
+        tagCounts[tag] = (tagCounts[tag] ?? 0) + 1;
+      }
+    }
+    return { repCount: reps.data.length, tagCounts };
   }
 
   /** Parsing strips anything extra and guarantees the shared shape. */

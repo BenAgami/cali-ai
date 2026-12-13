@@ -73,9 +73,9 @@ export const computeFormMetrics = (
     };
   });
 
+  const findings = detectFindings(reps, rubric);
   const dimensions = buildDimensions(reps, rubric);
   const overallScore = computeOverall(dimensions, rubric.weights);
-  // Every rep's features were unusable (joints missing), so there is no score.
   if (overallScore === null) {
     return untrackable(exerciseCode, ["KEY_JOINTS_HIDDEN"]);
   }
@@ -91,9 +91,9 @@ export const computeFormMetrics = (
     dimensions,
     overallScore,
     band: bandFromScore(overallScore),
-    corrections: selectCorrections(detectFindings(reps, rubric)),
+    corrections: selectCorrections(findings),
+    detectedTags: findings.map((finding) => finding.tag),
     positives: buildPositives(reps, dimensions, rubric),
-    forbiddenTopics: rubric.forbiddenTopics,
     metricsVersion: METRICS_VERSION,
     rubricVersion: RUBRIC_VERSION,
   };

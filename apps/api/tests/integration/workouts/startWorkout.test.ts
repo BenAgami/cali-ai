@@ -187,7 +187,6 @@ describe("workout runs: POST/PATCH /api/workout-plans/:id/runs", () => {
         },
       });
 
-      // A client-sent duration is ignored.
       const response = await completeWorkout(app, token, workout.id, run.id, {
         durationSecs: 5,
       });

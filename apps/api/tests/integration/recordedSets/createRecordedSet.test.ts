@@ -136,15 +136,14 @@ describe("POST /api/recorded-sets", () => {
     expect(response.body.message).toBe("Exercise not found");
   });
 
-  it("should return 428 when AI prerequisites are missing", async () => {
+  it("should create a recorded set for a user with no profile, body metrics or AI consent", async () => {
     const token = await registerPlainUser();
 
     const response = await createRecordedSet(app, token, {
       exerciseCode: "push_up",
     });
 
-    expect(response.status).toBe(StatusCodes.PRECONDITION_REQUIRED);
-    expect(response.body.code).toBe("PROFILE_INCOMPLETE");
+    expect(response.status).toBe(StatusCodes.CREATED);
   });
 
   it("should link the recorded set to an owned workout and set number", async () => {

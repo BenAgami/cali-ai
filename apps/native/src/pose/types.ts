@@ -1,15 +1,16 @@
-import type { ReadonlyFrameProcessor } from "react-native-vision-camera";
+import type {
+  Orientation,
+  ReadonlyFrameProcessor,
+} from "react-native-vision-camera";
+import type { PoseFrame } from "@repo/common";
 
-export type PoseKeypoint = [x: number, y: number, visibility: number];
+export const POSE_MODEL_NAME = "blazepose_full";
 
-/** 33 BlazePose landmarks, x/y normalised 0..1 to the upright (oriented) image, y down, NOT mirrored. */
-export type PoseFrame = { timestampSec: number; keypoints: PoseKeypoint[] };
+export type CameraPosition = "front" | "back";
 
 export type PoseSourceInfo = {
-  poseModelName: "blazepose_full";
-  /** e.g. "pose_landmarker_full.task@<plugin version>" */
+  poseModelName: typeof POSE_MODEL_NAME;
   poseModelVersion: string;
-  /** width / height of the oriented image the landmarks are normalised to */
   aspectRatio: number;
 };
 
@@ -17,17 +18,13 @@ export type PoseSource = {
   isReady: boolean;
   info: PoseSourceInfo | null;
   frameProcessor: ReadonlyFrameProcessor | undefined;
+  onOutputOrientationChanged: (orientation: Orientation) => void;
 };
 
 export type UsePoseSourceOptions = {
   isActive: boolean;
-  cameraPosition: "front" | "back";
-  /** The plugin returns sensor-frame (landscape) landmarks; portrait needs a 90 degree turn. */
+  cameraPosition: CameraPosition;
   isPortrait: boolean;
-  /**
-   * runAtTargetFps throttle. A value near half the camera rate (15 on a 30 fps
-   * camera) quantises to ~10-12 fps; use 60 for unthrottled.
-   */
   targetFps: number;
   /** Invoked on the JS thread. */
   onFrame: (frame: PoseFrame) => void;

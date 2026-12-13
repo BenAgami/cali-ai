@@ -1,50 +1,13 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { z } from "zod";
 
 import {
-  type FormFeedbackRequest,
-  type FormFeedbackResult,
+  buildPlanOutputSchema,
   LlmError,
   type LlmProvider,
   type WorkoutPlanRequest,
   type WorkoutPlanResult,
 } from "./types";
-
-// The API ignores min/max, so ranges are re-validated server-side.
-const buildPlanOutputSchema = (codes: [string, ...string[]]) =>
-  z.object({
-    name: z.string(),
-    note: z.string().nullable(),
-    exercises: z.array(
-      z.object({
-        exerciseCode: z.enum(codes),
-        sets: z.number().int(),
-        reps: z.number().int().nullable(),
-        durationSecs: z.number().int().nullable(),
-        restSecs: z.number().int(),
-      }),
-    ),
-  });
-
-const buildFormFeedbackOutputSchema = (allowedTags: string[]) =>
-  z.object({
-    summary: z.string(),
-    positives: z.array(
-      z.object({ text: z.string(), repNumbers: z.array(z.number().int()) }),
-    ),
-    corrections: z.array(
-      z.object({
-        errorTag:
-          allowedTags.length > 0
-            ? z.enum(allowedTags as [string, ...string[]])
-            : z.string(),
-        repNumbers: z.array(z.number().int()),
-        cue: z.string(),
-        detail: z.string(),
-      }),
-    ),
-  });
 
 const requireParsedOutput = <T>(message: {
   stop_reason: string | null;
@@ -100,7 +63,7 @@ export class AnthropicProvider implements LlmProvider {
           model: req.model,
           max_tokens: req.maxTokens,
           system: req.system,
-          messages: [{ role: "user", content: req.userPrompt }],
+          messages: [{ role: "user", content: req.user }],
           output_config: {
             format: zodOutputFormat(buildPlanOutputSchema(req.exerciseCodes)),
             effort: req.effort,
@@ -116,42 +79,6 @@ export class AnthropicProvider implements LlmProvider {
 
     return {
       plan,
-      model: message.model,
-      usage: {
-        inputTokens: message.usage.input_tokens,
-        outputTokens: message.usage.output_tokens,
-      },
-    };
-  }
-
-  async generateFormFeedback(
-    req: FormFeedbackRequest,
-  ): Promise<FormFeedbackResult> {
-    let message;
-    try {
-      message = await this.client.messages.parse(
-        {
-          model: req.model,
-          max_tokens: req.maxTokens,
-          system: req.system,
-          messages: [{ role: "user", content: req.userPrompt }],
-          output_config: {
-            format: zodOutputFormat(
-              buildFormFeedbackOutputSchema(req.allowedTags),
-            ),
-            effort: req.effort,
-          },
-        },
-        { signal: req.signal, timeout: req.timeoutMs, maxRetries: 0 },
-      );
-    } catch (error) {
-      throw mapAnthropicError(error);
-    }
-
-    const feedback = requireParsedOutput(message);
-
-    return {
-      feedback,
       model: message.model,
       usage: {
         inputTokens: message.usage.input_tokens,

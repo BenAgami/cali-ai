@@ -67,7 +67,7 @@ const buildUserTurn = (input: WorkoutPlanPromptInput): string => {
 
 export const buildWorkoutPlanPrompt = (
   input: WorkoutPlanPromptInput,
-): { system: string; userPrompt: string } => ({
+): { system: string; user: string } => ({
   system: buildSystemPrompt(input.catalog),
-  userPrompt: buildUserTurn(input),
+  user: buildUserTurn(input),
 });

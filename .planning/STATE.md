@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: unknown
-stopped_at: Completed 05.2-13-PLAN.md
-last_updated: "2026-11-12T21:37:26.408Z"
+status: complete
+stopped_at: Completed 05.2-14-PLAN.md (Phase 05.2 complete)
+last_updated: "2026-12-13T00:00:00.000Z"
 progress:
   total_phases: 12
-  completed_phases: 3
+  completed_phases: 6
   total_plans: 53
-  completed_plans: 52
+  completed_plans: 53
 ---
 
 # Project State
@@ -23,8 +23,8 @@ See: .planning/PROJECT.md (updated 2026-03-21)
 
 ## Current Position
 
-Phase: 05.2 (fix-pr-review-findings-for-phase-5) — EXECUTING
-Plan: 13 of 14
+Phase: 05.2 (fix-pr-review-findings-for-phase-5) — COMPLETE (device UAT 25/25 on 2026-12-13; merge PR #53 next)
+Plan: 14 of 14
 
 ## Performance Metrics
 
@@ -136,10 +136,11 @@ Recent decisions affecting current work:
 - [Phase 05.2]: 05.2-04: PENDING sessions count as unrecorded when closing stale runs; AU-9 non-atomic Start accepted as risk
 - [Phase 05.2]: 05.2-05: recorded sets use offset pagination (limit 1-100, default 50); unknown untrackable reasons answer generic advice
 - [Phase 05.2]: 05.2-10: retry limit is per user, so one limit 429 shows the limit message on every FAILED row
-- [Phase 05.2]: 05.2-08: feedbackService owns the LLM deadline (AbortSignal.timeout); unusable attempts are logged and the last LlmError is rethrown
+- [Phase 05.2]: 05.2-08: feedbackService owns the LLM deadline (AbortSignal.timeout); unusable attempts are logged and the last LlmError is rethrown (superseded 2026-11-23: feedbackService removed)
 - [Phase 05.2]: 05.2-07: daily cap checked inside the capture transaction behind SELECT ... FOR UPDATE on the user row (proven 5/5 runs)
 - [Phase 05.2]: Retry row inserted last in the restart transaction so refused retries are never counted
 - [Phase 05.2]: R-05: result write and COMPLETED flip commit in one transaction via completeRunWithResult
+- [Phase 05, 2026-11-23]: Form feedback no longer uses an LLM. `metrics/composeFeedback.ts` words the selected findings from reviewed rubric text (detail variants, beginner cues, linked pairs), links related findings (pair, same reps, last-third fatigue) and compares with the user's previous scored set of the same exercise and rubric version. Results store `templateVersion` (`feedback-templates-v1`); `aiModelName` is null. `feedbackService`, the form prompt, `BANNED_PATTERNS` at runtime (now a unit test over the template text), `forbiddenTopics` and `ANALYSIS_LLM_TIMEOUT_MS` were removed. Reason: about $0.0067 per set (up to about 20% of a $15/month subscription at the daily cap), and an LLM failure failed analyses whose metrics were already computed.
 - [Phase 05.2]: PR review fixes: OUT_OF_FRAME reachable (device no longer clamps x/y); recorded sets paginated ({ items, page }); result and COMPLETED written in one transaction; form-feedback prompt v2 omits degree features.
 
 ### Roadmap Evolution
@@ -156,14 +157,16 @@ Recent decisions affecting current work:
 - INFRA-05 (gate passed 2026-10-22, plan 01-03): the Android dev build runs the MoveNet pose pass in a vision-camera frame processor (user-verified; device, keypoint count and mean score not reported), and the EAS iOS `development-simulator` build compiles. iOS runtime verification remains an accepted, deferred risk (no Mac or Apple developer account).
 - Open decisions: pricing model and per-analysis cost cap; keypoint payload format; retention period and sampling; consent wording, minimum age and legal review; rubrics for the four core exercises: RESOLVED (`05-RUBRICS.md`, calibrated against user clips as `rubric-v1`, see `05-CALIBRATION.md`). Advanced skills are post-MVP (EXCOV-01).
 - RESOLVED (plan 01-04, roadmap criterion 6, 2026-11-08): pose model is BlazePose Full (33 points), passing 4/4 exercises vs 1/4 for MoveNet Lightning and Thunder; see `phases/01-infrastructure/01-POSE-MODEL-DECISION.md`. Phase 5 must integrate BlazePose on device (no official fast-tflite recipe) and recheck low light (pull-up has no dim take).
-- RESOLVED (plan 05-10/05-16, 2026-11-10): the `withTimeout` cancellation concern. The form-analysis worker and workout generation bound LLM calls with an `AbortController` deadline that cancels the SDK request; `withTimeout` is kept only for the enqueue timeout and `TimeoutCode` is narrowed to `ENQUEUE_TIMEOUT`. Guarded idempotent writes remain.
+- RESOLVED (plan 05-10/05-16, 2026-11-10): the `withTimeout` cancellation concern. Workout generation (`AbortController` deadline) passes an abort signal that cancels the SDK request (form-analysis feedback did too until it stopped calling the LLM on 2026-11-23); `withTimeout` is kept only for the enqueue timeout, and its unused `code` parameter and `TimeoutCode` type were removed. Guarded idempotent writes remain.
 - Pose runtime (decided plan 05-01, 2026-11-09): MediaPipe PoseLandmarker via `react-native-mediapipe-posedetection` 0.4.0 (GPU, about 30 fps on a Galaxy S25+), not custom fast-tflite BlazePose; see `phases/05-ai-form-analysis-camera-post-set/05-POSE-RUNTIME-DECISION.md`. Squat near-side chain 88% (marginal) and pull-up facing camera / dim light are unverified until device UAT. iOS runtime remains an accepted, deferred risk (no Mac or Apple developer account).
 - Production deploys must run `yarn workspace @repo/db db:seed` after `db:migrate:deploy` so the `dip` exercise (Phase 4, D-14) exists; the seed is an idempotent upsert.
+- Open (2026-11-23, follow-ups of the template switch): (1) RESOLVED 2026-11-23: recording a set has no prerequisites any more (no AI consent, goal or body metrics); the worker reads the fitness level from the job context and an unset level gets the beginner wording, while AI generation keeps the full gate; (2) `FORM_ANALYSIS_DAILY_CAP` and `FORM_ANALYSIS_DAILY_RETRY_CAP` now bound compute only; (3) the `WRITING_FEEDBACK` stage and the `LLM_TIMEOUT` failure reason stay for stored rows and clients.
+- Open (2026-12-13, from the 05.2 device UAT; see `phases/05.2-fix-pr-review-findings-for-phase-5/05.2-HUMAN-UAT.md` Gaps): G-02, an invalid (not expired) access token gets 403, which the app does not treat as signed out, so the user is stuck on "Failed to load" (bites on any JWT secret rotation); G-01, "Retry upload" while the API is unreachable leaves orphaned `PENDING` sessions that nothing cleans up (not visible in the app).
 - Redis instance: BullMQ requires Redis. Local and CI use Redis 7; production hosting (Upstash or managed Redis) is still unconfirmed.
 - `expo-doctor` passes 16/18. The two remaining failures are accepted for now: the Metro config's manual monorepo overrides (`watchFolders`, `disableHierarchicalLookup`) may be redundant under SDK 54 but need testing before removal, and `react-native-fast-tflite` is flagged untested on the New Architecture — the dev-build gate is what verifies it.
 
 ## Session Continuity
 
-Last session: 2026-11-12T21:37:26.401Z
-Stopped at: Completed 05.2-13-PLAN.md
+Last session: 2026-12-13
+Stopped at: Completed 05.2-14-PLAN.md (Phase 05.2 complete)
 Resume file: None
