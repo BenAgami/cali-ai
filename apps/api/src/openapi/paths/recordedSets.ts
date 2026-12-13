@@ -19,6 +19,8 @@ registry.registerPath({
   path: "/recorded-sets",
   tags: ["Recorded Sets"],
   summary: "Create a recorded set",
+  description:
+    "Idempotent per `clientRequestId`: repeating a request with the same key returns the recorded set it already created, with 200.",
   security: [bearerAuth],
   request: {
     body: {
@@ -27,6 +29,10 @@ registry.registerPath({
     },
   },
   responses: {
+    200: successResponse(
+      RecordedSetResponse,
+      "Recorded set already created for this clientRequestId",
+    ),
     201: successResponse(RecordedSetResponse, "Recorded set created"),
     400: errorResponse("Validation error or unsupported exercise"),
     401: errorResponse("Unauthorized"),

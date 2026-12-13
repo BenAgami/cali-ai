@@ -4,11 +4,25 @@ import type { CreateRecordedSetValues } from "@repo/common";
 import { BadRequestError, NotFoundError } from "../errors";
 
 import { normalizeString } from "../utils/normalizeString";
+import {
+  isPrismaKnownRequestError,
+  PrismaErrorCode,
+} from "../utils/prismaErrorCodes";
 import { lookAheadTake, paginate } from "../utils/pagination";
 import { parseOptionalDate } from "../utils/parseDate";
 import { getUserIdByUuid } from "../utils/getUserIdByUuid";
 
 import workoutPlanService from "./workoutPlanService";
+
+const RECORDED_SET_EXERCISE_INCLUDE = {
+  exercise: {
+    select: {
+      code: true,
+      displayName: true,
+      exerciseType: true,
+    },
+  },
+} as const;
 
 type ListRecordedSetsInput = {
   userUuid: string;
@@ -87,30 +101,42 @@ export class RecordedSetService {
     }
 
     const performedAt = parseOptionalDate(data.performedAt, "performedAt");
+    const clientRequestId = data.clientRequestId ?? null;
 
-    const recordedSet = await this.prisma.recordedSet.create({
-      data: {
-        userId,
-        exerciseId: exercise.id,
-        workoutPlanId: data.workoutPlanId ?? null,
-        workoutRunId: data.workoutRunId ?? null,
-        setNumber: data.setNumber ?? null,
-        notes: data.notes,
-        performedAt,
-        processingStatus: ProcessingStatus.PENDING,
-      },
-      include: {
-        exercise: {
-          select: {
-            code: true,
-            displayName: true,
-            exerciseType: true,
-          },
+    try {
+      const recordedSet = await this.prisma.recordedSet.create({
+        data: {
+          userId,
+          exerciseId: exercise.id,
+          workoutPlanId: data.workoutPlanId ?? null,
+          workoutRunId: data.workoutRunId ?? null,
+          setNumber: data.setNumber ?? null,
+          notes: data.notes,
+          performedAt,
+          clientRequestId,
+          processingStatus: ProcessingStatus.PENDING,
         },
-      },
-    });
+        include: RECORDED_SET_EXERCISE_INCLUDE,
+      });
 
-    return recordedSet;
+      return { recordedSet, isCreated: true };
+    } catch (error) {
+      if (
+        clientRequestId === null ||
+        !isPrismaKnownRequestError(error) ||
+        error.code !== PrismaErrorCode.UNIQUE_CONSTRAINT_VIOLATION
+      ) {
+        throw error;
+      }
+
+      const existing = await this.prisma.recordedSet.findUnique({
+        where: { userId_clientRequestId: { userId, clientRequestId } },
+        include: RECORDED_SET_EXERCISE_INCLUDE,
+      });
+      if (!existing) throw error;
+
+      return { recordedSet: existing, isCreated: false };
+    }
   }
 
   async listRecordedSets(input: ListRecordedSetsInput) {
@@ -132,13 +158,7 @@ export class RecordedSetService {
       skip: offset,
       take: lookAheadTake(limit),
       include: {
-        exercise: {
-          select: {
-            code: true,
-            displayName: true,
-            exerciseType: true,
-          },
-        },
+        ...RECORDED_SET_EXERCISE_INCLUDE,
         analysisResult: {
           select: {
             outcome: true,

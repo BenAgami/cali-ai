@@ -66,6 +66,74 @@ describe("POST /api/recorded-sets", () => {
     await teardownIntegrationTest(prisma);
   });
 
+  describe("clientRequestId", () => {
+    const CLIENT_REQUEST_ID = "0195f3a2-7c41-4b8e-9d2a-3f6b1c0e8a47";
+
+    it("returns the same recorded set with 200 when the key is repeated", async () => {
+      const { token, userId } = await registerReadyUser();
+      const dto = {
+        exerciseCode: pushUp.code,
+        clientRequestId: CLIENT_REQUEST_ID,
+      };
+
+      const first = await createRecordedSet(app, token, dto);
+      const second = await createRecordedSet(app, token, dto);
+
+      expect(first.status).toBe(StatusCodes.CREATED);
+      expect(second.status).toBe(StatusCodes.OK);
+      expect(second.body.data.id).toBe(first.body.data.id);
+      expect(second.body.data.clientRequestId).toBe(CLIENT_REQUEST_ID);
+      expect(await prisma.recordedSet.count({ where: { userId } })).toBe(1);
+    });
+
+    it("creates one recorded set when requests with the same key arrive together", async () => {
+      const { token, userId } = await registerReadyUser();
+      const dto = {
+        exerciseCode: pushUp.code,
+        clientRequestId: CLIENT_REQUEST_ID,
+      };
+
+      const responses = await Promise.all(
+        [1, 2, 3].map(() => createRecordedSet(app, token, dto)),
+      );
+
+      expect(responses.map((r) => r.status).sort()).toEqual([
+        StatusCodes.OK,
+        StatusCodes.OK,
+        StatusCodes.CREATED,
+      ]);
+      expect(new Set(responses.map((r) => r.body.data.id)).size).toBe(1);
+      expect(await prisma.recordedSet.count({ where: { userId } })).toBe(1);
+    });
+
+    it("scopes the key to the user", async () => {
+      const first = await registerReadyUser();
+      const second = await registerReadyUser();
+      const dto = {
+        exerciseCode: pushUp.code,
+        clientRequestId: CLIENT_REQUEST_ID,
+      };
+
+      const mine = await createRecordedSet(app, first.token, dto);
+      const theirs = await createRecordedSet(app, second.token, dto);
+
+      expect(mine.status).toBe(StatusCodes.CREATED);
+      expect(theirs.status).toBe(StatusCodes.CREATED);
+      expect(theirs.body.data.id).not.toBe(mine.body.data.id);
+    });
+
+    it("rejects a key that is not a UUID", async () => {
+      const { token } = await registerReadyUser();
+
+      const response = await createRecordedSet(app, token, {
+        exerciseCode: pushUp.code,
+        clientRequestId: "not-a-uuid",
+      });
+
+      expect(response.status).toBe(StatusCodes.BAD_REQUEST);
+    });
+  });
+
   it("should create a recorded set successfully", async () => {
     const { token } = await registerReadyUser();
 
