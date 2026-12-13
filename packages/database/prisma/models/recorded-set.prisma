@@ -17,6 +17,7 @@ model RecordedSet {
   processingStatus ProcessingStatus @default(PENDING) @map("processing_status")
   notes            String?
   performedAt      DateTime         @default(now()) @map("performed_at")
+  clientRequestId  String?          @map("client_request_id") @db.Uuid
 
   processingStartedAt   DateTime?      @map("processing_started_at")
   processingFinishedAt  DateTime?      @map("processing_finished_at")
@@ -33,6 +34,7 @@ model RecordedSet {
   poseCapture     PoseCapture?
   userMilestones  UserMilestone[]
 
+  @@unique([userId, clientRequestId], map: "uq_recorded_sets_user_client_request_id")
   @@index([userId, performedAt(sort: Desc)], map: "idx_recorded_sets_user_performed_at_desc")
   @@index([userId, exerciseId, performedAt(sort: Desc)], map: "idx_recorded_sets_user_exercise_performed_at_desc")
   @@index([workoutPlanId, performedAt(sort: Desc)], map: "idx_recorded_sets_workout_plan_performed_at_desc")
