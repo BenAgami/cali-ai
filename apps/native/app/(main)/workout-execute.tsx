@@ -12,13 +12,13 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 
 import { useTheme } from "@src/context/ThemeContext";
-import { useWorkoutDetail } from "@src/hooks/queries/useWorkoutDetail";
-import { useWorkoutExecution } from "@src/hooks/useWorkoutExecution";
+import { useWorkoutPlanDetail } from "@src/hooks/queries/useWorkoutPlanDetail";
+import { useWorkoutPlanExecution } from "@src/hooks/useWorkoutPlanExecution";
 import { useCompleteWorkoutRun } from "@src/hooks/mutations/useCompleteWorkoutRun";
 import RestTimer from "@src/components/RestTimer";
 import RecordedSetCard from "@src/components/formAnalysis/RecordedSetCard";
 import ShowEarlierSetsButton from "@src/components/formAnalysis/ShowEarlierSetsButton";
-import { useWorkoutRecordedSets } from "@src/hooks/useWorkoutRecordedSets";
+import { useWorkoutPlanRecordedSets } from "@src/hooks/useWorkoutPlanRecordedSets";
 import { consumeRecordedSetDone } from "@src/state/recordedSetStore";
 import { isFormAnalysisExercise } from "@repo/common";
 import { parsePositiveIntParam } from "@src/utils/parsePositiveIntParam";
@@ -26,7 +26,7 @@ import {
   RUN_NOT_STARTED_MESSAGE,
   SAVE_RUN_FAILED_MESSAGE,
   SAVE_RUN_FAILED_TITLE,
-} from "@src/constants/workoutMessages";
+} from "@src/constants/workoutRunMessages";
 
 type ExecuteParams = { id?: string; runId?: string };
 
@@ -55,36 +55,38 @@ const formatRepsOrDuration = (
   return "—";
 };
 
-const WorkoutExecuteScreen: React.FC = () => {
+const WorkoutPlanExecuteScreen: React.FC = () => {
   const { colors } = useTheme();
   const params = useLocalSearchParams<ExecuteParams>();
   const id = parsePositiveIntParam(params.id) ?? undefined;
-  const { data: workout, isLoading, error } = useWorkoutDetail(id);
-  const execution = useWorkoutExecution(workout);
+  const { data: workoutPlan, isLoading, error } = useWorkoutPlanDetail(id);
+  const execution = useWorkoutPlanExecution(workoutPlan);
   const runId = parsePositiveIntParam(params.runId);
   const completeMutation = useCompleteWorkoutRun();
-  const recorded = useWorkoutRecordedSets(id, runId ?? undefined);
+  const recorded = useWorkoutPlanRecordedSets(id, runId ?? undefined);
   const { phase, currentSet, completeSet } = execution;
 
   // Returning from a submitted recording completes the set and starts rest.
   useFocusEffect(
     useCallback(() => {
       if (id === undefined || phase !== "working") return;
-      if (consumeRecordedSetDone({ workoutId: id, setNumber: currentSet })) {
+      if (
+        consumeRecordedSetDone({ workoutPlanId: id, setNumber: currentSet })
+      ) {
         completeSet();
       }
     }, [id, phase, currentSet, completeSet]),
   );
 
-  const handleOpenResult = (sessionId: number) => {
+  const handleOpenResult = (recordedSetId: number) => {
     router.push({
       pathname: "/analysis-result",
-      params: { sessionId: String(sessionId) },
+      params: { recordedSetId: String(recordedSetId) },
     });
   };
 
   const handleDone = () => {
-    if (!id || !workout) return;
+    if (!id || !workoutPlan) return;
     if (runId === null) {
       Alert.alert(SAVE_RUN_FAILED_TITLE, RUN_NOT_STARTED_MESSAGE, [
         {
@@ -95,7 +97,7 @@ const WorkoutExecuteScreen: React.FC = () => {
       return;
     }
     completeMutation.mutate(
-      { workoutId: id, runId },
+      { workoutPlanId: id, runId },
       {
         onSuccess: () => {
           router.replace("/(main)/(tabs)/workouts");
@@ -112,7 +114,7 @@ const WorkoutExecuteScreen: React.FC = () => {
     );
   };
 
-  if (isLoading || !workout) {
+  if (isLoading || !workoutPlan) {
     return (
       <SafeAreaView
         style={[styles.safeArea, { backgroundColor: colors.background }]}
@@ -148,7 +150,7 @@ const WorkoutExecuteScreen: React.FC = () => {
             Workout complete
           </Text>
           <Text style={[styles.summaryName, { color: colors.text }]}>
-            {workout.name}
+            {workoutPlan.name}
           </Text>
           <View
             style={[styles.summaryStat, { backgroundColor: colors.surface }]}
@@ -172,7 +174,7 @@ const WorkoutExecuteScreen: React.FC = () => {
               Exercises completed
             </Text>
             <Text style={[styles.summaryStatValue, { color: colors.text }]}>
-              {workout.exercises.length}
+              {workoutPlan.exercises.length}
             </Text>
           </View>
           <Pressable
@@ -219,7 +221,7 @@ const WorkoutExecuteScreen: React.FC = () => {
       <View style={styles.body}>
         <Text style={[styles.exerciseIndex, { color: colors.text }]}>
           Exercise {execution.currentExerciseIndex + 1} of{" "}
-          {workout.exercises.length}
+          {workoutPlan.exercises.length}
         </Text>
         <Text style={[styles.exerciseName, { color: colors.text }]}>
           {ex.exercise.displayName}
@@ -256,7 +258,7 @@ const WorkoutExecuteScreen: React.FC = () => {
                 router.push({
                   pathname: "/record-set",
                   params: {
-                    workoutId: String(id),
+                    workoutPlanId: String(id),
                     setNumber: String(execution.currentSet),
                     exerciseCode: ex.exercise.code,
                     exerciseDisplayName: ex.exercise.displayName,
@@ -281,11 +283,11 @@ const WorkoutExecuteScreen: React.FC = () => {
         <ScrollView style={styles.recordedRows}>
           {recorded.items.map((item) => (
             <RecordedSetCard
-              key={item.sessionId}
+              key={item.recordedSetId}
               item={item}
               onOpen={handleOpenResult}
-              onRetry={(sessionId) => void recorded.retrySet(sessionId)}
-              isRetrying={recorded.retryingIds.has(item.sessionId)}
+              onRetry={(recordedSetId) => void recorded.retrySet(recordedSetId)}
+              isRetrying={recorded.retryingIds.has(item.recordedSetId)}
             />
           ))}
           {recorded.hasMore && (
@@ -300,7 +302,7 @@ const WorkoutExecuteScreen: React.FC = () => {
   );
 };
 
-export default WorkoutExecuteScreen;
+export default WorkoutPlanExecuteScreen;
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },

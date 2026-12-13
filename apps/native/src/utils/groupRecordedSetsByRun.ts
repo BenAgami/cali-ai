@@ -10,19 +10,19 @@ export type RecordedSetRun<T> = {
  * newest first. Standalone sets (`runId: null`) always form the last group.
  */
 export const groupRecordedSetsByRun = <
-  T extends { workoutLogId: number | null; performedAt: string },
+  T extends { workoutRunId: number | null; performedAt: string },
 >(
   items: T[],
 ): RecordedSetRun<T>[] => {
   const groups = new Map<number | null, RecordedSetRun<T>>();
   for (const item of items) {
-    const group = groups.get(item.workoutLogId);
+    const group = groups.get(item.workoutRunId);
     if (group) {
       group.items.push(item);
       group.firstPerformedAt = item.performedAt;
     } else {
-      groups.set(item.workoutLogId, {
-        runId: item.workoutLogId,
+      groups.set(item.workoutRunId, {
+        runId: item.workoutRunId,
         firstPerformedAt: item.performedAt,
         items: [item],
       });

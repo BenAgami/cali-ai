@@ -18,12 +18,12 @@ const POSITIVE_TITLE = "What went well";
 /**
  * Saves an analysis result and its findings. Call only as the `write` callback
  * of `analysisStateService.completeRunWithResult`, which runs it only while
- * this job still owns the session, so retried or replaced jobs save nothing.
+ * this job still owns the recorded set, so retried or replaced jobs save nothing.
  */
 export class FormAnalysisResultService {
   async saveScored(
     tx: Prisma.TransactionClient,
-    sessionId: number,
+    recordedSetId: number,
     metrics: ScoredFormMetrics,
     feedback: FormFeedback,
   ): Promise<void> {
@@ -74,8 +74,8 @@ export class FormAnalysisResultService {
       analyzedAt: new Date(),
     };
     const result = await tx.analysisResult.upsert({
-      where: { sessionId },
-      create: { sessionId, ...data },
+      where: { recordedSetId },
+      create: { recordedSetId, ...data },
       update: data,
       select: { id: true },
     });
@@ -93,7 +93,7 @@ export class FormAnalysisResultService {
 
   async saveUntrackable(
     tx: Prisma.TransactionClient,
-    sessionId: number,
+    recordedSetId: number,
     metrics: UntrackableFormMetrics,
   ): Promise<void> {
     const rawFeedback = storedRawFeedbackSchema.parse({
@@ -115,8 +115,8 @@ export class FormAnalysisResultService {
       analyzedAt: new Date(),
     };
     const result = await tx.analysisResult.upsert({
-      where: { sessionId },
-      create: { sessionId, ...data },
+      where: { recordedSetId },
+      create: { recordedSetId, ...data },
       update: data,
       select: { id: true },
     });

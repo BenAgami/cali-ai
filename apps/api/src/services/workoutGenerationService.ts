@@ -1,7 +1,7 @@
 import { getPrismaClient } from "@repo/db";
 import type {
   ExerciseSummary,
-  GenerateWorkoutValues,
+  GenerateWorkoutPlanValues,
   WorkoutGenerationPreview,
 } from "@repo/common";
 
@@ -78,7 +78,7 @@ export class WorkoutGenerationService {
 
   async generate(
     userUuid: string,
-    input: GenerateWorkoutValues,
+    input: GenerateWorkoutPlanValues,
   ): Promise<WorkoutGenerationPreview> {
     const userId = await getUserIdByUuid(this.prisma, userUuid);
     const context = await aiPrerequisitesService.assertAiPrerequisites(userId);

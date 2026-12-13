@@ -51,7 +51,7 @@ import {
 const fakeTx = { marker: "tx" };
 const performedAt = new Date("2026-11-20T10:00:00Z");
 
-type JobData = { sessionId: number; captureId: number };
+type JobData = { recordedSetId: number; captureId: number };
 
 const payload = (): PoseCapturePayload => ({
   version: 1,
@@ -77,7 +77,7 @@ const untrackable = {
 const makeJob = (extra: { attemptsMade?: number; attempts?: number } = {}) =>
   createFakeJob<JobData>({
     id: "job-1",
-    data: { sessionId: 7, captureId: 9 },
+    data: { recordedSetId: 7, captureId: 9 },
     ...extra,
   });
 
@@ -87,7 +87,7 @@ beforeEach(() => {
   mockState.advanceStage.mockResolvedValue(true);
   mockState.completeRunWithResult.mockImplementation(
     async (
-      _sessionId: number,
+      _recordedSetId: number,
       _jobId: string,
       write: (tx: unknown) => Promise<void>,
     ) => {
@@ -127,7 +127,7 @@ describe("processAnalysisJob", () => {
     expect(mockLogger.child).toHaveBeenCalledTimes(1);
     expect(mockLogger.child).toHaveBeenCalledWith({
       jobId: "job-1",
-      sessionId: 7,
+      recordedSetId: 7,
     });
     expect(mockState.getCaptureForJob).toHaveBeenCalledWith(7, 9);
     expect(mockCompute.computeFormMetrics).toHaveBeenCalledWith(
@@ -140,7 +140,7 @@ describe("processAnalysisJob", () => {
       [7, "job-1", "WRITING_FEEDBACK", 0, mockChild],
     ]);
     expect(mockQuery.getPreviousSet).toHaveBeenCalledWith({
-      sessionId: 7,
+      recordedSetId: 7,
       userId: 3,
       exerciseId: 2,
       performedAt,

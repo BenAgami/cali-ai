@@ -16,7 +16,7 @@ import {
   exitEdgeOf,
   FORM_CAPTURE_SETUP,
   SETUP_WINDOW_FRAMES,
-  type CreateWorkoutSessionValues,
+  type CreateRecordedSetValues,
   type FormAnalysisExercise,
   type PoseCapturePayload,
   type PoseFrame,
@@ -24,7 +24,7 @@ import {
   type SetupIssue,
 } from "@repo/common";
 
-import { ApiError, sessionsApi } from "@src/api";
+import { ApiError, recordedSetsApi } from "@src/api";
 import {
   SETUP_ISSUE_MESSAGES,
   SPOKEN_ISSUE_MESSAGES,
@@ -118,43 +118,43 @@ const toUploadErrorCode = (error: unknown): UploadErrorCode => {
   return "UPLOAD_FAILED";
 };
 
-const createSessionForSet = async (input: CreateWorkoutSessionValues) => {
+const createRecordedSetForSet = async (input: CreateRecordedSetValues) => {
   try {
-    return await sessionsApi.create(input);
+    return await recordedSetsApi.create(input);
   } catch (error) {
     if (
-      input.workoutLogId !== undefined &&
+      input.workoutRunId !== undefined &&
       error instanceof ApiError &&
       error.status === Number(StatusCodes.CONFLICT) &&
-      error.code === API_ERROR_CODES.WORKOUT_LOG_COMPLETED
+      error.code === API_ERROR_CODES.WORKOUT_RUN_COMPLETED
     ) {
-      return sessionsApi.create({ ...input, workoutLogId: undefined });
+      return recordedSetsApi.create({ ...input, workoutRunId: undefined });
     }
     throw error;
   }
 };
 
 const submitOrRestart = async (
-  sessionId: number,
+  recordedSetId: number,
   payload: PoseCapturePayload,
 ) => {
   try {
-    return await sessionsApi.submitCapture(sessionId, payload);
+    return await recordedSetsApi.submitCapture(recordedSetId, payload);
   } catch (error) {
     if (
       error instanceof ApiError &&
       error.status === Number(StatusCodes.CONFLICT) &&
       error.code === API_ERROR_CODES.ANALYSIS_FAILED
     ) {
-      return sessionsApi.retryAnalysis(sessionId);
+      return recordedSetsApi.retryAnalysis(recordedSetId);
     }
     throw error;
   }
 };
 
 interface UseRecordedSetParams {
-  workoutId: number | null;
-  workoutLogId: number | null;
+  workoutPlanId: number | null;
+  workoutRunId: number | null;
   setNumber: number | null;
   exerciseCode: FormAnalysisExercise;
   exerciseDisplayName: string;
@@ -164,8 +164,8 @@ interface UseRecordedSetParams {
 
 export const useRecordedSet = (params: UseRecordedSetParams) => {
   const {
-    workoutId,
-    workoutLogId,
+    workoutPlanId,
+    workoutRunId,
     setNumber,
     exerciseCode,
     exerciseDisplayName,
@@ -208,7 +208,7 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
     isPortrait ? 1 / SENSOR_ASPECT_RATIO : SENSOR_ASPECT_RATIO,
   );
   const payloadRef = useRef<PoseCapturePayload | null>(null);
-  const sessionIdRef = useRef<number | null>(null);
+  const recordedSetIdRef = useRef<number | null>(null);
   const recordingStartedAtRef = useRef(0);
 
   const onFrame = useCallback((frame: PoseFrame) => {
@@ -322,26 +322,30 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
     setUploadErrorCode(null);
     setStage("uploading");
     try {
-      sessionIdRef.current ??= (
-        await createSessionForSet({
+      recordedSetIdRef.current ??= (
+        await createRecordedSetForSet({
           exerciseCode,
-          workoutId: workoutId ?? undefined,
-          workoutLogId: workoutLogId ?? undefined,
+          workoutPlanId: workoutPlanId ?? undefined,
+          workoutRunId: workoutRunId ?? undefined,
           setNumber: setNumber ?? undefined,
         })
       ).id;
-      const sessionId = sessionIdRef.current;
-      const accepted = await submitOrRestart(sessionId, payload);
+      const recordedSetId = recordedSetIdRef.current;
+      const accepted = await submitOrRestart(recordedSetId, payload);
       track({
-        sessionId,
+        recordedSetId,
         jobId: accepted.jobId,
-        workoutId,
+        workoutPlanId,
         setNumber,
         exerciseCode,
         exerciseDisplayName,
       });
-      if (source === "execute" && workoutId !== null && setNumber !== null) {
-        markRecordedSetDone({ workoutId, setNumber });
+      if (
+        source === "execute" &&
+        workoutPlanId !== null &&
+        setNumber !== null
+      ) {
+        markRecordedSetDone({ workoutPlanId, setNumber });
       }
       payloadRef.current = null;
       setStage("submitted");
@@ -356,8 +360,8 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
     setNumber,
     source,
     track,
-    workoutId,
-    workoutLogId,
+    workoutPlanId,
+    workoutRunId,
   ]);
 
   const finish = useCallback(
@@ -422,7 +426,7 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
 
   const discard = useCallback(() => {
     payloadRef.current = null;
-    sessionIdRef.current = null;
+    recordedSetIdRef.current = null;
     bufferRef.current = [];
     isRecordingRef.current = false;
     setUploadErrorCode(null);

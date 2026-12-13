@@ -5,7 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import AnalysingRow from "@src/components/formAnalysis/AnalysingRow";
 import BandBadge from "@src/components/formAnalysis/BandBadge";
 import { useTheme } from "@src/context/ThemeContext";
-import type { WorkoutRecordedSet } from "@src/hooks/useWorkoutRecordedSets";
+import type { WorkoutPlanRecordedSet } from "@src/hooks/useWorkoutPlanRecordedSets";
 import { baseColors } from "@src/theme/colors";
 import {
   NEW_BADGE,
@@ -16,9 +16,9 @@ import {
 const CHEVRON_SIZE = 20;
 
 interface RecordedSetCardProps {
-  item: WorkoutRecordedSet;
-  onOpen: (sessionId: number) => void;
-  onRetry: (sessionId: number) => void;
+  item: WorkoutPlanRecordedSet;
+  onOpen: (recordedSetId: number) => void;
+  onRetry: (recordedSetId: number) => void;
   isRetrying: boolean;
 }
 
@@ -39,7 +39,7 @@ const RecordedSetCard: React.FC<RecordedSetCardProps> = ({
         status={effectiveStatus}
         event={item.liveEvent}
         failureReason={item.failureReason}
-        onRetry={() => onRetry(item.sessionId)}
+        onRetry={() => onRetry(item.recordedSetId)}
         isRetrying={isRetrying}
         retryIssue={item.retryIssue}
       />
@@ -50,7 +50,7 @@ const RecordedSetCard: React.FC<RecordedSetCardProps> = ({
 
   return (
     <Pressable
-      onPress={() => onOpen(item.sessionId)}
+      onPress={() => onOpen(item.recordedSetId)}
       accessibilityRole="button"
       accessibilityLabel={`${VIEW_FEEDBACK}: ${item.exerciseDisplayName}`}
       style={({ pressed }) => [

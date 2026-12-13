@@ -168,7 +168,7 @@ Before scoring, check whether the recording is good enough. If not, the result i
 
 | Term                 | Plain meaning                                                                                                                                                                       |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Variant**          | Each sentence has 2–3 wordings. One is **picked per set** from the session id, so the same set always reads the same but different sets don't repeat word for word.                 |
+| **Variant**          | Each sentence has 2–3 wordings. One is **picked per set** from the recorded set id, so the same set always reads the same but different sets don't repeat word for word.            |
 | **Link**             | At most one per correction, in order: a rubric's **linked pair**, two corrections on **mostly the same reps**, or a mistake only in the **last third** of the set ("as you tired"). |
 | **Previous set**     | The user's last scored set of the same exercise (same rubric version). The feedback says when a mistake hit **more or fewer reps** than last time, or **disappeared**.              |
 | **Template safety**  | A unit test checks all rubric text: no numbers, no degrees, no medical or injury words, nothing about the user's body (`templateText.test.ts`).                                     |
@@ -178,14 +178,14 @@ Before scoring, check whether the recording is good enough. If not, the result i
 
 ## 9. The job and its status (`workers/analysisProcessor.ts`)
 
-| Term                   | Plain meaning                                                                                                                            |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| **Job / BullMQ**       | The upload returns immediately (HTTP 202). The real work runs later as a **job** in a Redis-backed queue, handled by a **worker**.       |
-| **Stage**              | Progress shown to the user: `QUEUED` → `ANALYZING_REPS` (steps 1–7) → `WRITING_FEEDBACK` (step 8) → `COMPLETED`.                         |
-| **SSE**                | Server-Sent Events: a connection that stays open so the server can **push** stage updates to the phone (`GET /api/sessions/:id/status`). |
-| **Outcome**            | `SCORED` (we have a band and feedback) or `UNTRACKABLE` (we couldn't score; the user gets advice instead).                               |
-| **UnrecoverableError** | A BullMQ error meaning "**don't retry**, this will never work" (e.g. a broken capture). Timeouts and outages are retried instead.        |
-| **Run**                | One analysis attempt for a session. If a newer run replaces it, the old run's result is thrown away.                                     |
+| Term                   | Plain meaning                                                                                                                                 |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Job / BullMQ**       | The upload returns immediately (HTTP 202). The real work runs later as a **job** in a Redis-backed queue, handled by a **worker**.            |
+| **Stage**              | Progress shown to the user: `QUEUED` → `ANALYZING_REPS` (steps 1–7) → `WRITING_FEEDBACK` (step 8) → `COMPLETED`.                              |
+| **SSE**                | Server-Sent Events: a connection that stays open so the server can **push** stage updates to the phone (`GET /api/recorded-sets/:id/status`). |
+| **Outcome**            | `SCORED` (we have a band and feedback) or `UNTRACKABLE` (we couldn't score; the user gets advice instead).                                    |
+| **UnrecoverableError** | A BullMQ error meaning "**don't retry**, this will never work" (e.g. a broken capture). Timeouts and outages are retried instead.             |
+| **Run**                | One analysis attempt for a recorded set. If a newer run replaces it, the old run's result is thrown away.                                     |
 
 ---
 

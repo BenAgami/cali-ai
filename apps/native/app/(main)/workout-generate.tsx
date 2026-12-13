@@ -13,15 +13,15 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import AiDisclaimer from "@src/components/AiDisclaimer";
 import AiPrerequisiteSteps from "@src/components/AiPrerequisiteSteps";
 import { useTheme } from "@src/context/ThemeContext";
-import { useWorkoutGenerate } from "@src/hooks/useWorkoutGenerate";
+import { useWorkoutPlanGenerate } from "@src/hooks/useWorkoutPlanGenerate";
 import {
   AI_GENERATING_TEXT,
   AI_GOAL_EXAMPLES,
 } from "@src/constants/aiMessages";
 
-const WorkoutGenerateScreen: React.FC = () => {
+const WorkoutPlanGenerateScreen: React.FC = () => {
   const { colors } = useTheme();
-  const workoutGenerate = useWorkoutGenerate();
+  const workoutPlanGenerate = useWorkoutPlanGenerate();
 
   const primaryButton = (
     text: string,
@@ -42,7 +42,7 @@ const WorkoutGenerateScreen: React.FC = () => {
   );
 
   const renderBody = () => {
-    if (workoutGenerate.isLoading) {
+    if (workoutPlanGenerate.isLoading) {
       return (
         <ActivityIndicator
           size="large"
@@ -52,27 +52,27 @@ const WorkoutGenerateScreen: React.FC = () => {
       );
     }
 
-    if (workoutGenerate.step !== "READY") {
-      return <AiPrerequisiteSteps prerequisites={workoutGenerate} />;
+    if (workoutPlanGenerate.step !== "READY") {
+      return <AiPrerequisiteSteps prerequisites={workoutPlanGenerate} />;
     }
 
-    if (workoutGenerate.preview) {
+    if (workoutPlanGenerate.preview) {
       return (
         <View>
           <AiDisclaimer />
           <Text style={[styles.previewName, { color: colors.text }]}>
-            {workoutGenerate.preview.name}
+            {workoutPlanGenerate.preview.name}
           </Text>
-          {workoutGenerate.preview.note !== null && (
+          {workoutPlanGenerate.preview.note !== null && (
             <View style={[styles.note, { backgroundColor: colors.surface }]}>
               <Text style={{ color: colors.text, fontSize: 14 }}>
-                {workoutGenerate.preview.note}
+                {workoutPlanGenerate.preview.note}
               </Text>
             </View>
           )}
-          {workoutGenerate.previewRows.map((row, index) => (
+          {workoutPlanGenerate.previewRows.map((row, index) => (
             <View
-              key={`${workoutGenerate.preview?.exercises[index]?.exerciseId}-${index}`}
+              key={`${workoutPlanGenerate.preview?.exercises[index]?.exerciseId}-${index}`}
               style={[styles.row, { backgroundColor: colors.surface }]}
             >
               <Text style={{ color: colors.text, fontSize: 15 }}>{row}</Text>
@@ -80,16 +80,18 @@ const WorkoutGenerateScreen: React.FC = () => {
           ))}
           {primaryButton(
             "Save workout",
-            workoutGenerate.save,
-            workoutGenerate.isSaving || workoutGenerate.isGenerating,
+            workoutPlanGenerate.save,
+            workoutPlanGenerate.isSaving || workoutPlanGenerate.isGenerating,
           )}
           <Pressable
             style={({ pressed }) => [
               styles.secondary,
               { borderColor: colors.text + "44", opacity: pressed ? 0.7 : 1 },
             ]}
-            onPress={workoutGenerate.editInBuilder}
-            disabled={workoutGenerate.isSaving || workoutGenerate.isGenerating}
+            onPress={workoutPlanGenerate.editInBuilder}
+            disabled={
+              workoutPlanGenerate.isSaving || workoutPlanGenerate.isGenerating
+            }
             accessibilityRole="button"
           >
             <Text style={[styles.secondaryText, { color: colors.text }]}>
@@ -101,16 +103,18 @@ const WorkoutGenerateScreen: React.FC = () => {
               styles.secondary,
               { borderColor: colors.text + "44", opacity: pressed ? 0.7 : 1 },
             ]}
-            onPress={workoutGenerate.regenerate}
-            disabled={workoutGenerate.isSaving || workoutGenerate.isGenerating}
+            onPress={workoutPlanGenerate.regenerate}
+            disabled={
+              workoutPlanGenerate.isSaving || workoutPlanGenerate.isGenerating
+            }
             accessibilityRole="button"
           >
             <Text style={[styles.secondaryText, { color: colors.text }]}>
               Regenerate
             </Text>
           </Pressable>
-          {workoutGenerate.errorMessage && (
-            <Text style={styles.error}>{workoutGenerate.errorMessage}</Text>
+          {workoutPlanGenerate.errorMessage && (
+            <Text style={styles.error}>{workoutPlanGenerate.errorMessage}</Text>
           )}
         </View>
       );
@@ -130,9 +134,9 @@ const WorkoutGenerateScreen: React.FC = () => {
               borderColor: colors.text + "33",
             },
           ]}
-          value={workoutGenerate.goalText}
-          onChangeText={workoutGenerate.setGoalText}
-          editable={!workoutGenerate.isGenerating}
+          value={workoutPlanGenerate.goalText}
+          onChangeText={workoutPlanGenerate.setGoalText}
+          editable={!workoutPlanGenerate.isGenerating}
           multiline
           maxLength={500}
           placeholder="e.g. Get stronger at pull-ups with 30-minute sessions"
@@ -149,8 +153,8 @@ const WorkoutGenerateScreen: React.FC = () => {
                   borderColor: colors.text + "33",
                 },
               ]}
-              onPress={() => workoutGenerate.selectExample(example)}
-              disabled={workoutGenerate.isGenerating}
+              onPress={() => workoutPlanGenerate.selectExample(example)}
+              disabled={workoutPlanGenerate.isGenerating}
               accessibilityRole="button"
             >
               <Text style={{ color: colors.text, fontSize: 13 }}>
@@ -159,7 +163,7 @@ const WorkoutGenerateScreen: React.FC = () => {
             </Pressable>
           ))}
         </View>
-        {workoutGenerate.isGenerating ? (
+        {workoutPlanGenerate.isGenerating ? (
           <View style={styles.generating}>
             <ActivityIndicator color={colors.text} />
             <Text style={{ color: colors.text, marginTop: 8 }}>
@@ -169,12 +173,12 @@ const WorkoutGenerateScreen: React.FC = () => {
         ) : (
           primaryButton(
             "Generate",
-            workoutGenerate.generate,
-            !workoutGenerate.canGenerate,
+            workoutPlanGenerate.generate,
+            !workoutPlanGenerate.canGenerate,
           )
         )}
-        {workoutGenerate.errorMessage && (
-          <Text style={styles.error}>{workoutGenerate.errorMessage}</Text>
+        {workoutPlanGenerate.errorMessage && (
+          <Text style={styles.error}>{workoutPlanGenerate.errorMessage}</Text>
         )}
       </View>
     );
@@ -195,7 +199,7 @@ const WorkoutGenerateScreen: React.FC = () => {
   );
 };
 
-export default WorkoutGenerateScreen;
+export default WorkoutPlanGenerateScreen;
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },

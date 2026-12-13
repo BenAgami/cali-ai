@@ -18,11 +18,11 @@ import {
   EARLIER_SETS_TITLE,
   RECORDED_SETS_TITLE,
 } from "@src/constants/formMessages";
-import { useWorkoutRecordedSets } from "@src/hooks/useWorkoutRecordedSets";
+import { useWorkoutPlanRecordedSets } from "@src/hooks/useWorkoutPlanRecordedSets";
 import { groupRecordedSetsByRun } from "@src/utils/groupRecordedSetsByRun";
 import { useTheme } from "@src/context/ThemeContext";
-import { useWorkoutDetail } from "@src/hooks/queries/useWorkoutDetail";
-import { useDeleteWorkout } from "@src/hooks/mutations/useDeleteWorkout";
+import { useWorkoutPlanDetail } from "@src/hooks/queries/useWorkoutPlanDetail";
+import { useDeleteWorkoutPlan } from "@src/hooks/mutations/useDeleteWorkoutPlan";
 import { useStartWorkoutRun } from "@src/hooks/mutations/useStartWorkoutRun";
 import { parsePositiveIntParam } from "@src/utils/parsePositiveIntParam";
 import {
@@ -30,7 +30,7 @@ import {
   START_RUN_FAILED_MESSAGE,
   START_RUN_FAILED_TITLE,
   STARTING_LABEL,
-} from "@src/constants/workoutMessages";
+} from "@src/constants/workoutRunMessages";
 import type { WorkoutExerciseHydrated } from "@repo/common";
 
 type DetailParams = { id?: string };
@@ -58,19 +58,19 @@ const formatExerciseRow = (ex: WorkoutExerciseHydrated): string => {
   return parts.join("");
 };
 
-const WorkoutDetailScreen: React.FC = () => {
+const WorkoutPlanDetailScreen: React.FC = () => {
   const { colors } = useTheme();
   const params = useLocalSearchParams<DetailParams>();
   const id = parsePositiveIntParam(params.id) ?? undefined;
-  const { data, isLoading, error } = useWorkoutDetail(id);
-  const deleteMutation = useDeleteWorkout();
+  const { data, isLoading, error } = useWorkoutPlanDetail(id);
+  const deleteMutation = useDeleteWorkoutPlan();
   const startRunMutation = useStartWorkoutRun();
-  const recorded = useWorkoutRecordedSets(id);
+  const recorded = useWorkoutPlanRecordedSets(id);
 
-  const handleOpenResult = (sessionId: number) => {
+  const handleOpenResult = (recordedSetId: number) => {
     router.push({
       pathname: "/analysis-result",
-      params: { sessionId: String(sessionId) },
+      params: { recordedSetId: String(recordedSetId) },
     });
   };
 
@@ -181,13 +181,15 @@ const WorkoutDetailScreen: React.FC = () => {
                     </Text>
                     {run.items.map((item) => (
                       <RecordedSetCard
-                        key={item.sessionId}
+                        key={item.recordedSetId}
                         item={item}
                         onOpen={handleOpenResult}
-                        onRetry={(sessionId) =>
-                          void recorded.retrySet(sessionId)
+                        onRetry={(recordedSetId) =>
+                          void recorded.retrySet(recordedSetId)
                         }
-                        isRetrying={recorded.retryingIds.has(item.sessionId)}
+                        isRetrying={recorded.retryingIds.has(
+                          item.recordedSetId,
+                        )}
                       />
                     ))}
                   </View>
@@ -268,7 +270,7 @@ const WorkoutDetailScreen: React.FC = () => {
   );
 };
 
-export default WorkoutDetailScreen;
+export default WorkoutPlanDetailScreen;
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },

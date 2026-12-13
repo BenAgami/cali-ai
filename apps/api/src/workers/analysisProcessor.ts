@@ -59,18 +59,24 @@ const measureCapture = async (
 export const processAnalysisJob = async (
   job: Job<AnalysisJobData>,
 ): Promise<void> => {
-  const { sessionId, captureId } = job.data;
+  const { recordedSetId, captureId } = job.data;
   const jobId = job.id ?? "";
-  const log = logger.child({ jobId, sessionId });
+  const log = logger.child({ jobId, recordedSetId });
 
   const advance = (stage: WorkerStage, progress: number) =>
-    analysisStateService.advanceStage(sessionId, jobId, stage, progress, log);
+    analysisStateService.advanceStage(
+      recordedSetId,
+      jobId,
+      stage,
+      progress,
+      log,
+    );
 
   const complete = async (
     save: (tx: Prisma.TransactionClient) => Promise<void>,
   ) => {
     const isCompleted = await analysisStateService.completeRunWithResult(
-      sessionId,
+      recordedSetId,
       jobId,
       save,
       log,
@@ -81,7 +87,7 @@ export const processAnalysisJob = async (
   };
 
   const capture = await analysisStateService.getCaptureForJob(
-    sessionId,
+    recordedSetId,
     captureId,
   );
   if (!capture?.keypoints) {
@@ -89,7 +95,7 @@ export const processAnalysisJob = async (
   }
 
   const jobContext =
-    await analysisStateService.getAnalysisJobContext(sessionId);
+    await analysisStateService.getAnalysisJobContext(recordedSetId);
   if (!jobContext || !isFormAnalysisExercise(jobContext.exerciseCode)) {
     throw new UnrecoverableError("ANALYSIS_ERROR");
   }
@@ -105,7 +111,7 @@ export const processAnalysisJob = async (
       "Form metrics computed",
     );
     await complete((tx) =>
-      formAnalysisResultService.saveUntrackable(tx, sessionId, metrics),
+      formAnalysisResultService.saveUntrackable(tx, recordedSetId, metrics),
     );
     return;
   }
@@ -122,7 +128,7 @@ export const processAnalysisJob = async (
   await advance("WRITING_FEEDBACK", 0);
 
   const previous = await analysisResultQueryService.getPreviousSet({
-    sessionId,
+    recordedSetId,
     userId: jobContext.userId,
     exerciseId: jobContext.exerciseId,
     performedAt: jobContext.performedAt,
@@ -132,11 +138,11 @@ export const processAnalysisJob = async (
     metrics,
     experienceLevel: jobContext.experienceLevel,
     previous,
-    seed: sessionId,
+    seed: recordedSetId,
   });
 
   await complete((tx) =>
-    formAnalysisResultService.saveScored(tx, sessionId, metrics, feedback),
+    formAnalysisResultService.saveScored(tx, recordedSetId, metrics, feedback),
   );
 };
 
@@ -147,7 +153,7 @@ export const onAnalysisJobFailed = async (
   if (!job) return;
 
   const jobId = job.id ?? "";
-  const log = logger.child({ jobId, sessionId: job.data.sessionId });
+  const log = logger.child({ jobId, recordedSetId: job.data.recordedSetId });
 
   const isFinal =
     error instanceof UnrecoverableError ||
@@ -163,7 +169,7 @@ export const onAnalysisJobFailed = async (
 
   log.error({ err: error }, "Analysis job failed permanently");
   await analysisStateService.failRun(
-    job.data.sessionId,
+    job.data.recordedSetId,
     jobId,
     toFailureReason(error),
     log,

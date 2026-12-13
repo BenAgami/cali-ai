@@ -64,16 +64,16 @@ describe("FormAnalysisResultService.saveScored", () => {
       create: Record<string, unknown>;
       update: Record<string, unknown>;
     };
-    expect(args.where).toEqual({ sessionId: 5 });
+    expect(args.where).toEqual({ recordedSetId: 5 });
     expect(args.create).toMatchObject({
-      sessionId: 5,
+      recordedSetId: 5,
       outcome: "SCORED",
       formScore: 61,
       summaryFeedback: feedback.summary,
       untrackableReasons: [],
     });
     expect(args.update).toMatchObject({ outcome: "SCORED", formScore: 61 });
-    expect(args.update).not.toHaveProperty("sessionId");
+    expect(args.update).not.toHaveProperty("recordedSetId");
     expect(args.create.scoreBreakdown).toStrictEqual({
       ROM: { score: 80, isAssessed: true },
       CORE: { score: 50, isAssessed: true },
@@ -169,7 +169,7 @@ describe("FormAnalysisResultService.saveUntrackable", () => {
       create: Record<string, unknown>;
     };
     expect(args.create).toMatchObject({
-      sessionId: 5,
+      recordedSetId: 5,
       outcome: "UNTRACKABLE",
       formScore: null,
       scoreBreakdown: {},
