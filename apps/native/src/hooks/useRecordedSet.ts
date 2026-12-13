@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Constants from "expo-constants";
+import { randomUUID } from "expo-crypto";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import {
   useCameraDevice,
@@ -209,6 +210,7 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
   );
   const payloadRef = useRef<PoseCapturePayload | null>(null);
   const recordedSetIdRef = useRef<number | null>(null);
+  const clientRequestIdRef = useRef<string | null>(null);
   const recordingStartedAtRef = useRef(0);
 
   const onFrame = useCallback((frame: PoseFrame) => {
@@ -328,6 +330,7 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
           workoutPlanId: workoutPlanId ?? undefined,
           workoutRunId: workoutRunId ?? undefined,
           setNumber: setNumber ?? undefined,
+          clientRequestId: clientRequestIdRef.current ?? undefined,
         })
       ).id;
       const recordedSetId = recordedSetIdRef.current;
@@ -351,6 +354,12 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
       setStage("submitted");
       onSubmittedRef.current();
     } catch (error) {
+      if (
+        error instanceof ApiError &&
+        error.status === Number(StatusCodes.NOT_FOUND)
+      ) {
+        recordedSetIdRef.current = null;
+      }
       setUploadErrorCode(toUploadErrorCode(error));
       setStage("uploadError");
     }
@@ -376,6 +385,7 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
         setStage("setup");
         return;
       }
+      clientRequestIdRef.current = randomUUID();
       payloadRef.current = buildPoseCapturePayload(frames, {
         poseModelName: poseInfo?.poseModelName ?? POSE_MODEL_NAME,
         poseModelVersion: poseInfo?.poseModelVersion ?? "unknown",
@@ -427,6 +437,7 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
   const discard = useCallback(() => {
     payloadRef.current = null;
     recordedSetIdRef.current = null;
+    clientRequestIdRef.current = null;
     bufferRef.current = [];
     isRecordingRef.current = false;
     setUploadErrorCode(null);
