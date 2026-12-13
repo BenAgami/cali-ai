@@ -3,6 +3,7 @@ import { gzipSync, strToU8 } from "fflate";
 
 import { tokenStore } from "./tokenStore";
 import { ApiError } from "./errors";
+import { GENERIC_ERROR_MESSAGE } from "@src/constants/messages";
 
 const API_BASE = process.env.EXPO_PUBLIC_API_BASE_URL as string | undefined;
 if (!API_BASE) throw new Error("EXPO_PUBLIC_API_BASE_URL is not set in .env");
@@ -26,9 +27,7 @@ export const registerUnauthenticatedHandler = (fn: () => void) => {
 };
 
 const resolveMessage = (status: number, backendMessage?: string): string =>
-  backendMessage ??
-  FALLBACK_MESSAGES[status] ??
-  "Something went wrong. Please try again.";
+  backendMessage ?? FALLBACK_MESSAGES[status] ?? GENERIC_ERROR_MESSAGE;
 
 const parseJson = async (res: Response): Promise<Record<string, unknown>> => {
   const contentType = res.headers.get("content-type") ?? "";

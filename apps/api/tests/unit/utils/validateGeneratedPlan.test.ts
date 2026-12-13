@@ -1,4 +1,4 @@
-import type { ExerciseSummary } from "@repo/common";
+import type { ExerciseSummary, ExperienceLevel } from "@repo/common";
 
 import type { WorkoutPlanDraft } from "../../../src/lib/llm";
 import { validateGeneratedPlan } from "../../../src/utils/validateGeneratedPlan";
@@ -48,7 +48,7 @@ const draft = (
 
 const issuesOf = (
   draft: WorkoutPlanDraft,
-  level: "BEGINNER" | "INTERMEDIATE" | "ADVANCED" = "BEGINNER",
+  level: ExperienceLevel = "BEGINNER",
 ) => {
   const result = validateGeneratedPlan(draft, catalog, level);
   if (result.isValid) throw new Error("expected invalid plan");

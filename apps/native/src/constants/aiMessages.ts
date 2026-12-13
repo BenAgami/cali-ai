@@ -1,5 +1,7 @@
 export const AI_DISCLAIMER_TEXT =
-  "AI-generated plan. This is not medical advice: check that each exercise suits you, stop if you feel pain, and talk to a professional if you have an injury or health condition.";
+  "AI-generated plan. This is not medical advice: check that each " +
+  "exercise suits you, stop if you feel pain, and talk to a professional " +
+  "if you have an injury or health condition.";
 
 export const AI_GOAL_EXAMPLES = [
   "Build upper-body strength",
@@ -22,10 +24,14 @@ export const AI_ERROR_MESSAGES: Record<string, string> = {
   CATALOG_EMPTY: "No exercises are available yet. Please try again later.",
 };
 
-export const AI_ERROR_FALLBACK = "Something went wrong. Please try again.";
 export const AI_GENERATING_TEXT =
   "Building your workout. This can take up to a minute.";
 export const AI_ALREADY_SAVED_TEXT = "This plan is already saved.";
 
 export const AI_CONSENT_BODY_TEXT =
-  "To build your workout we send your fitness level, primary goal, height, weight and the goal you type to our AI provider, Anthropic (Claude). We don't send your name, email or photos. Generated plans are stored in your account.";
+  "To build your workouts we send your fitness level, primary goal, " +
+  "height, weight and the goal you type to our AI provider, Anthropic " +
+  "(Claude). Video never leaves your phone, and we don't send your name, " +
+  "email, photos or keypoints to Anthropic. Your recorded sets' " +
+  "keypoints, form results and generated plans are stored in your " +
+  "account.";

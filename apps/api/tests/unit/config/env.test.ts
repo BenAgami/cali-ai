@@ -101,7 +101,6 @@ describe("envSchema", () => {
       expect(parsed.CORS_ALLOWED_ORIGINS).toBe("http://localhost:8081");
       expect(parsed.ANALYSIS_MAX_ATTEMPTS).toBe(3);
       expect(parsed.ANALYSIS_BACKOFF_DELAY_MS).toBe(2000);
-      expect(parsed.ANALYSIS_LLM_TIMEOUT_MS).toBe(40000);
       expect(parsed.ANALYSIS_STUCK_TIMEOUT_MS).toBe(150000);
       expect(parsed.ANALYSIS_REAPER_INTERVAL_MS).toBe(15000);
     });
@@ -120,25 +119,21 @@ describe("envSchema", () => {
       expect(() => parse()).not.toThrow();
     });
 
-    it("rejects a stuck timeout below the retry budget (141000 ms)", () => {
+    it("rejects a stuck timeout below the retry budget (51000 ms)", () => {
       expectIssueOn("ANALYSIS_STUCK_TIMEOUT_MS", {
-        ANALYSIS_STUCK_TIMEOUT_MS: "120000",
+        ANALYSIS_STUCK_TIMEOUT_MS: "50000",
       });
     });
 
     it("rejects more attempts than the stuck timeout can cover", () => {
       expectIssueOn("ANALYSIS_STUCK_TIMEOUT_MS", {
         ANALYSIS_MAX_ATTEMPTS: "5",
+        ANALYSIS_STUCK_TIMEOUT_MS: "100000",
       });
     });
 
-    it("accepts a shorter LLM timeout with a longer stuck timeout", () => {
-      expect(() =>
-        parse({
-          ANALYSIS_LLM_TIMEOUT_MS: "30000",
-          ANALYSIS_STUCK_TIMEOUT_MS: "160000",
-        }),
-      ).not.toThrow();
+    it("accepts a stuck timeout just above the retry budget", () => {
+      expect(() => parse({ ANALYSIS_STUCK_TIMEOUT_MS: "52000" })).not.toThrow();
     });
 
     it("rejects a reaper interval that pushes past the 3-minute ceiling", () => {
@@ -172,6 +167,29 @@ describe("LLM and generation env", () => {
     expect(parsed.LLM_MAX_TOKENS).toBe(2000);
     expect(parsed.AI_GENERATION_DAILY_CAP).toBe(10);
     expect(parsed.AI_GENERATION_DEADLINE_MS).toBe(60000);
+    expect(parsed.FORM_ANALYSIS_DAILY_CAP).toBe(15);
+    expect(parsed.FORM_ANALYSIS_DAILY_RETRY_CAP).toBe(5);
+  });
+
+  describe("daily caps", () => {
+    const caps = [
+      { key: "AI_GENERATION_DAILY_CAP", max: 20 },
+      { key: "FORM_ANALYSIS_DAILY_CAP", max: 30 },
+      { key: "FORM_ANALYSIS_DAILY_RETRY_CAP", max: 10 },
+    ] as const;
+
+    it.for(caps)("accepts $key at its max of $max", ({ key, max }) => {
+      expect(parse({ [key]: String(max) })[key]).toBe(max);
+    });
+
+    it.for(
+      caps.flatMap(({ key, max }) => [
+        { key, value: "0" },
+        { key, value: String(max + 1) },
+      ]),
+    )("rejects $key of $value", ({ key, value }) => {
+      expectIssueOn(key, { [key]: value });
+    });
   });
 
   it("requires ANTHROPIC_API_KEY in production", () => {

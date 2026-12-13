@@ -1,5 +1,8 @@
 import { SessionStatus } from "@repo/db";
-import type { AnalysisStatusEvent } from "@repo/common";
+import {
+  isTerminalAnalysisEvent,
+  type AnalysisStatusEvent,
+} from "@repo/common";
 
 import { ConflictError } from "../errors";
 import { logger } from "../lib/logger";
@@ -37,13 +40,12 @@ class AnalysisStreamService {
     let lastPercent = -1;
 
     const emit = (event: AnalysisStatusEvent): void => {
-      const isTerminalStatus =
-        event.status === "COMPLETED" || event.status === "FAILED";
-      if (!isTerminalStatus && event.progress_percent < lastPercent) return;
+      const isTerminal = isTerminalAnalysisEvent(event);
+      if (!isTerminal && event.progress_percent < lastPercent) return;
 
       lastPercent = Math.max(lastPercent, event.progress_percent);
       sink.send(event);
-      if (isTerminalStatus) sink.close();
+      if (isTerminal) sink.close();
     };
 
     try {

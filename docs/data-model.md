@@ -18,6 +18,7 @@ erDiagram
     User ||--o{ UserGoal : sets
     User ||--o{ WorkoutSession : performs
     Exercise ||--o{ WorkoutSession : selected_in
+    Workout ||--o{ WorkoutSession : recorded_in
     WorkoutSession ||--o| PoseCapture : captures
     WorkoutSession ||--o| AnalysisResult : produces
     AnalysisResult ||--o{ AnalysisFinding : contains
@@ -54,6 +55,8 @@ erDiagram
         int id PK
         int user_id FK
         int exercise_id FK
+        int workout_id FK
+        int set_number
         string processing_status
         text notes
         timestamp performed_at
@@ -70,18 +73,25 @@ erDiagram
     AnalysisResult {
         int id PK
         int session_id FK
+        string outcome
         int form_score
+        text[] untrackable_reasons
         json score_breakdown
         text summary_feedback
         json raw_feedback
         json metrics
         text metrics_version
-        text ai_model_name
-        text ai_model_version
         text prompt_version
         text rubric_version
         timestamp analyzed_at
         timestamp created_at
+    }
+
+    AnalysisFinding {
+        int id PK
+        int analysis_result_id FK
+        int sort_order
+        int[] rep_numbers
     }
 
     PoseCapture {
@@ -122,7 +132,18 @@ erDiagram
     }
 ```
 
+### Phase 5 notes
+
+- `WorkoutSession.workoutId` is a nullable FK to `Workout` (SET NULL on delete, so the session survives workout deletion). `setNumber` is the 1-based set within the workout run. Several sessions may share one `(workoutId, setNumber)`: "Record again" creates a new session and the latest is shown.
+- `AnalysisResult.outcome` is `SCORED` or `UNTRACKABLE`. `formScore` is null when `UNTRACKABLE`, and `untrackableReasons` lists why. Phase 7 trend queries must filter `outcome = SCORED`. `formScore` is stored but never returned to the app (FORM-04).
+- `AnalysisFinding.repNumbers` holds 1-based rep references (FORM-06).
+
 ## 3. Enums
+
+`AnalysisOutcome`
+
+- `SCORED`
+- `UNTRACKABLE`
 
 `Role`
 
@@ -311,11 +332,11 @@ Fields:
 - `score_breakdown` JSONB NOT NULL DEFAULT `'{}'::jsonb`
   (example keys: `posture`, `range_of_motion`, `stability`, `symmetry`).
 - `summary_feedback` TEXT NULL.
-- `raw_feedback` JSONB NOT NULL DEFAULT `'{}'::jsonb`.
-- `metrics` JSONB NOT NULL DEFAULT `'{}'::jsonb` (per-rep metrics the LLM was given).
+- `raw_feedback` JSONB NOT NULL DEFAULT `'{}'::jsonb` (metrics, rubric and
+  `templateVersion` versions, rep count, per-rep metrics and tags; the per-rep
+  tags feed the next set's comparison with this one).
+- `metrics` JSONB NOT NULL DEFAULT `'{}'::jsonb` (per-rep metrics).
 - `metrics_version` VARCHAR(40) NULL.
-- `ai_model_name` VARCHAR(80) NULL.
-- `ai_model_version` VARCHAR(40) NULL.
 - `prompt_version` VARCHAR(40) NULL.
 - `rubric_version` VARCHAR(40) NULL.
 - `analyzed_at` TIMESTAMPTZ DEFAULT `now()`.
@@ -363,7 +384,7 @@ Fields:
 
 - `id` INT PK.
 - `capture_id` INT FK -> `pose_captures(id)` ON DELETE CASCADE.
-- `source` VARCHAR(20) (`LLM`, `SELF_REVIEW`, `USER_RATING`, `OWN_MODEL`).
+- `source` VARCHAR(20) (`RUBRIC`, `SELF_REVIEW`, `USER_RATING`, `OWN_MODEL`).
 - `score_bucket` VARCHAR(20) (for example `90-100`, `50-60`).
 - `tags` JSONB (error tags per rep).
 - `model_version`, `prompt_version`, `rubric_version` VARCHAR(40) NULL.

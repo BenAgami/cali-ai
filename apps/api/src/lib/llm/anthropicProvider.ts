@@ -1,29 +1,29 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { z } from "zod";
 
 import {
+  buildPlanOutputSchema,
   LlmError,
   type LlmProvider,
   type WorkoutPlanRequest,
   type WorkoutPlanResult,
 } from "./types";
 
-// The API ignores min/max, so ranges are re-validated server-side.
-const buildPlanOutputSchema = (codes: [string, ...string[]]) =>
-  z.object({
-    name: z.string(),
-    note: z.string().nullable(),
-    exercises: z.array(
-      z.object({
-        exerciseCode: z.enum(codes),
-        sets: z.number().int(),
-        reps: z.number().int().nullable(),
-        durationSecs: z.number().int().nullable(),
-        restSecs: z.number().int(),
-      }),
-    ),
-  });
+const requireParsedOutput = <T>(message: {
+  stop_reason: string | null;
+  parsed_output: T | null;
+}): T => {
+  if (message.stop_reason === "refusal") {
+    throw new LlmError("REFUSAL", "Model refused the request");
+  }
+  if (message.stop_reason === "max_tokens") {
+    throw new LlmError("INVALID_OUTPUT", "Model output was truncated");
+  }
+  if (!message.parsed_output) {
+    throw new LlmError("INVALID_OUTPUT", "Model returned no parsed output");
+  }
+  return message.parsed_output;
+};
 
 const mapAnthropicError = (error: unknown): LlmError => {
   if (error instanceof Anthropic.RateLimitError) {
@@ -63,7 +63,7 @@ export class AnthropicProvider implements LlmProvider {
           model: req.model,
           max_tokens: req.maxTokens,
           system: req.system,
-          messages: [{ role: "user", content: req.userPrompt }],
+          messages: [{ role: "user", content: req.user }],
           output_config: {
             format: zodOutputFormat(buildPlanOutputSchema(req.exerciseCodes)),
             effort: req.effort,
@@ -75,18 +75,10 @@ export class AnthropicProvider implements LlmProvider {
       throw mapAnthropicError(error);
     }
 
-    if (message.stop_reason === "refusal") {
-      throw new LlmError("REFUSAL", "Model refused the request");
-    }
-    if (message.stop_reason === "max_tokens") {
-      throw new LlmError("INVALID_OUTPUT", "Model output was truncated");
-    }
-    if (!message.parsed_output) {
-      throw new LlmError("INVALID_OUTPUT", "Model returned no parsed output");
-    }
+    const plan = requireParsedOutput(message);
 
     return {
-      plan: message.parsed_output,
+      plan,
       model: message.model,
       usage: {
         inputTokens: message.usage.input_tokens,

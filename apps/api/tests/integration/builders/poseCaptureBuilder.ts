@@ -1,4 +1,4 @@
-import type { PoseCapturePayload } from "@repo/common";
+import type { Keypoint, PoseCapturePayload } from "@repo/common";
 
 type Frame = PoseCapturePayload["frames"][number];
 
@@ -42,7 +42,7 @@ export class PoseCaptureBuilder {
       timestampSec: i / DEFAULT_FPS,
       keypoints: Array.from(
         { length: this.keypointCount },
-        (): [number, number, number] =>
+        (): Keypoint =>
           this.randomCoordinates
             ? [Math.random(), Math.random(), Math.random()]
             : [0.5, 0.5, 0.9],

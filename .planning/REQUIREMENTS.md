@@ -9,7 +9,7 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Infrastructure
 
-- [x] **INFRA-01**: Redis + BullMQ async job queue is set up for form-analysis processing (keypoints in, LLM feedback out)
+- [x] **INFRA-01**: Redis + BullMQ async job queue is set up for form-analysis processing (keypoints in, feedback out; feedback was LLM-phrased until 2026-11-23 and is now composed from templates)
 - [x] **INFRA-02**: Set keypoints (no video) are automatically submitted for analysis when the set ends; the endpoint returns a job ID and processes asynchronously
 - [x] **INFRA-03**: Server-Sent Events (SSE) endpoint delivers job progress and results to the client
 - [x] **INFRA-04**: Workout session processingStatus state machine handles PENDING → PROCESSING → COMPLETED / FAILED transitions
@@ -23,7 +23,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **PROF-04**: User can set a primary goal (e.g. "build strength", "learn handstand", "lose weight")
 - [x] **PROF-05**: User can view and edit their profile
 - [x] **PROF-06**: User must provide their height (cm) and weight (kg), both together, before using any AI feature (workout generation or form analysis); they can update them later, and each submission is kept as a new `body_metrics` entry (the latest is the current value)
-- [ ] **PROF-07**: The latest height and weight are included in the LLM context for workout generation and form feedback. The privacy notice states that profile data is sent to the LLM provider
+- [x] **PROF-07**: The latest height and weight are included in the LLM context for workout generation. Form feedback is composed from templates on our servers and sends nothing to the LLM provider (changed 2026-11-23). The privacy notice states which profile data is sent to the LLM provider
 
 ### Workout Builder
 
@@ -37,21 +37,21 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### AI Form Analysis — Post-Set
 
-- [ ] **FORM-01**: User selects an exercise before recording (push-up, pull-up, dip, squat)
-- [ ] **FORM-02**: User is offered the option to record a set for form analysis; the camera opens only when they accept, never automatically. Declining still lets them log the set normally. On-device pose estimation starts when recording starts
-- [ ] **FORM-03**: When a recorded set ends, the keypoints are automatically submitted and a job ID is returned — no manual upload step. Sets that were not recorded are never submitted
-- [ ] **FORM-04**: User receives a form band (5 levels, e.g. Excellent / Good / Fair / Needs work / Poor) per set after analysis completes. A 0–100 score is stored with each result for trend charts, labeling and relabeling, but is not shown per set
-- [ ] **FORM-05**: Form band includes a breakdown by dimension (e.g. range of motion, core stability, symmetry)
-- [ ] **FORM-06**: User receives actionable text feedback referencing specific reps
-- [ ] **FORM-07**: Feedback leads with positives before corrections; max 2 corrections per set
-- [ ] **FORM-08**: User is notified when analysis is complete (SSE progress → result)
-- [ ] **FORM-09**: When the body cannot be tracked reliably (low keypoint confidence), the user gets camera advice instead of feedback
+- [x] **FORM-01**: User selects an exercise before recording (push-up, pull-up, dip, squat)
+- [x] **FORM-02**: User is offered the option to record a set for form analysis; the camera opens only when they accept, never automatically. Declining still lets them log the set normally. On-device pose estimation starts when recording starts
+- [x] **FORM-03**: When a recorded set ends, the keypoints are automatically submitted and a job ID is returned — no manual upload step. Sets that were not recorded are never submitted
+- [x] **FORM-04**: User receives a form band (5 levels, e.g. Excellent / Good / Fair / Needs work / Poor) per set after analysis completes. A 0–100 score is stored with each result for trend charts, labeling and relabeling, but is not shown per set
+- [x] **FORM-05**: Form band includes a breakdown by dimension (e.g. range of motion, core stability, symmetry)
+- [x] **FORM-06**: User receives actionable text feedback referencing specific reps
+- [x] **FORM-07**: Feedback leads with positives before corrections; max 2 corrections per set
+- [x] **FORM-08**: User is notified when analysis is complete (SSE progress → result)
+- [x] **FORM-09**: When the body cannot be tracked reliably (low keypoint confidence), the user gets camera advice instead of feedback
 
 ### Training Data
 
 - [ ] **DATA-01**: User is asked for explicit opt-in consent to keep pose data for model training; consent can be withdrawn
 - [ ] **DATA-02**: Raw keypoints are kept only for consented sets; non-consented sets keep only the result
-- [ ] **DATA-03**: Every analysis stores a label (score bucket and error tags) with the model, prompt, rubric and metrics versions
+- [ ] **DATA-03**: Every analysis stores a label (score bucket and error tags) with the rubric, metrics and feedback template versions
 - [ ] **DATA-04**: Owner can spot-check a sample of sets by viewing a skeleton replay next to the score and record agreement
 - [ ] **DATA-05**: For consented sets, each capture stores a context snapshot taken at capture time (versioned), so later changes to the profile do not alter past records:
   - Body and profile: height, weight, experience level, goal type
@@ -70,7 +70,7 @@ Requirements for initial release. Each maps to roadmap phases.
 ### Notifications
 
 - [x] **NOTF-01**: User can schedule local workout reminder notifications
-- [ ] **NOTF-02**: User receives an in-app notification when post-set analysis is complete
+- [x] **NOTF-02**: User receives an in-app notification when post-set analysis is complete
 
 ## v2 Requirements
 
@@ -131,7 +131,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | PROF-04     | Phase 2 | Complete |
 | PROF-05     | Phase 2 | Complete |
 | PROF-06     | Phase 4 | Complete |
-| PROF-07     | Phase 5 | Pending  |
+| PROF-07     | Phase 5 | Complete |
 | WKT-01      | Phase 3 | Complete |
 | WKT-02      | Phase 3 | Complete |
 | WKT-03      | Phase 3 | Complete |
@@ -139,15 +139,15 @@ Which phases cover which requirements. Updated during roadmap creation.
 | WKT-05      | Phase 4 | Complete |
 | WKT-06      | Phase 4 | Complete |
 | WKT-07      | Phase 4 | Complete |
-| FORM-01     | Phase 5 | Pending  |
-| FORM-02     | Phase 5 | Pending  |
-| FORM-03     | Phase 5 | Pending  |
-| FORM-04     | Phase 5 | Pending  |
-| FORM-05     | Phase 5 | Pending  |
-| FORM-06     | Phase 5 | Pending  |
-| FORM-07     | Phase 5 | Pending  |
-| FORM-08     | Phase 5 | Pending  |
-| FORM-09     | Phase 5 | Pending  |
+| FORM-01     | Phase 5 | Complete |
+| FORM-02     | Phase 5 | Complete |
+| FORM-03     | Phase 5 | Complete |
+| FORM-04     | Phase 5 | Complete |
+| FORM-05     | Phase 5 | Complete |
+| FORM-06     | Phase 5 | Complete |
+| FORM-07     | Phase 5 | Complete |
+| FORM-08     | Phase 5 | Complete |
+| FORM-09     | Phase 5 | Complete |
 | DATA-01     | Phase 5.1 | Pending  |
 | DATA-02     | Phase 5.1 | Pending  |
 | DATA-03     | Phase 5.1 | Pending  |
@@ -158,7 +158,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | PROG-03     | Phase 7 | Pending  |
 | PROG-04     | Phase 7 | Pending  |
 | NOTF-01     | Phase 2 | Complete |
-| NOTF-02     | Phase 5 | Pending  |
+| NOTF-02     | Phase 5 | Complete |
 
 **Coverage:**
 
