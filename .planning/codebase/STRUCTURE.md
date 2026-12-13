@@ -1,264 +1,346 @@
+---
+last_mapped_commit: fe3944130331739eb0734d4fc37120f342b5ab39
+last_mapped_at: 2026-12-13
+---
 # Codebase Structure
 
-**Analysis Date:** 2026-10-21
+**Analysis Date:** 2026-12-13
 
 ## Directory Layout
 
 ```
 cali-ai/
 ├── apps/
-│   ├── api/                    # Express 5 REST API (TypeScript, ESM, tsup build)
-│   │   ├── src/                # Application source
-│   │   ├── tests/              # Vitest: unit/ and integration/ projects
-│   │   ├── vitest.config.ts    # Two projects: unit, integration
-│   │   └── tsup.config.ts      # Single entry: src/index.ts
-│   └── native/                 # Expo SDK 54 app (Expo Router, custom dev build)
-│       ├── app/                # File-based routes (Expo Router)
-│       ├── src/               # Non-route app code (api, hooks, components, ...)
-│       └── index.js            # Expo entry
+│   ├── api/                  # Express 5 REST API + BullMQ worker (TypeScript)
+│   │   ├── src/              # Production source (tsup entry: src/index.ts)
+│   │   ├── tests/            # Vitest: unit/ and integration/ (never under src/)
+│   │   └── scripts/          # Offline evals and calibration (tsx)
+│   └── native/               # React Native + Expo SDK 54 (Expo Router)
+│       ├── app/              # File-based routes (screens)
+│       ├── src/              # Non-route app code (@src alias)
+│       ├── assets/models/    # On-device pose models (.tflite, .task)
+│       └── .expo-shared/     # Expo shared asset metadata
 ├── packages/
-│   ├── database/               # @repo/db: Prisma 7 schema, generated client, connection singleton
-│   │   ├── prisma/             # schema.prisma, models/, enums.prisma, migrations/, seed.ts
-│   │   └── src/                # prisma.ts, index.ts
-│   ├── common/                 # @repo/common: Zod schemas and shared types
-│   │   └── src/validations/    # One file per resource
-│   ├── ui/                     # @repo/ui: React Native component library
-│   │   └── src/                # Shared components, auth/ widgets
-│   ├── eslint-config/          # Shared ESLint flat-config builder
-│   └── typescript-config/      # Shared tsconfig bases (base, node, react-native-library)
-├── docs/                       # architecture.md, data-model.md, features.md, vision.md
-├── .planning/                  # GSD planning docs (PROJECT, ROADMAP, STATE, REQUIREMENTS, research/, codebase/)
-├── .claude/                    # Claude Code commands and skills
-├── .github/workflows/          # ci.yml
-├── docker-compose.yaml         # Local Postgres (dev :5434, test :5433) and Redis
-├── turbo.json                  # Turborepo task graph
-├── knip.ts                     # Unused deps/exports checks (root-level)
-├── eslint.config.mjs           # Root ESLint flat config
-└── package.json                # Yarn Classic workspaces root
+│   ├── common/               # @repo/common: Zod schemas and shared constants
+│   ├── database/             # @repo/db: Prisma schema, migrations, client singleton
+│   ├── ui/                   # @repo/ui: shared React Native component library
+│   ├── eslint-config/        # Shared ESLint flat-config presets
+│   └── typescript-config/    # Shared tsconfig bases
+├── docs/                     # architecture.md, data-model.md, features.md, vision.md
+├── scripts/pose-eval/        # Python pose-model evaluation tooling (not part of the apps)
+├── patches/                  # patch-package patches (react-native-mediapipe-posedetection)
+├── .claude/                  # Claude commands and project skills
+├── .github/workflows/        # CI (ci.yml)
+├── docker-compose.yaml       # Local Postgres (:5434 dev, :5433 test) and Redis
+├── eslint.config.mjs         # Root ESLint config
+├── knip.ts                   # Unused file/dependency/export detection
+├── turbo.json                # Turborepo task graph
+└── package.json              # Yarn workspaces root (apps/*, packages/*)
 ```
 
 ## Directory Purposes
 
-### `apps/api/src/`
-
-**`apps/api/src/index.ts`:** Process entry. Connects Prisma, listens, registers shutdown.
-
-**`apps/api/src/app.ts`:** `createApp()` factory (middleware stack and `/api` mount). Imported by tests.
-
-**`apps/api/src/config/`:**
-- Purpose: Environment and constants.
-- Contains: `env.ts` (Zod env schema, single `env` object), `constants.ts` (`VIDEO_ANALYSIS_WORKER_CONCURRENCY`).
-- Rule: Add env vars here only, and also add them to `apps/api/tests/unit/helpers/unitEnv.ts`.
-
 **`apps/api/src/routes/`:**
-- Purpose: Route definitions with middleware chains.
-- Contains: `index.ts` (aggregator), one file per resource: `auth.ts`, `user.ts`, `exercise.ts`, `workout.ts`, `workoutSession.ts`, `health.ts`, `openapi.ts`.
-- Mount points: `/api/auth`, `/api/users`, `/api/exercises`, `/api/workouts`, `/api/workout-sessions`, `/api/health`.
+
+- Purpose: HTTP path declarations, one router per resource.
+- Contains: `auth.ts`, `user.ts`, `exercise.ts`, `workoutPlan.ts`, `recordedSet.ts`, `recordedSetAnalysis.ts`, `health.ts`, `openapi.ts`, and `index.ts` (mounts them).
+- Key files: `apps/api/src/routes/index.ts` (route registry).
 
 **`apps/api/src/controllers/`:**
-- Purpose: HTTP adapters. One file per resource, named `auth.ts`, `user.ts`, `exercise.ts`, `workout.ts`, `workoutSession.ts`.
+
+- Purpose: thin HTTP adapters that call exactly one service method per handler.
+- Contains: `auth.ts`, `user.ts`, `exercise.ts`, `workoutPlan.ts`, `recordedSet.ts`, `recordedSetAnalysis.ts`.
 
 **`apps/api/src/services/`:**
-- Purpose: Business logic and Prisma access. One file per resource: `authService.ts`, `userService.ts`, `exerciseService.ts`, `workoutService.ts`, `workoutSessionService.ts`, `refreshTokenService.ts`.
+
+- Purpose: business rules and all Prisma access.
+- Contains: one `*Service.ts` per domain (`authService.ts`, `userService.ts`, `workoutPlanService.ts`, `recordedSetService.ts`, `exerciseService.ts`, ...) and analysis helpers (`captureService.ts`, `analysisStateService.ts`, `analysisStreamService.ts`, `analysisResultQueryService.ts`, `formAnalysisResultService.ts`).
 
 **`apps/api/src/middlewares/`:**
-- `auth/`: `authentication.ts` (`authenticateToken`), `optionalAuth.ts`, `authorization.ts` (`authorize`, not mounted), barrel `index.ts`.
-- Top-level: `validateSchema.ts`, `errorHandler.ts`, `authRateLimiter.ts`.
 
-**`apps/api/src/errors/`:**
-- Purpose: Typed HTTP errors. `ApiError.ts` (base) plus `BadRequestError.ts`, `UnauthorizedError.ts`, `ForbiddenError.ts`, `NotFoundError.ts`, `ConflictError.ts`, `InternalError.ts`, `ServiceUnavailableError.ts`; barrel `index.ts`.
+- Purpose: request-pipeline steps.
+- Contains: `auth/` (`authentication.ts`, `authorization.ts`, `optionalAuth.ts`, `index.ts`), `authRateLimiter.ts`, `validateSchema.ts`, `rejectOversizedBody.ts`, `gunzipCaptureBody.ts`, `errorHandler.ts`.
+
+**`apps/api/src/metrics/`:**
+
+- Purpose: pure form-analysis engine. No I/O, no logger, no Prisma.
+- Contains: `preprocess.ts`, `trackability.ts`, `segmentReps.ts`, `geometry.ts`, `scoring.ts`, `selectFindings.ts`, `computeFormMetrics.ts`, `composeFeedback.ts`, `types.ts`.
+- Subdirectory: `rubrics/` with `pushUp.ts`, `pullUp.ts`, `dip.ts`, `squat.ts`, `shared.ts`, `types.ts`, `index.ts`.
+
+**`apps/api/src/workers/`:**
+
+- Purpose: BullMQ processors and worker lifecycle.
+- Contains: `index.ts` (start and stop), `analysisProcessor.ts`, `reaperProcessor.ts`.
 
 **`apps/api/src/lib/`:**
-- Infrastructure singletons: `logger.ts` (pino), `redis.ts` (ioredis), `queue.ts` (BullMQ `video-analysis` queue, scaffold), `r2.ts` (S3 client for Cloudflare R2), `shutdown.ts` (process signal handling).
+
+- Purpose: wrappers around external clients and process-wide singletons.
+- Contains: `logger.ts`, `redis.ts`, `queue.ts`, `progressBus.ts`, `sse.ts`, `r2.ts`, `shutdown.ts`, and `llm/` (`index.ts`, `anthropicProvider.ts`, `types.ts`).
+
+**`apps/api/src/config/`:**
+
+- Purpose: environment parsing.
+- Contains: `env.ts` (only file allowed to read the process environment).
+
+**`apps/api/src/errors/`:**
+
+- Purpose: typed HTTP errors.
+- Contains: `ApiError.ts` (base) plus one class per status, exported through `index.ts`.
 
 **`apps/api/src/utils/`:**
-- Small pure helpers, each in its own file: `pagination.ts` (`lookAheadTake`, `paginate`), `parseDate.ts` (`parseOptionalDate`), `normalizeString.ts`, `getUserIdByUuid.ts`, `requireUserUuid.ts`, `generateJwtToken.ts`, `generateRefreshToken.ts`, `prismaErrorCodes.ts`, `toError.ts`, `zodErrorMessage.ts`.
 
-**`apps/api/src/types/`:**
-- `express.d.ts` (augments `Request` with `user`), `myJwtPayload.ts`.
+- Purpose: small, separately tested helpers.
+- Contains: `pagination.ts` (`lookAheadTake`, `paginate`), `parseDate.ts` (`parseOptionalDate`), `captureCodec.ts`, `analysisProgress.ts`, `storedAnalysis.ts`, `validateGeneratedPlan.ts`, `requireUserUuid.ts`, `getUserIdByUuid.ts`, `toError.ts`, `withTimeout.ts`, `zodErrorMessage.ts`, `prismaErrorCodes.ts`, `generateJwtToken.ts`, `generateRefreshToken.ts`, `normalizeString.ts`.
+
+**`apps/api/src/prompts/`:**
+
+- Purpose: LLM prompt text for workout generation.
+- Contains: `workoutPlanPrompt.ts`.
 
 **`apps/api/src/openapi/`:**
-- Purpose: OpenAPI generation via `@asteasolutions/zod-to-openapi`.
-- Contains: `registry.ts` (`OpenAPIRegistry`), `extend.ts` (imported first by `app.ts`), `schemas.ts` (presentation metadata, `.openapi()` calls live here, not in `@repo/common`), `spec.ts`, `paths/*.ts` (one per resource).
-- Note: `paths/workoutSessions.ts` documents `/workout-sessions`.
 
-### `apps/api/tests/`
+- Purpose: OpenAPI registry and spec, mounted in non-production only.
+- Contains: `registry.ts`, `spec.ts`, `extend.ts` (imported first in `app.ts`), `schemas.ts` (OpenAPI-only metadata on `@repo/common` schemas), `paths/*.ts` (one file per resource).
 
-- `globalSetup.ts`, `setup.ts`: Integration project setup (migrations; `NODE_ENV=test` and `_test` database assertion).
-- `unit/`: Mirrors `src/`: `config/`, `controllers/`, `errors/`, `lib/`, `middlewares/`, `services/`, `utils/`. Shared helpers in `unit/helpers/` (`prismaMock.ts`, `expressMocks.ts`, `unitEnv.ts`).
-- `integration/`: Supertest suites grouped by resource (`auth/`, `users/`, `workouts/`, `workoutSessions/`, `exercises/`), with `builders/`, `helpers/db/`, `helpers/requestSender/`, and `testSetup.ts`.
+**`apps/api/src/types/`:**
 
-### `apps/native/`
+- Purpose: ambient and shared API types.
+- Contains: `express.d.ts` (Express type augmentation), `myJwtPayload.ts` (JWT payload type).
 
-**`apps/native/app/`:** Expo Router routes. Files here define URLs; keep logic in `src/`.
-- `_layout.tsx`: Root providers (`QueryClientProvider`, `AuthProvider`, `ThemeProvider`, `SafeAreaProvider`, `GestureHandlerRootView`) and root `Stack`.
-- `(auth)/`: `_layout.tsx`, `login.tsx`, `register.tsx`.
-- `(main)/`: `_layout.tsx` (Stack with headers), `(tabs)/` (`_layout.tsx`, `index.tsx` home, `workouts.tsx`, `settings.tsx`), and detail screens `profile.tsx`, `profile-edit.tsx`, `exercise-catalog.tsx`, `exercise-detail.tsx`, `workout-builder.tsx`, `workout-detail.tsx`, `workout-execute.tsx`.
+**`apps/api/tests/`:**
 
-**`apps/native/src/`:**
-- `api/`: `client.ts` (fetch wrapper), `tokenStore.ts`, `errors.ts` (`ApiError`), `keys.ts` (query key factories), `index.ts` (barrel), `endpoints/` (`auth.ts`, `user.ts`, `workouts.ts`, `exercises.ts`, `index.ts`).
-- `hooks/`: Feature hooks at the top level (`useWorkoutExecution.ts`, `useWorkoutBuilder.ts`, `useLogin.ts`, `useRegister.ts`, `useLogout.ts`, `useProfileEdit.ts`, `useNotificationReminder.ts`, `useCountdown.ts`), plus `queries/` (`useWorkouts.ts`, `useWorkoutDetail.ts`, `useExercises.ts`, `useExerciseDetail.ts`, `useProfile.ts`) and `mutations/` (`useCreateWorkout.ts`, `useUpdateWorkout.ts`, `useDeleteWorkout.ts`, `useStartWorkout.ts`).
-- `components/`: Reusable presentational components (e.g. `WorkoutCard.tsx`, `ExerciseCard.tsx`, `RestTimer.tsx`, `AvatarPickerModal.tsx`, `ReminderPicker.tsx`).
-- `context/`: `AuthContext.tsx`, `ThemeContext.tsx`.
-- `state/`: `pickedExerciseStore.ts` (module-level store).
-- `theme/`: `colors.ts` (theme tokens).
-- `constants/`: `routes.ts` (API path builders as `*_ROUTES` objects).
-- `types/`: Local UI/form-state types only (`reminder.ts`, `user.ts`, `images.d.ts`). Do not add API response types here.
+- Purpose: all API tests. The layout mirrors `src/`.
+- Contains: `unit/` (no DB, no network; `pool: "threads"`), `integration/` (Supertest against real Postgres on `:5433`, `pool: "forks"`), `globalSetup.ts`, `setup.ts`.
+- Subdirectories under `unit/`: `utils`, `errors`, `config`, `middlewares`, `services`, `controllers`, `metrics`, `prompts`, `workers`, `lib`, `common` (tests `@repo/common`, mirroring `packages/common/src/validations/`), `helpers`.
+- Subdirectories under `integration/`: `auth`, `builders`, `exercises`, `helpers` (including `db/` and `requestSender/`), `recordedSetAnalysis`, `recordedSets`, `users`, `workers`, `workoutPlans`.
+- Fixtures: `unit/metrics/fixtures/*.json.gz` (recorded pose captures) and `manifest.json`.
 
-**Path aliases:** `@src/*` maps to `apps/native/src/*` (used throughout `app/` and `src/`).
+**`apps/api/scripts/`:**
 
-### `packages/database/`
+- Purpose: offline tools run with `tsx`, not part of the server build.
+- Contains: `workout-eval/` (`run.ts`, `goldenSet.ts`), `form-calibration/run.ts`.
 
-- `prisma/schema.prisma`: Generator (`prisma-client`, output `../generated/prisma`) and datasource only.
-- `prisma/models/*.prisma`: One model per file (`user.prisma`, `exercise.prisma`, `workout.prisma` containing `Workout`, `WorkoutExercise`, `WorkoutLog`, `workout-session.prisma`, `analysis-result.prisma`, `analysis-finding.prisma`, `refresh-token.prisma`, `user-goal.prisma`, `user-milestone.prisma`, `milestone-definition.prisma`, `body-metric.prisma`).
-- `prisma/enums.prisma`: All enums (`Role`, `SessionStatus`, `ExerciseType`, `FindingType`, `FindingSeverity`, ...).
-- `prisma/migrations/`: Timestamped SQL migrations. Latest: `20260522174849_add_refresh_tokens`.
-- `prisma/seed.ts`: Exercise and dev seed data.
-- `prisma.config.ts`: Prisma 7 config.
-- `src/prisma.ts`: `connectPrisma`, `getPrismaClient`, `disconnectPrisma` (singleton).
-- `src/index.ts`: Public surface, re-exports the client and enums.
-- `generated/prisma/`: Generated client. Gitignored; regenerate with `yarn workspace @repo/db db:generate`.
+**`apps/native/app/`:**
 
-### `packages/common/`
+- Purpose: Expo Router routes. File names define URLs; `_layout.tsx` files define navigators.
+- Contains: `_layout.tsx` (root), `(auth)/` (`login.tsx`, `register.tsx`), `(main)/` (feature screens), `(main)/(tabs)/` (`index.tsx`, `workouts.tsx`, `settings.tsx`).
+- Key screens: `record-set.tsx` (camera and pose capture), `analysis-result.tsx`, `workout-builder.tsx`, `workout-execute.tsx`, `workout-generate.tsx`, `exercise-catalog.tsx`, `exercise-detail.tsx`, `profile.tsx`, `profile-edit.tsx`, `onboarding-body-metrics.tsx`.
+- Dev-only screens: `dev-pose-check.tsx`, `dev-blazepose-check.tsx`, `dev-pipeline-check.tsx`, under `(main)/`. They are for pose-pipeline verification.
 
-- `src/validations/`: One file per resource: `auth.ts`, `user.ts`, `workout.ts`, `workoutSession.ts`, `exercise.ts`, `pagination.ts`.
-- `src/constants/messages.ts`: Shared user-facing message strings.
-- `src/index.ts`: Barrel re-exporting every validation file. Add new validation files here.
+**`apps/native/src/api/`:**
 
-### `packages/ui/`
+- Purpose: the only code that talks to HTTP.
+- Contains: `client.ts`, `errors.ts`, `tokenStore.ts`, `keys.ts` (React Query keys), `withQuery.ts`, `index.ts`, and `endpoints/` (`auth.ts`, `user.ts`, `exercises.ts`, `recordedSets.ts`, `workoutPlans.ts`, `index.ts`).
 
-- `src/`: `ScreenHeader.tsx`, `SwitchRow.tsx`, `index.tsx` (barrel), `auth/` (`AuthHeader.tsx`, `AuthInput.tsx`, `AuthFooter.tsx`, `AuthImageHeader.tsx`, `AuthOrDivider.tsx`, `AuthRememberRow.tsx`, `GoogleSignInButton.tsx`).
+**`apps/native/src/hooks/`:**
 
-### `docs/`
+- Purpose: React Query and screen-orchestration hooks.
+- Contains: `queries/` (`useExercises.ts`, `useRecordedSets.ts`, `useWorkoutPlans.ts`, `useWorkoutPlanDetail.ts`, `useRecordedSetAnalysis.ts`, `useProfile.ts`, `useExerciseDetail.ts`), `mutations/` (`useCreateWorkoutPlan.ts`, `useGenerateWorkoutPlan.ts`, `useStartWorkoutRun.ts`, `useCompleteWorkoutRun.ts`, `useSaveBodyMetrics.ts`, `useAcceptAiConsent.ts`, and others), plus top-level orchestration hooks such as `useWorkoutPlanExecution.ts`, `useRecordedSet.ts`, `useAnalysisStatus.ts`, `usePoseCheck.ts`, `useSpokenCues.ts`.
 
-- `architecture.md`: Target architecture (on-device pose and keypoints). Mixes implemented and planned work; check `ARCHITECTURE.md` in `.planning/codebase/` for what is implemented.
-- `data-model.md`, `features.md`, `vision.md`.
+**`apps/native/src/components/`:**
+
+- Purpose: app-specific UI.
+- Contains: feature components (`WorkoutPlanCard.tsx`, `ExerciseCard.tsx`, `RestTimer.tsx`, `BodyMetricsForm.tsx`, `AiConsentNotice.tsx`, `AiPrerequisiteSteps.tsx`, `ReminderPicker.tsx`, ...) and `formAnalysis/` (`RecordedSetCard.tsx`, `FeedbackBlocks.tsx`, `FramingGuide.tsx`, `AnalysisToast.tsx`, `BandBadge.tsx`, `DimensionRow.tsx`, `CameraAdvice.tsx`, `AnalysingRow.tsx`, `ShowEarlierSetsButton.tsx`).
+
+**`apps/native/src/context/`:** `AuthContext.tsx`, `ThemeContext.tsx`, `AnalysisTrackerContext.tsx`.
+
+**`apps/native/src/state/`:** `recordedSetStore.ts`, `generatedPlanStore.ts`, `pickedExerciseStore.ts`. Local UI and in-flight data only.
+
+**`apps/native/src/pose/`:** on-device pose pipeline. `usePoseSource.ts`, `useMediaPipePose.ts`, `types.ts`.
+
+**`apps/native/src/theme/`:** `colors.ts`, `formBands.ts`. Theme tokens and form-band colors.
+
+**`apps/native/src/constants/`:** user-facing strings and route paths (`routes.ts`, `messages.ts`, `aiMessages.ts`, `formMessages.ts`, `recordingMessages.ts`, `workoutRunMessages.ts`).
+
+**`apps/native/src/types/`:** local-only UI and form-state shapes (`user.ts`, `reminder.ts`, `images.d.ts`). Server response shapes do not belong here; they come from `@repo/common`.
+
+**`apps/native/src/utils/`:** `aiPrerequisites.ts`, `groupRecordedSetsByRun.ts`, `parsePositiveIntParam.ts`, `units.ts`.
+
+**`packages/common/src/`:**
+
+- Purpose: framework-agnostic Zod schemas and constants shared by API and client.
+- Contains: `index.ts` (barrel), `validations/*.ts`, `constants/messages.ts`.
+- Rule: no `.openapi()` calls here. OpenAPI presentation metadata goes in `apps/api/src/openapi/schemas.ts`.
+
+**`packages/database/`:**
+
+- Purpose: Prisma client and schema.
+- Contains: `src/index.ts`, `src/prisma.ts`, `prisma.config.ts`, `prisma/schema.prisma`, `prisma/models/*.prisma` (one file per model, for example `recorded-set.prisma`, `workout-plan.prisma`, `analysis-result.prisma`), `prisma/enums.prisma`, `prisma/migrations/`, `prisma/seed.ts`, and `generated/` (client output, gitignored).
+
+**`packages/ui/src/`:**
+
+- Purpose: shared React Native components used by `apps/native`.
+- Contains: `ScreenHeader.tsx`, `SwitchRow.tsx`, `index.tsx` (barrel), and `auth/` (`AuthHeader.tsx`, `AuthInput.tsx`, `AuthFooter.tsx`, `AuthOrDivider.tsx`, `AuthRememberRow.tsx`, `AuthImageHeader.tsx`, `GoogleSignInButton.tsx`).
+- Peer dependencies: `react`, `react-native`, `@expo/vector-icons`.
+
+**`packages/eslint-config/`, `packages/typescript-config/`:** shared configuration presets consumed by each workspace's config.
+
+**`docs/`:** Project documentation. `architecture.md` and `data-model.md` describe the system at a higher level than this analysis.
+
+**`scripts/pose-eval/`:** Python tooling for evaluating pose models (`dump_keypoints.py`, `evaluate.py`, `download_models.py`), with results under `results/`. Not part of the Node build.
 
 ## Key File Locations
 
 **Entry Points:**
-- `apps/api/src/index.ts`: API process start.
-- `apps/api/src/app.ts`: Express app factory.
+
+- `apps/api/src/index.ts`: server and worker process start.
+- `apps/api/src/app.ts`: Express app factory (`createApp`).
+- `apps/native/app/_layout.tsx`: client root providers and navigator.
 - `apps/native/index.js`: Expo entry.
-- `apps/native/app/_layout.tsx`: Native root layout.
 
 **Configuration:**
-- `apps/api/src/config/env.ts`: API env schema (only place `process.env` is read in API).
-- `apps/native/app.json`, `apps/native/eas.json`, `apps/native/metro.config.js`, `apps/native/babel.config.js`: Expo, EAS and bundler config.
-- `apps/api/tsup.config.ts`, `apps/api/vitest.config.ts`, `apps/api/tsconfig.json`: API build and test config.
-- `packages/database/prisma.config.ts`: Prisma config.
-- `turbo.json`, `knip.ts`, `.syncpackrc.json`, `.prettierrc`, `eslint.config.mjs`: Monorepo tooling.
-- `apps/api/.env.example`, `packages/database/.env.example`: Env templates (values are never committed).
+
+- `apps/api/src/config/env.ts`: all API environment variables and their schema.
+- `apps/api/.env.example`: variable names and examples (the only env file to read or edit by hand).
+- `apps/api/vitest.config.ts`: unit and integration projects.
+- `apps/api/tsup.config.ts`: API bundle.
+- `apps/native/app.json`, `apps/native/eas.json`, `apps/native/metro.config.js`, `apps/native/babel.config.js`: Expo and build config.
+- `packages/database/prisma.config.ts`: Prisma configuration.
+- `turbo.json`, `.syncpackrc.json`, `knip.ts`, `.prettierrc`: monorepo tooling.
 
 **Core Logic:**
-- `apps/api/src/services/*.ts`: Business logic.
-- `apps/api/src/middlewares/auth/authentication.ts`: JWT verification.
-- `packages/common/src/validations/*.ts`: API contracts.
-- `apps/native/src/api/client.ts`: Native HTTP client.
-- `apps/native/src/hooks/useWorkoutExecution.ts`: Set/rest state machine for the workout screen.
+
+- `apps/api/src/services/recordedSetService.ts`: recorded set lifecycle.
+- `apps/api/src/services/analysisStateService.ts`: processing-status transitions and stuck-set handling.
+- `apps/api/src/services/workoutGenerationService.ts`: AI workout generation.
+- `apps/api/src/workers/analysisProcessor.ts`: analysis pipeline.
+- `apps/api/src/metrics/computeFormMetrics.ts`, `composeFeedback.ts`: pure form analysis.
+- `apps/api/src/metrics/rubrics/`: per-exercise rubrics.
+- `packages/common/src/validations/poseCapture.ts`, `analysis.ts`: capture and event contracts.
 
 **Testing:**
-- `apps/api/tests/unit/`: No DB, no network. Mirrors `src/`.
-- `apps/api/tests/integration/`: Real Postgres on `:5433`.
-- `apps/native/`: No test directory or test runner configured yet.
+
+- `apps/api/tests/unit/`: unit tests, mirroring `src/`.
+- `apps/api/tests/integration/`: integration tests grouped by resource.
+- `apps/api/tests/unit/helpers/`: `prismaMock.ts`, `expressMocks.ts`, `unitEnv.ts`, `syntheticPose.ts`, `poseFixtures.ts`, `fakeLlmProvider.ts`.
+- `apps/api/tests/integration/helpers/`: `testSetup.ts`, `sseClient.ts`, `queue.ts`, and `requestSender/` helpers.
+- `packages/common` has no test runner. Its tests live at `apps/api/tests/unit/common/`.
 
 ## Naming Conventions
 
-**Files (API):**
-- Services, controllers, routes, middleware: camelCase `resourceService.ts`, `workoutSession.ts`. Route file name matches the resource (`workoutSession.ts`) but the URL uses kebab-case (`/workout-sessions`).
-- Errors: PascalCase `NotFoundError.ts`, one class per file.
-- Utils: camelCase verb or noun (`parseDate.ts`, `getUserIdByUuid.ts`).
-- Tests: `*.test.ts`, under `tests/` only.
+**Files:**
 
-**Files (native):**
-- Routes under `app/`: kebab-case (`workout-execute.tsx`, `exercise-detail.tsx`), as Expo Router requires.
-- Components: PascalCase `WorkoutCard.tsx`.
-- Hooks: `useXxx.ts`, grouped into `queries/` and `mutations/` where they wrap TanStack Query.
-- Route-group folders: `(auth)`, `(main)`, `(tabs)`.
-
-**Files (packages):**
-- Prisma models: kebab-case `workout-session.prisma`, one model per file.
-- Migrations: `YYYYMMDDHHMMSS_snake_case_name/migration.sql`.
-- Validations: camelCase resource name, e.g. `workoutSession.ts`.
+- API source: camelCase `.ts` named after the domain or role, for example `recordedSetService.ts`, `analysisProcessor.ts`, `authentication.ts`.
+- Services end in `Service.ts`; controllers and routes are named after the resource (`recordedSet.ts` in both `controllers/` and `routes/`).
+- Client screens: kebab-case route files in `app/` (`record-set.tsx`, `workout-builder.tsx`), following Expo Router convention. Route groups use parentheses: `(auth)`, `(main)`, `(tabs)`.
+- Client components: PascalCase `.tsx` (`WorkoutPlanCard.tsx`).
+- Client hooks: `use` prefix, camelCase (`useRecordedSet.ts`). Mutations and queries sit in `hooks/mutations/` and `hooks/queries/`.
+- Prisma models: kebab-case files (`recorded-set.prisma`, `workout-plan.prisma`) with PascalCase model names inside.
+- Tests: `*.test.ts`. Test helpers and builders have no suffix (`prismaMock.ts`, `recordedSetBuilder.ts`).
+- Migrations: `YYYYMMDDHHMMSS_snake_case_description/migration.sql`.
 
 **Directories:**
-- API: lowercase single words (`controllers`, `services`, `middlewares`).
-- Native `src/`: lowercase single words; `queries/` and `mutations/` nested under `hooks/`.
+
+- API: lowercase single words (`controllers`, `services`, `lib`, `metrics`).
+- Client: lowercase single words under `src/`. Route segments in `app/` are kebab-case or grouped in parentheses.
+- Packages: kebab-case names under `packages/` (`eslint-config`, `typescript-config`).
 
 **Identifiers:**
-- Functions and variables: camelCase. Classes: PascalCase, used only for services and errors.
-- Zod schemas: `camelCaseSchema` (e.g. `createWorkoutSessionSchema`). Inferred types: `XxxValues` (e.g. `CreateWorkoutSessionValues`).
-- Enums: `SCREAMING_SNAKE` values (`PENDING`, `PROCESSING`).
-- Express routers: `const router: Router = Router();`, exported as default.
+
+- Queue names: kebab-case strings (`form-analysis`, `analysis-maintenance`). Job names: kebab-case (`analyze-capture`, `reap-stuck-analyses`).
+- Redis channels: `analysis:recorded-set:{id}`.
+- API paths: kebab-case plural (`/api/workout-plans`, `/api/recorded-sets`).
+- Booleans: prefix `is`, `has`, `can`, or `should`.
 
 ## Where to Add New Code
 
-**New API resource (CRUD endpoint):**
-1. Zod schema: `packages/common/src/validations/<resource>.ts`, then re-export from `packages/common/src/index.ts`.
-2. Prisma model: `packages/database/prisma/models/<model>.prisma`, enums in `enums.prisma`, then `yarn workspace @repo/db db:generate` and a migration.
-3. Service: `apps/api/src/services/<resource>Service.ts` (class + `export default new ...`).
-4. Controller: `apps/api/src/controllers/<resource>.ts`.
-5. Route: `apps/api/src/routes/<resource>.ts`, registered in `apps/api/src/routes/index.ts`.
-6. OpenAPI: presentation metadata in `apps/api/src/openapi/schemas.ts`, path registration in `apps/api/src/openapi/paths/<resource>.ts`.
-7. Tests: unit under `apps/api/tests/unit/{services,controllers}/`, integration under `apps/api/tests/integration/<resource>/`, builders in `tests/integration/builders/`.
+**New API endpoint on an existing resource:**
 
-**New API env var:** Add to `envSchema` and to `env` in `apps/api/src/config/env.ts`, plus `apps/api/tests/unit/helpers/unitEnv.ts`, and `apps/api/.env.example`.
+1. Zod request schema in `packages/common/src/validations/<resource>.ts`.
+2. Route in `apps/api/src/routes/<resource>.ts` with `authenticateToken` and `validateSchema`.
+3. Controller in `apps/api/src/controllers/<resource>.ts`: one service call, then the response.
+4. Service method in `apps/api/src/services/<resource>Service.ts`. All Prisma calls go here.
+5. OpenAPI path in `apps/api/src/openapi/paths/<resource>.ts`, with presentation metadata in `apps/api/src/openapi/schemas.ts`.
+6. Tests: `apps/api/tests/unit/services/<resource>Service.test.ts`, `apps/api/tests/unit/controllers/`, and `apps/api/tests/integration/<resource>/<action>.test.ts`.
 
-**New shared utility (API):** `apps/api/src/utils/<name>.ts`, with a test in `apps/api/tests/unit/utils/<name>.test.ts`.
+**New API resource:**
 
-**New typed error:** `apps/api/src/errors/<Name>Error.ts` extending `ApiError`, exported from `apps/api/src/errors/index.ts`.
+- Add `apps/api/src/routes/<resource>.ts`, `controllers/<resource>.ts`, `services/<resource>Service.ts`, and `openapi/paths/<resource>.ts`.
+- Mount it in `apps/api/src/routes/index.ts` under `registerPublicRoutes`.
+- Add the model in `packages/database/prisma/models/<model>.prisma`, then run `yarn workspace @repo/db db:generate` and add a migration.
 
-**New background job (planned pipeline):**
-- Producer: called from a service in `apps/api/src/services/`, using the queue exported from `apps/api/src/lib/queue.ts`. Replace the scaffold `VideoAnalysisJobData` contract with the keypoint-based payload.
-- Consumer: a new entry file such as `apps/api/src/worker/index.ts` (no such directory yet), added to `apps/api/tsup.config.ts` `entry`. Derive `logger.child({ jobId, sessionId })` per job.
-- Pure analysis logic (metrics, exercise definitions): `packages/common/src/` in a new folder (e.g. `analysis/`), so both the worker and tests import it without I/O.
+**New database model or field:**
 
-**New native screen:**
-- Route file: `apps/native/app/(main)/<kebab-name>.tsx` (register its `Stack.Screen` in `apps/native/app/(main)/_layout.tsx` for a custom title or header).
-- Logic: `apps/native/src/hooks/<useName>.ts`; server data via `hooks/queries/` or `hooks/mutations/`.
-- Components: `apps/native/src/components/<Name>.tsx`.
-- API call: add to `apps/native/src/api/endpoints/<resource>.ts`, path in `apps/native/src/constants/routes.ts`, key in `apps/native/src/api/keys.ts`. Import response types from `@repo/common`.
+- Edit `packages/database/prisma/models/<model>.prisma` (enums in `enums.prisma`). Generate the client with `yarn workspace @repo/db db:generate`.
 
-**New native tab:** `apps/native/app/(main)/(tabs)/<name>.tsx` and a `Tabs.Screen` entry in `apps/native/app/(main)/(tabs)/_layout.tsx`.
+**New form-analysis exercise:**
 
-**New camera or pose module (planned):** `apps/native/src/` under a new `camera/` or `pose/` folder. Native modules require the custom dev build (`expo-dev-client`), run Expo commands from `apps/native`.
+- Add `apps/api/src/metrics/rubrics/<exercise>.ts`, register it in `apps/api/src/metrics/rubrics/index.ts`, and add the exercise code in `packages/common/src/validations/exercise.ts` if it is not already present.
+- Any change to thresholds or wording bumps `RUBRIC_VERSION` (see `apps/api/src/metrics/rubrics/index.ts`).
 
-**Shared UI primitive:** `packages/ui/src/<Name>.tsx`, exported from `packages/ui/src/index.tsx`. Shared runtime libs (`react`, `react-native`, `@expo/vector-icons`) are peer and dev dependencies.
+**New background job:**
 
-**Shared Prisma helper:** Never create a second `PrismaClient`. Use `getPrismaClient` from `@repo/db`.
+- Add the queue name and job data type in `apps/api/src/lib/queue.ts`, the processor in `apps/api/src/workers/<name>Processor.ts`, and the registration in `apps/api/src/workers/index.ts`.
+
+**New environment variable:**
+
+- Add the schema entry in `apps/api/src/config/env.ts`, the name in `apps/api/.env.example`, and the value in `apps/api/tests/unit/helpers/unitEnv.ts`.
+
+**New mobile screen:**
+
+- Add a file under `apps/native/app/(main)/` (or `(auth)/`). Register it in the nearest `_layout.tsx` if it needs options such as `headerShown`.
+- Put data access in `apps/native/src/hooks/queries/` or `mutations/`, and the request in `apps/native/src/api/endpoints/`. Put screen logic in a hook under `apps/native/src/hooks/`.
+- Put the route path in `apps/native/src/constants/routes.ts`.
+
+**New shared type or schema:**
+
+- Put it in `packages/common/src/validations/` and export it from `packages/common/src/index.ts`. Import it from both apps. Do not redefine it in `apps/native/src/types/`.
+
+**New reusable UI component:**
+
+- Shared across apps: `packages/ui/src/` and export it from `packages/ui/src/index.tsx`.
+- Feature-specific to the native app: `apps/native/src/components/` (or `components/formAnalysis/` for the analysis flow).
+
+**Utilities:**
+
+- API: `apps/api/src/utils/<name>.ts`, with a test in `apps/api/tests/unit/utils/`.
+- Client: `apps/native/src/utils/<name>.ts`.
+
+**Pose and form-analysis tooling outside the app:**
+
+- Python evaluation scripts go in `scripts/pose-eval/`. API eval scripts go in `apps/api/scripts/`.
 
 ## Special Directories
 
-**`packages/database/generated/`:**
-- Purpose: Prisma client output.
-- Generated: Yes.
-- Committed: No.
-
-**`packages/database/prisma/migrations/`:**
-- Purpose: SQL migration history.
-- Generated: Partly (by `prisma migrate dev`).
-- Committed: Yes.
-
 **`apps/api/dist/`:**
-- Purpose: `tsup` build output.
-- Generated: Yes.
-- Committed: No (`apps/api/.gitignore`).
+
+- Purpose: tsup build output.
+- Generated: Yes. Committed: No.
+
+**`packages/database/generated/`:**
+
+- Purpose: Prisma client output that `@repo/db` re-exports.
+- Generated: Yes (`db:generate`). Committed: No.
+
+**`apps/native/.expo/`, `apps/native/android/`, `apps/native/ios/` (if present):**
+
+- Purpose: Expo and native build output. Generated: Yes. Committed: No (see `apps/native/.gitignore`).
 
 **`apps/native/.expo-shared/`:**
-- Purpose: Expo shared asset metadata.
-- Generated: Yes.
-- Committed: Yes (listed in git).
 
-**`.claude/`:**
-- Purpose: Claude Code commands and skills for this repo, including Expo and React Native guidance.
-- Generated: No.
-- Committed: Yes.
+- Purpose: Expo shared asset metadata.
+- Generated: Yes. Committed: Yes.
+
+**`apps/native/assets/models/`:**
+
+- Purpose: bundled pose models (`movenet_singlepose_lightning_int8.tflite`, `pose_landmarker_full.task`).
+- Generated: No. Committed: Yes.
+
+**`patches/`:**
+
+- Purpose: `patch-package` patches applied at install (`postinstall` in the root `package.json`).
+- Generated: No. Committed: Yes.
 
 **`.planning/`:**
-- Purpose: GSD planning state. `codebase/` holds these mapping documents. `STATE.md`, `ROADMAP.md` and `REQUIREMENTS.md` are updated only by GSD commands or in the same branch as the work they track.
-- Generated: Partly.
-- Committed: Yes.
+
+- Purpose: GSD planning artifacts, including this codebase map. Updated only by GSD commands.
+- Generated: Partly. Committed: Yes.
+
+**`apps/api/tests/unit/metrics/fixtures/`:**
+
+- Purpose: recorded pose captures (`*.json.gz`) and `manifest.json` used by metrics and rubric tests.
+- Generated: No. Committed: Yes.
 
 ---
 
-*Structure analysis: 2026-10-21*
+*Structure analysis: 2026-12-13*

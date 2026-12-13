@@ -1,252 +1,241 @@
+---
+last_mapped_commit: fe3944130331739eb0734d4fc37120f342b5ab39
+last_mapped_at: 2026-12-13
+---
 # Coding Conventions
 
-**Analysis Date:** 2026-10-21
+**Analysis Date:** 2026-12-13
 
 ## Naming Patterns
 
 **Files:**
-- API source files are camelCase, one primary export per file: `apps/api/src/services/exerciseService.ts`, `apps/api/src/controllers/workoutSession.ts`, `apps/api/src/middlewares/validateSchema.ts`
-- Error classes are PascalCase files that default-export the class: `apps/api/src/errors/NotFoundError.ts`, re-exported from `apps/api/src/errors/index.ts`
-- Native components are PascalCase `.tsx` files with a default export: `apps/native/src/components/Stepper.tsx`, `apps/native/src/components/WorkoutCard.tsx`
-- Native hooks are `use`-prefixed camelCase `.ts` files, grouped by kind: `apps/native/src/hooks/queries/useWorkouts.ts`, `apps/native/src/hooks/mutations/useCreateWorkout.ts`
-- Expo Router screens are kebab-case route files: `apps/native/app/(main)/workout-builder.tsx`, `apps/native/app/(main)/exercise-detail.tsx`
-- Shared Zod schemas are camelCase per domain: `packages/common/src/validations/workoutSession.ts`
+
+- camelCase for every TypeScript module, in all workspaces: `apps/api/src/services/workoutPlanService.ts`, `apps/api/src/utils/getUserIdByUuid.ts`, `apps/native/src/hooks/useRecordedSet.ts`.
+- Service modules end in `Service` and controllers are named by domain noun: `apps/api/src/controllers/recordedSetAnalysis.ts` pairs with `apps/api/src/services/analysisResultQueryService.ts`.
+- React components are PascalCase `.tsx` files: `apps/native/src/components/ExerciseCard.tsx`, `apps/native/src/components/formAnalysis/BandBadge.tsx`.
+- Error classes are PascalCase, one per file, named `<Thing>Error.ts` under `apps/api/src/errors/`. Each file has a default export; `apps/api/src/errors/index.ts` re-exports them by name.
+- Zod schemas live in `packages/common/src/validations/*.ts`, named `<thing>Schema` in camelCase: `createWorkoutPlanSchema`, `exerciseSummarySchema`, `workoutPlanIdParamSchema`.
+- Exported TypeScript types inferred from schemas take the bare name: `export type ExerciseSummary = z.infer<typeof exerciseSummarySchema>;` (`packages/common/src/validations/exercise.ts`).
 
 **Functions:**
-- camelCase everywhere. API controllers and utilities are `const` arrow functions: `export const listExercises = async (...) => {}` in `apps/api/src/controllers/exercise.ts`
-- Utilities that are the only export are default exports: `apps/api/src/utils/requireUserUuid.ts`, `apps/api/src/utils/generateJwtToken.ts`. Multi-export utility files use named exports: `apps/api/src/utils/pagination.ts` (`lookAheadTake`, `paginate`), `apps/api/src/utils/toError.ts` (`toError`)
-- Services are classes with a `private get prisma()` getter, exported both as the class and as a default singleton instance:
-  ```typescript
-  // apps/api/src/services/exerciseService.ts
-  export class ExerciseService {
-    private get prisma() {
-      return getPrismaClient();
-    }
-    // ...
-  }
-  export default new ExerciseService();
-  ```
-- Private static class constants use `private static readonly` in UPPER_SNAKE_CASE: `AuthService.BCRYPT_ROUNDS`, `AuthService.MAX_USERNAME_ATTEMPTS` in `apps/api/src/services/authService.ts`
-- Native hooks are named `useX` and return the React Query result directly: `apps/native/src/hooks/queries/useWorkouts.ts`
-- React components are typed as `React.FC<XProps>` with an exported `interface XProps` in the same file: `apps/native/src/components/Stepper.tsx`
+
+- Arrow functions everywhere for module-level functions, controllers, middlewares, utilities, and hooks. Examples: `export const listExercises = async (...) => {}` in `apps/api/src/controllers/exercise.ts`; `const errorHandler = (...) => {}` in `apps/api/src/middlewares/errorHandler.ts`; `export const useExercises = () => {}` in `apps/native/src/hooks/queries/useExercises.ts`.
+- No `function` declarations appear in `apps/api/src`, `apps/native/src`, or `packages/*/src`. Keep it that way.
+- Hooks start with `use` (`useStartWorkoutRun`, `useCountdown`). Mutation hooks live in `apps/native/src/hooks/mutations/`, query hooks in `apps/native/src/hooks/queries/`.
+- Event/callback props are `on<Event>` (`onPress` in `apps/native/src/components/ExerciseCard.tsx`). Handlers local to a component are `handle<Event>` or inline.
+- Two exceptions where classes are used on purpose:
+  - Services are classes with a private lazy Prisma getter, exported as a singleton instance: `export class ExerciseService { private get prisma() { return getPrismaClient(); } ... }` followed by `export default new ExerciseService();` (`apps/api/src/services/exerciseService.ts`).
+  - Error types extend `ApiError` (`apps/api/src/errors/ApiError.ts`).
 
 **Variables:**
-- camelCase; module-level constants UPPER_SNAKE_CASE: `const PAGE_SIZE = 50;` (`apps/native/src/hooks/queries/useWorkouts.ts`), `const TIMEOUT_MS = 10_000;` (`apps/native/src/api/client.ts`)
-- Boolean flags are prefixed with `should`, `is`, or `has` in code paths that matter: `shouldIncludeInactive` in `apps/api/src/controllers/exercise.ts`
-- Unused parameters and variables are prefixed with `_` (enforced by ESLint, see below): `_next` in `apps/api/src/middlewares/errorHandler.ts`, `[_label, user]` in tests
+
+- `camelCase` for locals; `SCREAMING_SNAKE_CASE` for module-level constants: `ANALYSIS_COMPUTE_MARGIN_MS` in `apps/api/src/config/env.ts`, `TIMEOUT_MS` in `apps/native/src/api/client.ts`, `API_ERROR_CODES` in `packages/common/src/validations/apiErrors.ts`.
+- Constant objects and tuples use `as const`: `API_ERROR_CODES`, `EXERCISE_TYPES = ["DYNAMIC", "STATIC_HOLD"] as const` in `packages/common/src/validations/exercise.ts`.
+- Unused parameters and variables are prefixed with `_` (`_next` in `apps/api/src/middlewares/errorHandler.ts`, `_req` in `apps/api/src/routes/health.ts`). The lint config ignores `^_` names.
+- TanStack Query keys are built per feature in `apps/native/src/api/keys.ts` (`workoutPlanKeys`, `analysisKeys`, `exerciseKeys`), with `as const` tuples.
+
+**Booleans:**
+
+- Boolean names read as a yes/no question, prefixed `is`, `has`, `can`, or `should`. Apply this to variables, parameters, properties and type fields.
+- Good examples in the code: `isFinalised` (`apps/api/src/services/workoutGenerationService.ts`), `shouldIncludeInactive` (`apps/api/src/services/exerciseService.ts`), `isActive`, `isStatic` (`apps/native/src/components/ExerciseCard.tsx`), `hasMore` (`apps/api/src/utils/pagination.ts`).
+- Known violations to avoid copying:
+  - `includeInactive?: boolean` on `ListExercisesQuery` in `apps/api/src/controllers/exercise.ts` (the query parameter is named for a verb phrase). Use `shouldIncludeInactive` when adding code.
+  - `created: boolean` in the return type of `apps/api/src/services/bodyMetricService.ts` (should be `isCreated`).
 
 **Types:**
-- Request-shape types are local `type` aliases placed directly above the handler: `type ListExercisesQuery = {...}` in `apps/api/src/controllers/exercise.ts`
-- Input shapes for services are local `type XInput` (`ListExercisesInput` in `apps/api/src/services/exerciseService.ts`)
-- Validated request payloads are inferred from Zod, never hand-written: `export type CreateWorkoutSessionValues = z.infer<typeof createWorkoutSessionSchema>` in `packages/common/src/validations/workoutSession.ts`
-- Native component prop interfaces use `interface` with a `Props` suffix; other native types use `type` (`apps/native/src/types/user.ts`)
-- Env-level types are derived from schemas in `apps/api/src/config/env.ts`; do not redeclare them
+
+- Request-scoped and service-input shapes are local `type` aliases: `type ListExercisesInput = {...}` in `apps/api/src/services/exerciseService.ts`.
+- Shared shapes that cross the API boundary are Zod schemas in `@repo/common` (see "Response shapes are shared" below), with the type inferred from them.
+- `interface` is used for React props (`export interface ExerciseCardProps` in `apps/native/src/components/ExerciseCard.tsx`) and for integration test DTOs (`apps/api/tests/integration/builders/workoutPlanBuilder.ts`). Use `type` for everything else.
+- Prisma enums come from `@repo/db` (`Role`, `ProcessingStatus`, `ExerciseType`). Do not redefine them.
+- Prisma schema naming (`packages/database/prisma/schema.prisma` with `packages/database/prisma/models/*.prisma` and `enums.prisma`): PascalCase models and enums, camelCase fields mapped to snake_case columns with `@map("user_id")`.
 
 ## Code Style
 
 **Formatting:**
-- Prettier is the only formatter. Root config: `.prettierrc`
-  - `printWidth: 80`, `tabWidth: 2`, `useTabs: false`
-  - `semi: true`, `singleQuote: false` (double quotes), `trailingComma: "all"`
-  - `arrowParens: "always"`, `endOfLine: "lf"`, `quoteProps: "as-needed"`
-- Enforced in CI with `yarn format:check`. Run `yarn format` before pushing. Test files are included.
+
+- Prettier, configured at the root `.prettierrc`: `printWidth` 80, `tabWidth` 2, double quotes, semicolons, trailing commas `all`, `arrowParens: "always"`, `endOfLine: "lf"`.
+- Enforced in CI with `yarn format:check`. Run `yarn format` before pushing. Prettier ignores `.claude`, `.planning`, `apps/native/android`, `apps/native/ios`, and `yarn.lock` (see `.prettierignore`).
+- The editor is set to format on save with Prettier (`.vscode/settings.json`).
+- Wrap long call arguments onto separate lines, one argument per line, with a trailing comma, as in `apps/api/src/services/exerciseService.ts`.
 
 **Linting:**
-- ESLint 9 flat config. Root base config: `eslint.config.mjs`, which composes `baseRules` and `sharedIgnores` from `packages/eslint-config/src/index.ts`
-- `baseRules` = `js.configs.recommended` + `tseslint.configs.recommendedTypeChecked`, so type-aware `no-unsafe-*`, `no-floating-promises`, and `unbound-method` rules are active
-- `@typescript-eslint/no-unused-vars` is `warn` with `^_` ignore patterns for args and vars
-- `apps/api/eslint.config.mjs` sets `projectService: true` and Node globals. The `tests/**/*.ts` override turns off `no-unsafe-assignment`, `no-unsafe-member-access`, `no-unsafe-argument`, `no-unsafe-call`, `no-unsafe-return`, and `unbound-method`
-- `apps/native/eslint.config.mjs` adds `eslint-plugin-react-hooks` (`recommended-latest`) and browser globals plus `__DEV__`
-- Inline suppression is rare. The only one in the repo is `// eslint-disable-next-line react-hooks/exhaustive-deps` in `apps/native/src/hooks/useWorkoutExecution.ts`. Do not add new suppressions without a comment explaining why
-- Run `yarn lint` and `yarn check-types` from the root (Turborepo) or per workspace
 
-**Dead code and exports:**
-- Knip (`knip.ts` at root) fails CI on unused files, dependencies, and exports. Delete dead code rather than keeping it. Mark deliberately unused exports `/** @public */`
-- Every workspace must declare the dependencies it imports. Do not rely on hoisting
-- syncpack (`.syncpackrc.json`) requires identical version ranges across workspaces. Internal `@repo/*` packages are referenced as `*`
+- ESLint 9 flat config. The root `eslint.config.mjs` delegates to `packages/eslint-config/src/index.ts` (`baseRules`, `sharedIgnores`). Each workspace extends it with its own `eslint.config.mjs`.
+- Base rules: `js.configs.recommended` plus `tseslint.configs.recommendedTypeChecked`. Type-aware rules are on, so type errors and unsafe `any` flow are lint errors.
+- Enforced rules beyond the presets:
+  - `@typescript-eslint/consistent-type-imports` with `fixStyle: "inline-type-imports"`. Write `import { type Foo, bar } from "..."` and `import type { Foo } from "..."` for type-only modules.
+  - `no-duplicate-imports: error`. Merge imports from one module into one statement.
+  - `@typescript-eslint/no-unused-vars` is a warning; ignore with `_` prefix.
+- `apps/native` also loads `eslint-plugin-react-hooks` (`recommended-latest`). One `eslint-disable-next-line react-hooks/exhaustive-deps` is used in `apps/native/src/hooks/useWorkoutPlanExecution.ts`; treat new disables as a last resort.
+- `apps/api/tests/**` relaxes the `no-unsafe-*` rules and `unbound-method` (see `apps/api/eslint.config.mjs`).
+- Type checking: `yarn check-types` per workspace (`tsc --noEmit`). `apps/api` and `apps/native` both run `strict: true`.
+- Other CI gates: `yarn knip` (unused deps, files, exports; tag deliberate public exports `/** @public */`), `yarn deps:lint` (syncpack; internal `@repo/*` deps pinned to `*`).
+
+**Lint suppression:**
+
+- Avoid `as any`, `: any`, `@ts-ignore`. Existing code uses `as unknown as` for deliberate casts, e.g. `asPrismaClient` in `apps/api/tests/unit/helpers/prismaMock.ts`.
+- Narrow `catch` bindings with `toError` before use (see "Error Handling").
 
 ## Import Organization
 
-**Order (observed in API files):**
-1. Third-party packages (`express`, `zod`, `http-status-codes`, `bcrypt`)
-2. Internal workspace packages (`@repo/db`, `@repo/common`)
-3. Relative imports to `../errors`, `../services/...`, `../utils/...`, separated by a blank line between groups
-4. Relative siblings (`./refreshTokenService`) last
+**Order (observed in `apps/api/src/services/recordedSetService.ts` and `apps/native/src/hooks/useRecordedSet.ts`):**
 
-Example from `apps/api/src/services/authService.ts`:
-```typescript
-import bcrypt from "bcrypt";
+1. Third-party packages (`express`, `zod`, `http-status-codes`, `@tanstack/react-query`, `react-native-vision-camera`).
+2. Workspace packages (`@repo/db`, `@repo/common`).
+3. Local `errors` and `middlewares`, then `utils`, then `services`, then `controllers`. Blank lines separate the groups.
+4. Native app: `@src/*` alias imports come after the workspace packages.
 
-import { getPrismaClient } from "@repo/db";
-import { RegisterValues, LoginValues } from "@repo/common";
+**Path aliases:**
 
-import { ConflictError, UnauthorizedError } from "../errors";
-
-import generateJwtToken from "../utils/generateJwtToken";
-import { normalizeString } from "../utils/normalizeString";
-
-import refreshTokenService from "./refreshTokenService";
-```
-
-**Native order:** React and React Native first, then context/hooks/state, then `@repo/*`, then `@src/*` alias imports.
-
-**Path Aliases:**
-- `@src/*` in `apps/native` resolves to `apps/native/src/*` (for example `@src/context/AuthContext`, `@src/api`)
-- No path aliases in `apps/api`; use relative imports
-- Workspace packages: `@repo/db`, `@repo/common`, `@repo/ui`, `@repo/eslint-config`
+- `apps/native` uses `@src/*` (maps to `apps/native/src/*`) and `@assets/*`, configured in `apps/native/tsconfig.json`. Example: `import { useAuth } from "@src/context/AuthContext";`.
+- `apps/api` has no alias. Use relative imports (`../errors`, `../utils/pagination`).
+- Packages are imported by name: `@repo/db`, `@repo/common`, `@repo/ui`.
 
 **Barrel files:**
-- `apps/api/src/errors/index.ts` and `apps/native/src/api/endpoints/index.ts` are barrels. Keep barrels to re-exports only
-- `apps/api/src/utils/` does not use a barrel; import each utility by file path
+
+- `apps/api/src/errors/index.ts` re-exports every error class. Import from `"../errors"`.
+- `apps/native/src/api/index.ts` and `apps/native/src/api/endpoints/index.ts` re-export the API layer. Import from `"@src/api"`.
+- `packages/common/src/index.ts` and `packages/database/src/index.ts` are the public surfaces of their packages.
+- Avoid adding barrels to feature folders; most modules import their sibling directly.
 
 ## Error Handling
 
-**API - throw typed errors, never respond inline:**
-- Throw an `ApiError` subclass from `apps/api/src/errors/`: `NotFoundError`, `ConflictError`, `UnauthorizedError`, `ForbiddenError`, `BadRequestError`, `InternalError`, `ServiceUnavailableError`
-- `apps/api/src/errors/ApiError.ts` carries `status` and `statusCode`, and sets `name` from `new.target.name`
-- `apps/api/src/middlewares/errorHandler.ts` maps the error to the JSON envelope. Controllers and services do not catch these errors
-- Controllers are plain `async` functions. Do not wrap them in try/catch or an `asyncWrapper`. Express 5 forwards rejected promises to `next`
+**Strategy (API):**
+
+- Throw typed errors from `apps/api/src/errors/`, never build responses by hand from services or controllers. Pick the class that matches the status: `NotFoundError`, `BadRequestError`, `ConflictError`, `UnauthorizedError`, `ForbiddenError`, `TooManyRequestsError`, `PayloadTooLargeError`, `PreconditionRequiredError`, `ServiceUnavailableError`, `InternalError`.
+- Typed errors take `(message, code?)`. Pass a `code` from `API_ERROR_CODES` (`packages/common/src/validations/apiErrors.ts`) when a client needs to branch on it:
   ```typescript
-  // apps/api/src/controllers/exercise.ts
-  if (shouldIncludeInactive && req.user?.role !== Role.ADMIN) {
-    throw new ForbiddenError("Admin access required to view inactive exercises");
-  }
+  throw new ConflictError(ANALYSIS_ALREADY_STARTED_MESSAGE);
   ```
-- Missing rows are signaled by throwing, not returning null: `if (!exercise) throw new NotFoundError("Exercise not found");` in `apps/api/src/services/exerciseService.ts`
+  (`apps/api/src/services/captureService.ts`)
+- Shared user-facing text is kept in constants (`ONLY_FAILED_RETRYABLE_MESSAGE`, `ANALYSIS_LIMIT_MESSAGES`) rather than inline strings where the same text is asserted in tests.
+- Controllers are plain `async` functions with no `try/catch` and no `asyncWrapper`. Express 5 forwards rejected promises to `next`. Example from `apps/api/src/controllers/exercise.ts`:
+  ```typescript
+  export const getExerciseByCode = async (req: Request<GetExerciseParams>, res: Response) => {
+    const { code } = req.params;
+    const exercise = await exerciseService.getExerciseByCode(code, !!req.user);
+    res.status(StatusCodes.OK).json({ success: true, message: "...", data: exercise });
+  };
+  ```
+- The global handler is `apps/api/src/middlewares/errorHandler.ts`. It maps `error.status` (default 500), logs 5xx as errors, hides 5xx messages behind `"Internal Server Error"`, and adds `details` (stack) outside production.
+- Response envelope: success is `{ success: true, message, data }`; failure is `{ success: false, message, code }`.
 
-**API - Prisma errors:**
-- Map Prisma error codes through helpers in `apps/api/src/utils/prismaErrorCodes.ts` (`PrismaErrorCode`, `isPrismaKnownRequestError`). Do not compare raw `code` strings in services
+**Catch blocks:**
 
-**API - catch parameters:**
-- `catch (error)` bindings are `unknown`. Normalize with `toError` from `apps/api/src/utils/toError.ts` before logging:
+- A `catch (error)` binding is `unknown`. Normalize it with `toError` (`apps/api/src/utils/toError.ts`) before handing it to the logger or rethrowing as an `Error`:
   ```typescript
   } catch (error) {
-    logger.error({ err: toError(error) }, "Failed to process job");
+    logger.warn({ err: toError(error), channel }, "Dropped analysis event: invalid JSON");
+    return;
   }
   ```
+  (`apps/api/src/lib/progressBus.ts`)
+- Re-throw with `throw error;` after cleanup, as in `apps/api/src/services/workoutGenerationService.ts`.
 
 **Validation errors:**
-- `apps/api/src/middlewares/validateSchema.ts` returns 400 with `{ success: false, message: "Validation Error", details }` for `ZodError`, formatted by `apps/api/src/utils/zodErrorMessage.ts`
-- Shared user-facing validation strings live in `packages/common/src/constants/messages.ts` (`AUTH_MESSAGES`)
 
-**Native - error handling:**
-- All HTTP calls go through `apps/native/src/api/client.ts`, which throws `ApiError` from `apps/native/src/api/errors.ts` with `status` and a user-facing message
-- Fallback messages per status live in `FALLBACK_MESSAGES` in `apps/native/src/api/client.ts`. Add new status copy there, not in components
-- Components render `error.message` from React Query; do not parse status codes in UI code
+- Zod runs in the `validateSchema` middleware (`apps/api/src/middlewares/validateSchema.ts`) before controllers. A `ZodError` returns 400 with `message: "Validation Error"` and `details` built by `getZodErrorMessage` (`apps/api/src/utils/zodErrorMessage.ts`).
+- Service-level business rules throw `BadRequestError` (e.g. `"Cannot specify both reps and durationSecs"` in `apps/api/src/services/workoutPlanService.ts`).
 
-## Response Envelope
+**Known deviations (do not copy):**
 
-**API responses are always wrapped:**
-- Success: `{ success: true, message: "...", data: ... }`
-- Failure: `{ success: false, message: "..." }`, plus `code` and `details` from `errorHandler`
-- Use a human-readable sentence for `message`, for example `"Exercises retrieved successfully"` in `apps/api/src/controllers/exercise.ts`
-- Status codes come from `http-status-codes` `StatusCodes` enum, never numeric literals: `res.status(StatusCodes.CREATED)`
+- `apps/api/src/middlewares/auth/authorization.ts` writes 401/403 responses directly instead of throwing `UnauthorizedError`/`ForbiddenError`. New middleware should throw.
+- `apps/api/src/routes/health.ts` calls `getPrismaClient().$queryRaw` inside a route instead of a service.
+
+**Client (native):**
+
+- All HTTP goes through `apps/native/src/api/client.ts`, which throws `ApiError` (`apps/native/src/api/errors.ts`) with a backend message or a fallback from `FALLBACK_MESSAGES`, else `GENERIC_ERROR_MESSAGE` (`apps/native/src/constants/messages.ts`).
+- Wrap `AsyncStorage`/storage access in try/catch and log a warning, as in `apps/native/src/context/AuthContext.tsx`.
 
 ## Logging
 
-**API framework:** `pino` singleton at `apps/api/src/lib/logger.ts`, with `pino-http` mounted in every environment (`autoLogging` disabled under `test`). `apps/api/src/config/env.ts` is the only exception that uses `console.error`, because it runs before the logger can be constructed.
+**Framework (API):** `pino` singleton exported from `apps/api/src/lib/logger.ts`. Never use `console.*` in `apps/api/src`.
 
 **Patterns:**
-- Log errors as `{ err: error }`, never by interpolating `error.message` into the message string
-  ```typescript
-  logger.error({ err: toError(error) }, "Unhandled server error");
-  ```
-- 5xx errors are always logged. Lower-severity errors use `logger.debug` outside production (`apps/api/src/middlewares/errorHandler.ts`)
-- Log messages are short imperative or descriptive sentences in sentence case. Put structured data in the first argument object
-- Redaction paths for tokens, passwords, and authorization headers are configured centrally in `apps/api/src/lib/logger.ts`. Do not add per-call redaction
-- Outside HTTP request context (BullMQ worker), derive a child once per job and log through it: `const jobLogger = logger.child({ jobId, sessionId })`. Do not log through the bare singleton from job code
-- Every log line already carries `service` and `env` through `base`. Do not add them manually
-- Never call `console.log` or `console.error` in `apps/api/src`
 
-**Native:** no logging framework is configured. `console` appears only in a few context files (`apps/native/src/context/AuthContext.tsx`, `apps/native/src/context/ThemeContext.tsx`). Do not add new `console` calls.
+- Errors go under the `err` key, never interpolated into the message: `logger.error({ err: toError(error) }, "Failed to enqueue analysis job")`.
+- Put identifiers in the context object, not the message: `{ err, recordedSetId, jobId }`.
+- Job workers derive a child logger once per job and log through it: `const log = logger.child({ jobId, recordedSetId });` in `apps/api/src/workers/analysisProcessor.ts`. Do not log through the bare `logger` inside job processing.
+- Redaction paths (`password`, `passwordHash`, `token`, `refreshToken`, `apiKey`, authorization headers) are defined in `apps/api/src/lib/logger.ts`. Do not log those values explicitly.
+- Log levels in use: `debug` for expected client errors (`errorHandler`), `warn` for dropped or recoverable events, `error` for failures, `fatal` for process-level crashes (`apps/api/src/lib/shutdown.ts`), `info` for lifecycle.
+- Only documented exception: `apps/api/src/config/env.ts` uses `console.error` for startup validation failures, before the logger is available.
+
+**Framework (native):** `console.warn` with a bracketed prefix: `console.warn("[AuthContext] Failed to load token from storage", e);` (`apps/native/src/context/AuthContext.tsx`, `apps/native/src/context/ThemeContext.tsx`).
 
 ## Comments
 
-**When to Comment:**
-- Document each controller and route with a JSDoc block that names the method and route, for example `@route GET /api/exercises` in `apps/api/src/controllers/exercise.ts`
-- Document each route file's handlers with a `/** METHOD / Description */` block, see `apps/api/src/routes/workoutSession.ts`
-- Explain non-obvious rules (security, ordering, normalization) with a short inline comment. Do not restate the code
-- Test files may carry a comment when a test pins behavior that is arguably wrong. Say so explicitly (CLAUDE.md requirement)
+**When to comment:**
+
+- Comments explain why, not what. Code is expected to be self-describing.
+- Explain non-obvious constraints with a short block comment, e.g. the `Object.setPrototypeOf` note in `apps/api/src/errors/ApiError.ts` or `lookAheadTake` in `apps/api/src/utils/pagination.ts`.
+- Avoid restating the code in comments. Keep rationale for PR descriptions and commit messages.
 
 **JSDoc/TSDoc:**
-- Used on exported controllers and service-level public behavior
-- Not used for type-only declarations, which are self-describing via Zod inference
+
+- Public API functions and route handlers carry a JSDoc block with the route: `/** List exercises @route GET /api/exercises */` in `apps/api/src/controllers/exercise.ts`.
+- Route modules document each endpoint with `GET /` / `POST /:id` style headers (`apps/api/src/routes/exercise.ts`).
+- Hooks and shared utilities use one-line `/** ... */` summaries (`apps/native/src/hooks/mutations/useStartWorkoutRun.ts`).
 
 ## Function Design
 
-**Size:**
-- Controllers are short: parse inputs, delegate to a service, respond. Typical body is under 25 lines (see `apps/api/src/controllers/exercise.ts`)
-- Services hold the business logic and are split into one public method per use case plus private helpers, for example `private async getExerciseByCode` in `apps/api/src/services/workoutSessionService.ts`
+**Size:** Keep functions to a single responsibility. Services split private helpers (`getExerciseByCode`, `assertWorkoutPlanContainsExercise` in `apps/api/src/services/recordedSetService.ts`). Long flows, such as the LLM generation pipeline, are split into named private methods on the service class.
 
 **Parameters:**
-- Use a single input object once a function takes more than two arguments: `listExercises({ limit, offset, includeInactive })`
-- Pass the authenticated user's UUID (`req.user.sub`) into services, not the whole request
-- Read the current user with `requireUserUuid(req, res)` from `apps/api/src/utils/requireUserUuid.ts` when the route is authenticated
+
+- Use an input object for functions with more than two parameters: `listExercises({ limit, offset, shouldIncludeInactive })` (`apps/api/src/services/exerciseService.ts`).
+- Services take `userUuid` as the public identifier and resolve the internal numeric id via `getUserIdByUuid(prisma, uuid)` (`apps/api/src/utils/getUserIdByUuid.ts`). Do not expose internal ids to clients.
 
 **Return values:**
-- Services return plain domain objects or the shared paginated shape from `paginate` (`apps/api/src/utils/pagination.ts`)
-- Controllers return nothing; they call `res.status(...).json(...)`
 
-**Pagination:**
-- Always use `lookAheadTake(limit)` for `take` and `paginate(rows, limit, offset)` for the result. Do not hand-roll `hasMore` logic
-- `limit` defaults to 20 in controllers; `offset` defaults to 0
-
-**Date parsing:**
-- Use `parseOptionalDate` from `apps/api/src/utils/parseDate.ts` for optional ISO dates from request input
+- Services return plain objects or the shared paginated shape. Use `paginate`/`lookAheadTake` for list endpoints (`apps/api/src/utils/pagination.ts`); do not add a separate count query.
+- Services throw on missing records instead of returning `null` (`throw new NotFoundError("Exercise not found")`).
 
 ## Module Design
 
 **Exports:**
-- Services: class export plus `export default new ServiceName()` singleton
-- Controllers: named `export const` per handler
-- Middlewares: default export per file (`validateSchema`, `errorHandler`, `authorize`). The auth middleware directory re-exports them by name through the barrel `apps/api/src/middlewares/auth/index.ts`
-- Route modules: `export default router` where `router: Router`
-- Shared types: named exports from `packages/common/src/index.ts`
 
-**Barrel Files:**
-- Used for error classes (`apps/api/src/errors/index.ts`), auth middleware (`apps/api/src/middlewares/auth/index.ts`), and common package entrypoint (`packages/common/src/index.ts`)
-- Not used for utilities or services
+- Named exports for controllers, utils, schemas, and metric functions.
+- Default exports for: singleton service instances, error classes, middlewares (`validateSchema`, `errorHandler`), and route routers.
+- Keep the `.test.ts` boundary intact. Test files live under `apps/api/tests/`, never next to source.
 
-## Database Access
+**Shared schemas and response shapes:**
 
-- The Prisma client is a singleton exported from `packages/database/src/index.ts`. Obtain it with `getPrismaClient()`
-- Never call `new PrismaClient()` outside `packages/database/src/prisma.ts` and the seed script
-- Only services touch Prisma. Controllers and routes never import from `@repo/db` for queries (importing `Role` and enums is allowed)
-- Use `include`/`select` explicitly for response shapes (see `apps/api/src/services/workoutSessionService.ts`)
-- Persist timestamps and IDs through Prisma defaults; UUIDs are the public identifier, numeric IDs stay internal (`getUserIdByUuid` in `apps/api/src/utils/getUserIdByUuid.ts`)
+- `@repo/common` (`packages/common/src/validations/`) defines every request and response shape that crosses the API boundary. Both `apps/api` and `apps/native` import from it:
+  - Request bodies: `createWorkoutPlanSchema`, `registerSchema` and similar.
+  - Responses: `exerciseListResponseSchema`, `paginatedSchema(...)`.
+- `@repo/common` schemas stay framework-agnostic. Do not call `.openapi()` in this package.
+- OpenAPI presentation metadata is added at registration in `apps/api/src/openapi/schemas.ts` and `apps/api/src/openapi/registry.ts`.
+- `apps/native/src/types/` holds only local UI or form-state shapes (`apps/native/src/types/reminder.ts`, `apps/native/src/types/user.ts`). Do not hand-write server shapes there.
+- Known drift to avoid: `apps/api/src/openapi/schemas.ts` defines inline `z.object` response bodies such as `RegisterUser` and `LoginUser`. Prefer importing from `@repo/common` where a shared schema exists.
 
-## Validation and Shared Schemas
+**Barrel files:** See "Import Organization".
 
-- Validate every request body, query, and params in route middleware: `validateSchema(z.object({ body: someSchema }))` in `apps/api/src/routes/workoutSession.ts`
-- Route-local query schemas (for example `listWorkoutSessionsQuerySchema`) stay in the route file. Body schemas live in `packages/common/src/validations/`
-- Response shapes used by both API and native are defined once in `packages/common/src/validations/`. Keep `@repo/common` free of `.openapi()` calls. Add OpenAPI presentation metadata at `apps/api/src/openapi/schemas.ts`
-- `apps/native/src/types/` holds only local UI or form-state shapes. Do not duplicate API response types there
-- Environment variables are validated in `apps/api/src/config/env.ts`. Never read `process.env` elsewhere in the API. The native app reads `process.env.EXPO_PUBLIC_API_BASE_URL` in `apps/native/src/api/client.ts` and throws at import time when it is missing
+**Environment variables:**
 
-## Native App Conventions
+- Add new variables to the zod schema in `apps/api/src/config/env.ts` and to `apps/api/tests/unit/helpers/unitEnv.ts`. Read them only through `env`; `process.env` is read in that module alone.
 
-**Components:**
-- Function components typed as `React.FC<Props>`, exported as default. Styling uses `StyleSheet.create` plus theme tokens from `useTheme()` (`apps/native/src/context/ThemeContext.tsx`), with colors from `apps/native/src/theme/colors.ts`
-- Accessibility props (`accessibilityRole`, `accessibilityLabel`) are set on interactive elements, see `apps/native/src/components/Stepper.tsx`
-- Shared primitives used across apps live in `packages/ui/src/` and are exported from `packages/ui/src/index.tsx`
+**Metrics purity:**
 
-**Data fetching:**
-- TanStack React Query. Query keys come from factories in `apps/native/src/api/keys.ts` (`workoutKeys.lists()`, `workoutKeys.detail(id)`). Never inline a raw key array in a hook
-- Queries are gated with `enabled: !!token` where auth is required (`apps/native/src/hooks/queries/useWorkouts.ts`)
-- Mutations invalidate lists and seed detail caches in `onSuccess`, see `apps/native/src/hooks/mutations/useCreateWorkout.ts`
-- API endpoint objects live in `apps/native/src/api/endpoints/` and are re-exported by `apps/native/src/api/index.ts`
+- `apps/api/src/metrics/` contains pure functions: no I/O and no logger imports. Verified by the imports in `computeFormMetrics.ts`, `scoring.ts`, `selectFindings.ts`, `preprocess.ts`.
+- Rubric values come from `apps/api/src/metrics/rubrics/` and change only with a `RUBRIC_VERSION` bump.
+- The LLM only phrases server-selected findings; scores and bands are computed deterministically.
 
-**Routing:**
-- Expo Router file-based routes. Route group `(auth)` for login and register; `(main)/(tabs)` for tab screens
-- Route paths are centralized in `apps/native/src/constants/routes.ts`, and most navigation imports it. Some screens still push inline string literals, so prefer the constants when adding navigation
+## Native App Patterns
 
-**State:**
-- Server state through React Query. Auth state through `apps/native/src/context/AuthContext.tsx`. Ephemeral cross-screen selections through a small store like `apps/native/src/state/pickedExerciseStore.ts`
+- Screens are thin; data flows through hooks: `useWorkoutPlanBuilder`, `useRecordedSet`, `useAnalysisResultScreen` under `apps/native/src/hooks/`.
+- Server state uses TanStack Query (`useQuery`/`useMutation`); cross-screen client state uses small stores under `apps/native/src/state/` and React contexts under `apps/native/src/context/`.
+- Styling uses `StyleSheet.create` inside each component file (`apps/native/src/components/WorkoutPlanCard.tsx`). Theme tokens are in `apps/native/src/theme/colors.ts` and `apps/native/src/theme/formBands.ts`; read them rather than hardcoding colors.
+- Known deviation: `apps/native/src/components/ExerciseCard.tsx` hardcodes `CARD_PALETTE` hex values inside the component file. Move new palettes into `apps/native/src/theme/`.
+- Components are `React.FC<Props>` with a named `Props` interface and a default export (`apps/native/src/components/ExerciseCard.tsx`, `apps/native/src/components/AvatarPickerModal.tsx`).
+- Strings shown to users live in `apps/native/src/constants/*Messages.ts` (`formMessages.ts`, `recordingMessages.ts`, `aiMessages.ts`) rather than inline JSX.
 
-## Naming Consistency Watch
+## Integration Patterns
 
-- The codebase is mid-migration: `workoutSession` code still carries video-era fields (`videoMeta`, `videoSizeBytes` as `bigint`, `videoDurationSec` in `apps/api/src/services/workoutSessionService.ts` and `packages/common/src/validations/workoutSession.ts`). The architecture has moved to on-device pose estimation with keypoint capture, which is not yet implemented in code. When touching these files, follow `docs/architecture.md` and `docs/data-model.md` for new names rather than extending the video-era fields
+- Use `@repo/common` for shared constants and types; avoid duplicating enums as string literals.
+- Use the analysis constants from `packages/common/src/validations/analysis.ts` (`PROCESSING_STATUSES`, `ANALYSIS_STAGES`, `ANALYSIS_FAILURE_REASONS`).
+- Prisma `Role`, `ExerciseType`, `GoalStatus` and similar are imported from `@repo/db`, never from a copied array.
 
 ---
 
-*Convention analysis: 2026-10-21*
+*Convention analysis: 2026-12-13*
