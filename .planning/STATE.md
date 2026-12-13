@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: unknown
-stopped_at: Completed 05.2-13-PLAN.md
-last_updated: "2026-11-12T21:37:26.408Z"
+status: complete
+stopped_at: Completed 05.2-14-PLAN.md (Phase 05.2 complete)
+last_updated: "2026-12-13T00:00:00.000Z"
 progress:
   total_phases: 12
-  completed_phases: 3
+  completed_phases: 6
   total_plans: 53
-  completed_plans: 52
+  completed_plans: 53
 ---
 
 # Project State
@@ -23,8 +23,8 @@ See: .planning/PROJECT.md (updated 2026-03-21)
 
 ## Current Position
 
-Phase: 05.2 (fix-pr-review-findings-for-phase-5) — EXECUTING
-Plan: 13 of 14
+Phase: 05.2 (fix-pr-review-findings-for-phase-5) — COMPLETE (device UAT 25/25 on 2026-12-13; merge PR #53 next)
+Plan: 14 of 14
 
 ## Performance Metrics
 
@@ -161,11 +161,12 @@ Recent decisions affecting current work:
 - Pose runtime (decided plan 05-01, 2026-11-09): MediaPipe PoseLandmarker via `react-native-mediapipe-posedetection` 0.4.0 (GPU, about 30 fps on a Galaxy S25+), not custom fast-tflite BlazePose; see `phases/05-ai-form-analysis-camera-post-set/05-POSE-RUNTIME-DECISION.md`. Squat near-side chain 88% (marginal) and pull-up facing camera / dim light are unverified until device UAT. iOS runtime remains an accepted, deferred risk (no Mac or Apple developer account).
 - Production deploys must run `yarn workspace @repo/db db:seed` after `db:migrate:deploy` so the `dip` exercise (Phase 4, D-14) exists; the seed is an idempotent upsert.
 - Open (2026-11-23, follow-ups of the template switch): (1) RESOLVED 2026-11-23: recording a set has no prerequisites any more (no AI consent, goal or body metrics); the worker reads the fitness level from the job context and an unset level gets the beginner wording, while AI generation keeps the full gate; (2) `FORM_ANALYSIS_DAILY_CAP` and `FORM_ANALYSIS_DAILY_RETRY_CAP` now bound compute only; (3) the `WRITING_FEEDBACK` stage and the `LLM_TIMEOUT` failure reason stay for stored rows and clients.
+- Open (2026-12-13, from the 05.2 device UAT; see `phases/05.2-fix-pr-review-findings-for-phase-5/05.2-HUMAN-UAT.md` Gaps): G-02, an invalid (not expired) access token gets 403, which the app does not treat as signed out, so the user is stuck on "Failed to load" (bites on any JWT secret rotation); G-01, "Retry upload" while the API is unreachable leaves orphaned `PENDING` sessions that nothing cleans up (not visible in the app).
 - Redis instance: BullMQ requires Redis. Local and CI use Redis 7; production hosting (Upstash or managed Redis) is still unconfirmed.
 - `expo-doctor` passes 16/18. The two remaining failures are accepted for now: the Metro config's manual monorepo overrides (`watchFolders`, `disableHierarchicalLookup`) may be redundant under SDK 54 but need testing before removal, and `react-native-fast-tflite` is flagged untested on the New Architecture — the dev-build gate is what verifies it.
 
 ## Session Continuity
 
-Last session: 2026-11-12T21:37:26.401Z
-Stopped at: Completed 05.2-13-PLAN.md
+Last session: 2026-12-13
+Stopped at: Completed 05.2-14-PLAN.md (Phase 05.2 complete)
 Resume file: None

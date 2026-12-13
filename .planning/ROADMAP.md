@@ -18,7 +18,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 3: Manual Workout Builder** - Browse exercises, create and edit named workouts, start workout sessions (completed 2026-06-19)
 - [x] **Phase 4: AI Workout Generation** - Goal-to-workout via Claude Sonnet, catalog-validated structured output (completed 2026-11-04)
 - [x] **Phase 5: AI Form Analysis** - Camera open during set; on-device keypoints auto-submitted when set ends; form band + coaching feedback (completed 2026-11-12)
-- [ ] **Phase 5.2: Fix PR review findings** (INSERTED, runs before 5.1) - Verify and fix the 28 Phase 5 PR review findings; repair the PR-fix commits
+- [x] **Phase 5.2: Fix PR review findings** (INSERTED, runs before 5.1) - Verify and fix the 28 Phase 5 PR review findings; repair the PR-fix commits (completed 2026-12-13)
 - [ ] **Phase 5.1: Training Data & Labeling** (INSERTED) - Consent, retention, form labels, spot-check tool; foundation for training an own model
 - [ ] **Phase 6: Real-Time Form Cues** (DEFERRED — future milestone, not in v1) - Live audio/visual coaching cues from on-device pose estimation
 - [ ] **Phase 7: Progress Tracking** - Session history, per-exercise form score trends, overall form arc over time
@@ -187,7 +187,7 @@ Plans:
 - [x] 05.2-11-PLAN.md — Per-user daily retry cap (R-02 API) under the same lock, with docs
 - [x] 05.2-12-PLAN.md — Native paging of recorded sets (R-04 native)
 - [x] 05.2-13-PLAN.md — Atomic result + COMPLETED write (R-05) and worker uses assertAiPrerequisites (R-17)
-- [ ] 05.2-14-PLAN.md — Document the common test layout (R-28), final gates and device UAT
+- [x] 05.2-14-PLAN.md — Document the common test layout (R-28), final gates and device UAT
 
 ### Phase 6: Real-Time Form Cues (DEFERRED)
 
@@ -229,7 +229,7 @@ Phases execute in numeric order, except 5.2 (urgent PR fixes) runs before 5.1: 1
 | 3. Manual Workout Builder    | 9/9            | Complete    | 2026-06-19 |
 | 4. AI Workout Generation     | 11/11          | Complete    | 2026-11-04 |
 | 5. Post-Set AI Form Analysis | 18/18          | Complete    | 2026-11-12 |
-| 5.2 Fix PR review findings   | 0/14           | Not started | -          |
+| 5.2 Fix PR review findings   | 14/14          | Complete    | 2026-12-13 |
 | 5.1 Training Data & Labeling | 0/TBD          | Not started | -          |
 | 6. Real-Time Form Cues       | 0/TBD          | Deferred    | -          |
 | 7. Progress Tracking         | 0/TBD          | Not started | -          |
