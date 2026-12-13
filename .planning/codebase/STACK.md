@@ -1,188 +1,189 @@
+---
+last_mapped_commit: fe3944130331739eb0734d4fc37120f342b5ab39
+last_mapped_at: 2026-12-13
+---
 # Technology Stack
 
-**Analysis Date:** 2026-10-21
+**Analysis Date:** 2026-12-13
 
 ## Languages
 
 **Primary:**
-- TypeScript 5.9 (`typescript` ^5.9.3 at root) - All workspaces: `apps/api`, `apps/native`, `packages/database`, `packages/common`, `packages/ui`, and root config (`knip.ts`, `eslint.config.mjs`)
+
+- TypeScript ^5.9.3 - All workspaces: `apps/api`, `apps/native`, `packages/database`, `packages/common`, `packages/ui`, root tooling (`tsconfig.json`, `knip.ts`, `eslint.config.mjs`)
 
 **Secondary:**
-- Prisma schema language - `packages/database/prisma/schema.prisma`, `packages/database/prisma/models/*.prisma`, `packages/database/prisma/enums.prisma`
-- SQL - Migrations under `packages/database/prisma/migrations/`
-- JavaScript (CJS/ESM config) - `apps/native/babel.config.js`, `apps/native/metro.config.js`, `apps/native/index.js`
+
+- JavaScript (CommonJS) - Expo/Metro/Babel config only: `apps/native/metro.config.js`, `apps/native/babel.config.js`, `apps/native/index.js`
+- Prisma schema language - Data model: `packages/database/prisma/schema.prisma`, `packages/database/prisma/enums.prisma`, `packages/database/prisma/models/`
+- SQL - Migrations: `packages/database/prisma/migrations/` (20 migration directories, from `20251220154536_init` to `20261125120000_drop_analysis_ai_model`)
+- Bash - CI smoke test in `.github/workflows/ci.yml`
 
 ## Runtime
 
-**Server:**
-- Node.js `>=24` (declared in root `package.json` `engines`; CI uses `NODE_VERSION: "24"` in `.github/workflows/ci.yml`; API build target `node24` in `apps/api/tsup.config.ts`)
-- ES modules: `apps/api/package.json` sets `"type": "module"`
+**Environment:**
 
-**Mobile:**
-- React Native 0.81.5 with React 19.1.0 (`apps/native/package.json`)
-- New Architecture enabled (`"newArchEnabled": true` in `apps/native/app.json`)
-- EAS build Node pin: `24.19.0` (`apps/native/eas.json` `build.base.node`)
+- Node.js >=24 (declared in root `package.json` `engines`; CI uses `NODE_VERSION: "24"` in `.github/workflows/ci.yml`; EAS builds pin `node` `24.19.0` in `apps/native/eas.json`)
+- Target for API bundle: `node24` (`apps/api/tsup.config.ts`)
+- React Native runtime via Expo SDK 54 with the new architecture enabled (`newArchEnabled: true` in `apps/native/app.json`)
 
 **Package Manager:**
-- Yarn Classic 1.22.19 (`packageManager` in root `package.json`)
-- Lockfile: present (`yarn.lock`, installed with `--frozen-lockfile` in CI)
-- Workspaces: `apps/*`, `packages/*`
-- Corepack used in CI (`corepack enable`)
-- Special case: `nohoist` entry `**/@vitest/coverage-v8` in root `package.json`
 
-**Task Runner:**
-- Turborepo ^2.5.6 (`turbo.json`, root scripts `dev`, `build`, `lint`, `check-types`, `test`)
+- Yarn Classic 1.22.19 (`packageManager` in root `package.json`)
+- Workspaces: `apps/*`, `packages/*`
+- Lockfile: present (`yarn.lock`, CI uses `yarn install --frozen-lockfile`)
+- Corepack used in CI (`corepack enable`)
+- Postinstall hook: `patch-package` (root `package.json`); patch file at `patches/react-native-mediapipe-posedetection+0.4.0.patch`
 
 ## Frameworks
 
-**Backend:**
-- Express ^5.1.0 - REST API, `apps/api/src/app.ts`, routes in `apps/api/src/routes/`
-- BullMQ ^5.71.1 - Redis-backed job queue, `apps/api/src/lib/queue.ts`
-- Prisma ^7.2.0 / `@prisma/client` ^7.3.0 with `@prisma/adapter-pg` ^7.2.0 - ORM over PostgreSQL, `packages/database/src/prisma.ts`
-- Zod ^4.3.6 - Validation in `packages/common/src/validations/` and `apps/api/src/config/env.ts`
-- `@asteasolutions/zod-to-openapi` ^8.5.0 + `@scalar/express-api-reference` ^0.10.6 - OpenAPI generation and docs UI, `apps/api/src/openapi/`, `apps/api/src/routes/openapi.ts`
+**Core (API - `apps/api`):**
 
-**Mobile:**
-- Expo SDK `~54.0.37` (`apps/native/package.json`)
-- Expo Router `~6.0.24` - File-based routing, `apps/native/app/`
-- `@tanstack/react-query` ^5.96.2 - Server state
+- Express 5.1.x - HTTP server; entry `apps/api/src/index.ts`, app factory `apps/api/src/app.ts`
+- Prisma 7.x (`prisma` ^7.2.0, `@prisma/client` ^7.3.0) - ORM; generator `prisma-client` writes to `packages/database/generated/prisma`
+- `@prisma/adapter-pg` ^7.2.0 - Driver adapter; `PrismaPg` used in `packages/database/src/prisma.ts`
+- BullMQ ^5.71.1 - Redis-backed job queue and worker (`apps/api/src/lib/queue.ts`, `apps/api/src/workers/index.ts`)
+- Zod ^4.3.6 - Env and request validation (`apps/api/src/config/env.ts`, `packages/common`)
+- `@asteasolutions/zod-to-openapi` ^8.5.0 - OpenAPI generation (`apps/api/src/openapi/`)
+- `@scalar/express-api-reference` ^0.10.6 - API docs UI
+
+**Core (Native - `apps/native`):**
+
+- Expo SDK ~54.0.37 (`expo` in `apps/native/package.json`)
+- Expo Router ~6.0.24 - File-based routing; root `apps/native/app/_layout.tsx`
+- React 19.1.0 and React Native 0.81.5
+- `@tanstack/react-query` ^5.96.2 - Server state; provider in `apps/native/app/_layout.tsx`
 - `react-hook-form` ^7.66.0 with `@hookform/resolvers` ^5.2.2 - Forms
-- Tabs and stacks via Expo Router `Tabs`/`Stack` (`apps/native/app/(main)/(tabs)/_layout.tsx`)
-- `react-native-reanimated` ~4.1.1, `react-native-worklets` 0.5.1, `react-native-gesture-handler` ~2.28.0, `react-native-screens` ~4.16.0, `react-native-safe-area-context` ~5.6.0 - Native UI infrastructure
-- `react-native-draggable-flatlist` ^4.0.3 - Reorderable lists (workout builder)
-- `react-native-web` ^0.21.0 and `expo start --web` script - Web target is declared but the app is mobile-only for v1
+- `react-native-reanimated` ~4.1.1 with `react-native-worklets` 0.5.1 and `react-native-worklets-core` ^1.6.3 - Animation/worklets; Babel plugin `react-native-worklets-core/plugin` in `apps/native/babel.config.js`
+- `react-native-gesture-handler` ~2.28.0, `react-native-safe-area-context` ~5.6.0, `react-native-screens` ~4.16.0
+- `react-native-web` ^0.21.0 - Web target (`expo start --web`)
 
-**Camera / On-Device ML (declared, not yet wired in source):**
-- `react-native-vision-camera` ^4.7.3 - Camera frame source; configured as an Expo config plugin in `apps/native/app.json` with `cameraPermissionText`
-- `react-native-fast-tflite` ^2.0.0 - TFLite inference for the pose model (MoveNet per `docs/architecture.md`); config plugin in `apps/native/app.json` with `enableAndroidGpuLibraries: false`
-- Status: no imports of either package exist under `apps/native/src` or `apps/native/app`, and no `.tflite` model file is bundled in `apps/native/assets`
+**Shared UI:**
+
+- `packages/ui` (`@repo/ui`) - React Native component library; `react`, `react-native`, `@expo/vector-icons` are peer dependencies plus matching devDependencies
 
 **Testing:**
-- Vitest ^4.0.17 (`apps/api` devDependency; pinned `@vitest/coverage-v8` 4.0.18) - Two projects (`unit`, `integration`) in `apps/api/vitest.config.ts`
-- Supertest ^7.2.2 with `@types/supertest` - HTTP integration tests in `apps/api/tests/integration/`
-- No native test runner detected in `apps/native`
+
+- Vitest ^4.0.17 - Runner; config `apps/api/vitest.config.ts` (projects `unit` and `integration`)
+- `@vitest/coverage-v8` 4.0.18 - Coverage (kept nohoisted per root `package.json` `nohoist`)
+- Supertest ^7.2.2 - HTTP integration tests
 
 **Build/Dev:**
-- tsup ^8.5.1 - API and package bundling (`apps/api/tsup.config.ts`, `packages/*/tsup.config.ts`); ESM output, `splitting: true`, external deps
-- tsx ^4.22.4 - Dev server (`apps/api` `dev` script uses `tsx watch src/index.ts`) and Prisma seed (`tsx prisma/seed.ts`)
-- cross-env ^10.1.0 - Script env injection
-- Babel `@babel/core` ^7.23.7 - `apps/native/babel.config.js`
-- Metro (Expo default) - `apps/native/metro.config.js`
-- ESLint ^9 flat config with typescript-eslint - `eslint.config.mjs` at root and per workspace; `eslint-plugin-react-hooks` ^5 in `apps/native`
-- Prettier ^3.1.1 - `.prettierrc` at root; enforced via `yarn format:check`
-- Knip ^6.38.0 - Unused deps/files/exports, `knip.ts`
-- syncpack ^15.3.3 - Version alignment, `.syncpackrc.json`
-- TypeScript configs: `packages/typescript-config` (`@repo/typescript-config`), `apps/api/tsconfig.json`, `apps/native/tsconfig.json`
-- EAS CLI - Dev/preview/production builds, `apps/native/eas.json` (`development` uses `developmentClient: true`, `buildType: "apk"` on Android)
+
+- Turborepo ^2.5.6 - Task runner; `turbo.json`
+- tsup ^8.5.1 - API bundle (`apps/api/tsup.config.ts`, ESM, splitting, sourcemaps, externals = dependencies) and workspace package builds (`packages/common`, `packages/database`, `packages/ui`)
+- tsx ^4.22.4 - Dev server (`tsx watch`) and scripts
+- cross-env ^10.1.0 - Cross-platform `NODE_ENV`
+- TypeScript ^5.9.3 - `tsc --noEmit` type checks
+- ESLint ^9 flat config with typescript-eslint type-checked rules; shared config `@repo/eslint-config` (root `eslint.config.mjs`); `eslint-plugin-react-hooks` ^5 in `apps/native`
+- Prettier ^3.1.1 - Root `.prettierrc` (printWidth 80, double quotes, trailing commas `all`, LF)
+- Knip ^6.38.0 - Unused deps/exports (`knip.ts`)
+- syncpack ^15.3.3 - Version consistency (`.syncpackrc.json`)
+- patch-package ^8.0.1 - Dependency patches
+- Babel (`@babel/core` ^7.23.7, `babel-preset-expo` via Expo)
+- Metro bundler - Expo default; customized in `apps/native/metro.config.js` (monorepo watch folders, `tflite` asset extension)
+- EAS CLI - Native builds (`apps/native/eas.json`, profiles `development`, `development-simulator`, `preview`, `production`; `appVersionSource: remote`)
+
+**Native capabilities (Expo / native modules):**
+
+- `react-native-vision-camera` ^4.7.3 - Camera for recording sets (permission text in `apps/native/app.json`)
+- `react-native-fast-tflite` ^2.0.0 - TFLite inference; `.tflite` asset extension in `apps/native/metro.config.js`
+- `react-native-mediapipe-posedetection` 0.4.0 (patched) - MediaPipe pose detection; models in `apps/native/assets/models/` (`pose_landmarker_full.task`, `movenet_singlepose_lightning_int8.tflite`)
+- `vision-camera-resize-plugin` ^3.2.0, `react-native-worklets-core` ^1.6.3 - Frame processing
+- `expo-dev-client` ~6.0.21 - Custom dev build (required for camera/ML native modules)
+- `expo-secure-store` ~15.0.8 - Token storage (`apps/native/src/api/tokenStore.ts`)
+- `@react-native-async-storage/async-storage` 2.2.0
+- `expo-image-picker` ~17.0.11, `expo-image-manipulator` ~14.0.8 - Avatar selection and resizing
+- `expo-notifications` ~0.32.17 - Local workout reminders (`apps/native/src/hooks/useNotificationReminder.ts`)
+- `expo-speech` ~14.0.8 - Spoken coaching
+- `expo-keep-awake` ~15.0.8, `expo-screen-orientation` ~9.0.9, `expo-linking` ~8.0.12, `expo-constants` ~18.0.14, `expo-system-ui` ~6.0.7, `expo-linear-gradient` ~15.0.7, `expo-status-bar` ~3.0.8
+- `@react-native-community/datetimepicker` 8.4.4 - Date inputs
+- `react-native-draggable-flatlist` ^4.0.3 - Reordering lists
+- `fflate` ^0.8.2 - Gzip of request bodies (`apps/native/src/api/client.ts`)
+- `react-native-sse` ^1.2.1 - Server-Sent Events client (`apps/native/src/hooks/useAnalysisStatus.ts`)
 
 ## Key Dependencies
 
 **Critical (API):**
-- `prisma` / `@prisma/client` 7.x - Only data access path; singleton via `connectPrisma`/`getPrismaClient` in `packages/database/src/prisma.ts`. Generated client output: `packages/database/generated/prisma` (gitignored)
-- `bullmq` ^5.71.1 + `ioredis` ^5.10.1 - Job queue; Redis connection in `apps/api/src/lib/redis.ts` uses `maxRetriesPerRequest: null`, required by BullMQ workers
-- `jsonwebtoken` ^9.0.3 - Access tokens, `apps/api/src/utils/generateJwtToken.ts`, `apps/api/src/middlewares/auth/`
-- `bcrypt` ^5.1.1 - Password hashing, `apps/api/src/services/authService.ts` (native addon; requires build tooling on install)
-- `ms` ^2.1.3 - Duration parsing for `JWT_EXPIRES_IN` / `REFRESH_TOKEN_EXPIRES_IN`, `apps/api/src/config/env.ts`
-- `helmet` ^8.1.0, `cors` ^2.8.5, `express-rate-limit` ^8.5.2 - HTTP hardening; rate limiter `apps/api/src/middlewares/authRateLimiter.ts` (10 requests / 15 min, skipped in `test`)
-- `pino` ^10.3.1 + `pino-http` ^11.0.0 + `pino-pretty` ^13.1.3 (dev only) - Logging, `apps/api/src/lib/logger.ts`
-- `@aws-sdk/client-s3` ^3.1019.0 and `@aws-sdk/s3-request-presigner` ^3.1019.0 - S3-compatible client pointed at Cloudflare R2, `apps/api/src/lib/r2.ts`
-- `@smithy/node-http-handler` ^4.5.0 - Timeouts and keep-alive agent for R2 client
-- `http-status-codes` ^2.3.0 - Status constants (also required by unit tests)
-- `dotenv` ^17.2.3 - Loaded in `apps/api/src/config/env.ts` and `packages/database/prisma.config.ts`
 
-**Critical (Mobile):**
-- `expo-secure-store` ~15.0.8 - Access and refresh token storage, `apps/native/src/api/tokenStore.ts`
-- `@react-native-async-storage/async-storage` 2.2.0 - Non-secret preferences: theme (`apps/native/src/context/ThemeContext.tsx`) and notification reminder config (`apps/native/src/hooks/useNotificationReminder.ts`)
-- `expo-notifications` ~0.32.17 - Weekly workout reminders, scheduled locally (`apps/native/src/hooks/useNotificationReminder.ts`)
-- `expo-image-picker` ~17.0.11 + `expo-image-manipulator` ~14.0.8 - Avatar selection and resize (`apps/native/src/hooks/useProfileEdit.ts`)
-- `expo-constants` ~18.0.14, `expo-linking` ~8.0.12, `expo-dev-client` ~6.0.21 - Runtime and custom dev build
-- `@react-native-community/datetimepicker` 8.4.4 - Date input
+- `@anthropic-ai/sdk` ^1.4.0 - LLM calls; `apps/api/src/lib/llm/anthropicProvider.ts`, constructed with `maxRetries: 0` in `apps/api/src/lib/llm/index.ts` (retries handled by the app)
+- `@aws-sdk/client-s3` ^3.1019.0 and `@aws-sdk/s3-request-presigner` ^3.1019.0 - S3-compatible client pointed at Cloudflare R2 (`apps/api/src/lib/r2.ts`)
+- `@smithy/node-http-handler` ^4.5.0 - Timeouts and keep-alive agent for the R2 client
+- `ioredis` ^5.10.1 - Redis client for BullMQ and pub/sub (`apps/api/src/lib/redis.ts`)
+- `bullmq` ^5.71.1 - Queues `form-analysis` and `analysis-maintenance` (`apps/api/src/lib/queue.ts`)
+- `jsonwebtoken` ^9.0.3 - JWT auth (`apps/api/src/middlewares/auth/authentication.ts`)
+- `bcrypt` ^5.1.1 - Password hashing (native addon; requires build tooling on install)
+- `helmet` ^8.1.0, `cors` ^2.8.5, `express-rate-limit` ^8.5.2 - Security middleware (`apps/api/src/app.ts`, `apps/api/src/middlewares/authRateLimiter.ts`)
+- `pino` ^10.3.1, `pino-http` ^11.0.0 - Structured logging (`apps/api/src/lib/logger.ts`)
+- `ms` ^2.1.3 - Duration parsing for `JWT_EXPIRES_IN` / `REFRESH_TOKEN_EXPIRES_IN`
+- `http-status-codes` ^2.3.0 - Status constants (API and native)
+- `@repo/common` (`packages/common`) - Shared Zod schemas, including `analysisStatusEventSchema`
+- `@repo/db` (`packages/database`) - Prisma client singleton, re-exported generated enums (`Role`, `ProcessingStatus`, etc.)
 
-**Shared (`packages/common`, `@repo/common`):**
-- `zod` ^4.3.6 - Framework-agnostic schemas consumed by both `apps/api` and `apps/native`; no `.openapi()` calls (per CLAUDE.md)
+**Critical (Native):**
 
-**Shared (`packages/ui`, `@repo/ui`):**
-- React and React Native are peer dependencies plus matching devDependencies, so the app's copy is the only one installed (per CLAUDE.md / syncpack config)
+- `@tanstack/react-query` - Data fetching and caching
+- `react-native-vision-camera` and `react-native-mediapipe-posedetection` - Pose capture pipeline (`apps/native/src/pose/`)
+- `expo-secure-store` - Refresh/access token persistence
 
-**Infrastructure / Tooling:**
-- `@scalar/express-api-reference` ^0.10.6 - Serves API reference UI (`apps/api/src/routes/openapi.ts`)
-- `supertest` ^7.2.2, `cross-env` ^10.1.0 - Tests and scripts
-- `syncpack`, `knip`, `turbo` - Repo hygiene (see Frameworks > Build/Dev)
+**Infrastructure / tooling:**
 
-**Not present (checked):**
-- No LLM SDK (no `@anthropic-ai/sdk` or similar) in any `package.json`. The LLM call is planned for the worker per `docs/architecture.md` but not yet implemented.
-- No pose-estimation runtime in JS beyond the declared TFLite dependency.
+- `dotenv` ^17.2.3 - Loads `.env` for Prisma CLI (`packages/database/prisma.config.ts`) and the API devDependency
+- `pino-pretty` ^13.1.3 - Dev-only log transport (API devDependency)
+- `supertest` ^7.2.2 - Integration tests
 
 ## Configuration
 
 **Environment (API):**
-- Validated once at startup by Zod in `apps/api/src/config/env.ts`; the module throws on invalid input. Never read `process.env` directly elsewhere (per CLAUDE.md).
-- Required variables (schema in `apps/api/src/config/env.ts`):
-  - `DATABASE_URL` (must be a valid URL)
-  - `JWT_SECRET` (min 32 characters)
-  - `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_DOMAIN` (non-empty; protocol prefix stripped)
-- Optional with defaults:
-  - `NODE_ENV` (`development` | `production` | `test`, default `development`)
-  - `PORT` (default `3000`)
-  - `SERVICE_NAME` (`api` | `worker`, default `api`)
-  - `LOG_LEVEL` (optional; defaults to `debug` outside production, `info` in production)
-  - `JWT_EXPIRES_IN` (default `15m`), `REFRESH_TOKEN_EXPIRES_IN` (default `7d`)
-  - `REDIS_URL` (default `redis://localhost:6379`)
-  - `CORS_ALLOWED_ORIGINS` (comma-separated, default `http://localhost:8081`)
-- Template: `apps/api/.env.example`
-- Local files present: `apps/api/.env`, `apps/api/.env.test` (both gitignored; contents not read)
-- Unit tests supply env inline from `apps/api/tests/unit/helpers/unitEnv.ts`, wired through `test.env` in `apps/api/vitest.config.ts`; they never read `.env.test`
 
-**Environment (Database tooling):**
-- `packages/database/.env.example` documents `DATABASE_URL` for Prisma CLI commands
-- `packages/database/prisma.config.ts` reads `DATABASE_URL` via `prisma/config` `env()` helper and sets the migrations path and seed command
+- Validated at startup with Zod in `apps/api/src/config/env.ts`; the process throws on invalid values. Never read `process.env` elsewhere in the API.
+- Variable names (from `apps/api/.env.example` and `env.ts`):
+  - Server: `PORT`, `SERVICE_NAME` (`api` | `worker`), `LOG_LEVEL`, `NODE_ENV` (`development` | `production` | `test`)
+  - Database: `DATABASE_URL` (PostgreSQL)
+  - Auth: `JWT_SECRET` (min 32 chars), `JWT_EXPIRES_IN` (default `15m`), `REFRESH_TOKEN_EXPIRES_IN` (default `7d`)
+  - Redis: `REDIS_URL` (default `redis://localhost:6379`)
+  - CORS: `CORS_ALLOWED_ORIGINS` (comma-separated, default `http://localhost:8081`)
+  - Form analysis pipeline: `ANALYSIS_MAX_ATTEMPTS`, `ANALYSIS_BACKOFF_DELAY_MS`, `ANALYSIS_STUCK_TIMEOUT_MS`, `ANALYSIS_REAPER_INTERVAL_MS`
+  - LLM: `ANTHROPIC_API_KEY` (optional outside production, required when `NODE_ENV=production`), `LLM_MODEL_PRIMARY` and `LLM_MODEL_FALLBACK` (default `claude-sonnet-5-5`), `LLM_EFFORT_PRIMARY` (default `medium`), `LLM_EFFORT_FALLBACK` (default `high`), `LLM_PRIMARY_TIMEOUT_MS`, `LLM_FALLBACK_TIMEOUT_MS`, `LLM_MAX_TOKENS`
+  - Quotas: `AI_GENERATION_DAILY_CAP`, `AI_GENERATION_DEADLINE_MS`, `FORM_ANALYSIS_DAILY_CAP`, `FORM_ANALYSIS_DAILY_RETRY_CAP`
+  - Storage: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_DOMAIN`
+- Cross-field constraints enforced in `env.ts` (e.g. `ANALYSIS_STUCK_TIMEOUT_MS` must exceed the worst-case retry budget and `ANALYSIS_STUCK_TIMEOUT_MS + ANALYSIS_REAPER_INTERVAL_MS` must not exceed 180000 ms)
+- Env files: `apps/api/.env`, `apps/api/.env.test`, `packages/database/.env`, `packages/database/.env.test` exist locally and are gitignored (`.env`, `.env.test`, `.env.production`, `.env.development`). Templates: `apps/api/.env.example`, `packages/database/.env.example`.
+- Unit tests supply env inline from `apps/api/tests/unit/helpers/unitEnv.ts` (wired via `test.env` in `apps/api/vitest.config.ts`); they do not read `.env.test`.
+- Loading: the `dev`, `eval:workouts` scripts use `--env-file=.env`; `packages/database/prisma.config.ts` imports `dotenv/config`.
 
-**Environment (Mobile):**
-- `EXPO_PUBLIC_API_BASE_URL` - Required; `apps/native/src/api/client.ts` throws at import time if unset
-- Template present in `apps/native/.env` (name only recorded here; contents not read)
+**Environment (Native):**
 
-**Prisma:**
-- Schema: `packages/database/prisma/schema.prisma`
-- Generator: `prisma-client` provider, output `../generated/prisma` (client file is gitignored)
-- Datasource: `postgresql`
-- Scripts (in `packages/database/package.json`): `db:generate`, `db:migrate:dev`, `db:migrate:deploy`, `db:migrate:reset`, `db:seed`, `db:studio`
+- `EXPO_PUBLIC_API_BASE_URL` - Read by `apps/native/src/api/client.ts`; throws at import if unset. Expo inlines `EXPO_PUBLIC_*` variables at build time. Template: `apps/native/.env` (gitignored).
+- App identity and plugin config in `apps/native/app.json` (bundle ID `com.benagami.caliai` on iOS, package `com.cali.ai` on Android, scheme `cali-ai`, EAS project ID in `extra.eas.projectId`).
+- EAS build profiles in `apps/native/eas.json`.
 
-**Build:**
-- `apps/api/tsup.config.ts` - Entry `src/index.ts`, ESM, `node24`, sourcemaps, externalizes all `dependencies`
-- `apps/api/tsconfig.json` - Extends `@repo/typescript-config/node.json`; types `node`, `vitest/globals`
-- `apps/native/app.json` - Expo config (bundle IDs `com.benagami.caliai` for iOS, `com.cali.ai` for Android, scheme `cali-ai`, Expo Router plugin, vision-camera, fast-tflite, notifications, image-picker, secure-store plugins)
-- `apps/native/eas.json` - EAS build profiles
-- `apps/native/metro.config.js`, `apps/native/babel.config.js` - Metro and Babel
-- `.prettierrc`, `.prettierignore`, `.syncpackrc.json`, `knip.ts`, `turbo.json`, `.gitattributes`, `.vscode/`
+**Build and tooling config:**
 
-**Local Infrastructure:**
-- `docker-compose.yaml` at repo root:
-  - `postgres-dev` - `postgres:18-alpine`, host port `5434`, database `app_dev`
-  - `postgres-test` - `postgres:18-alpine`, host port `5433`, database `app_test`
-  - `redis` - `redis:7-alpine`, host port `6379`, with healthcheck
-- Credentials in the compose file are local defaults; they are not reproduced here
+- Root: `package.json`, `turbo.json` (tasks `build`, `dev`, `test`, `lint`, `check-types`, `db:generate`, `db:migrate:*`), `tsconfig.json`, `eslint.config.mjs`, `knip.ts`, `.syncpackrc.json`, `.prettierrc`, `.prettierignore`
+- API: `apps/api/package.json`, `apps/api/tsconfig.json` (extends `@repo/typescript-config/node.json`, types `node` and `vitest/globals`), `apps/api/tsup.config.ts`, `apps/api/vitest.config.ts`, `apps/api/eslint.config.mjs`
+- Database: `packages/database/prisma.config.ts` (migrations path `prisma/migrations`, seed `tsx prisma/seed.ts`), `packages/database/tsup.config.ts`
+- Native: `apps/native/app.json`, `apps/native/eas.json`, `apps/native/metro.config.js`, `apps/native/babel.config.js`, `apps/native/tsconfig.json`, `apps/native/eslint.config.mjs`
+- Docker: `docker-compose.yaml` (Postgres 18 alpine on `:5434` dev and `:5433` test; Redis 7 alpine on `:6379` dev and `:6380` test)
 
 ## Platform Requirements
 
 **Development:**
-- Node.js 24+, Yarn 1.22.19 via Corepack
-- Docker (for Postgres 18 and Redis 7)
-- C/C++ toolchain available for `bcrypt` native build
-- Android/iOS toolchain or EAS for custom dev client (`expo-dev-client`), since vision-camera and fast-tflite require native code; Expo Go is not sufficient
-- Run Expo and EAS commands from `apps/native`, not the repo root (per CLAUDE.md)
+
+- Node.js 24+, Yarn 1.22.19 (via Corepack)
+- Docker for Postgres and Redis (`docker-compose.yaml`)
+- Prisma client generation: `yarn workspace @repo/db db:generate` (output `packages/database/generated/prisma`)
+- Native: Expo custom dev build (`expo-dev-client`), Android Studio or Xcode for native builds; run Expo and EAS commands from `apps/native`
+- `bcrypt` native compilation requires a working C++ toolchain
 
 **Production:**
-- API: Node.js 24 running the tsup bundle `apps/api/dist/index.js` (`yarn workspace api start`). CI boot-smoke-tests `GET /api/health` and SIGTERM handling.
-- PostgreSQL 18 (target version matches local Docker images)
-- Redis 7 (BullMQ backing store)
-- Hosting target for the API, worker, and Postgres/Redis is not declared anywhere in the repo ("Not detected")
-- Mobile: EAS Build (`production` profile with `autoIncrement`), iOS bundle ID `com.benagami.caliai`, Android package `com.cali.ai`
-- Object storage: Cloudflare R2 (S3-compatible) for avatars only, per `docs/architecture.md` section 2.5
 
-**CI:**
-- GitHub Actions, `.github/workflows/ci.yml`, Ubuntu runner, Node 24, Postgres 18 and Redis 7 service containers
-- Gate order: build, `format:check`, `knip`, `deps:lint`, lint, `check-types`, unit tests, integration tests, production boot smoke test
+- API: Node.js 24 running the tsup bundle (`apps/api/dist/index.js`, `yarn start`); `NODE_ENV=production` requires `ANTHROPIC_API_KEY`. Worker runs the same bundle with `SERVICE_NAME=worker`.
+- PostgreSQL 18 (per CI and docker-compose images)
+- Redis 7 (BullMQ and progress pub/sub)
+- Cloudflare R2 bucket for avatar and object storage
+- Mobile: iOS and Android via EAS Build (profiles `preview` distribution internal, `production` with autoIncrement and `submit.production`)
 
 ---
 
-*Stack analysis: 2026-10-21*
+*Stack analysis: 2026-12-13*
