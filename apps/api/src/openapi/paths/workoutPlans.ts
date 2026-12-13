@@ -5,7 +5,7 @@ import { recordedSetsQuerySchema, workoutRunIdParamSchema } from "@repo/common";
 import { registry } from "../registry";
 import {
   CreateWorkoutPlanBody,
-  GenerateWorkoutBody,
+  GenerateWorkoutPlanBody,
   WorkoutGenerationPreviewResponse,
   UpdateWorkoutPlanBody,
   WorkoutPlanResponse,
@@ -91,7 +91,7 @@ registry.registerPath({
   request: {
     body: {
       required: true,
-      content: { "application/json": { schema: GenerateWorkoutBody } },
+      content: { "application/json": { schema: GenerateWorkoutPlanBody } },
     },
   },
   responses: {

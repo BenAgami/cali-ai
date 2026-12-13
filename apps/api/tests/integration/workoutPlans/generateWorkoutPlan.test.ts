@@ -18,7 +18,7 @@ import {
 import {
   createWorkoutPlan,
   getWorkoutPlan,
-  postGenerateWorkout,
+  postGenerateWorkoutPlan,
 } from "../helpers/requestSender/workoutPlansRequests";
 import { createExercise } from "../helpers/db/exerciseHelper";
 import { RegisterUserBuilder } from "../builders/registerUserBuilder";
@@ -134,7 +134,7 @@ describe("POST /api/workout-plans/generate", () => {
     const { token } = await makeReadyUser();
     generateWorkoutPlan.mockResolvedValue(validResult());
 
-    const res = await postGenerateWorkout(app, GOAL, token);
+    const res = await postGenerateWorkoutPlan(app, GOAL, token);
 
     expect(res.status).toBe(StatusCodes.OK);
     expect(res.body.data.exercises).toHaveLength(3);
@@ -157,7 +157,7 @@ describe("POST /api/workout-plans/generate", () => {
     const { token, email } = await makeReadyUser();
     generateWorkoutPlan.mockResolvedValue(invalidResult());
 
-    const res = await postGenerateWorkout(app, GOAL, token);
+    const res = await postGenerateWorkoutPlan(app, GOAL, token);
 
     expect(res.status).toBe(StatusCodes.SERVICE_UNAVAILABLE);
     expect(res.body.code).toBe("GENERATION_FAILED");
@@ -174,17 +174,17 @@ describe("POST /api/workout-plans/generate", () => {
   it("returns 428 for each missing prerequisite without calling the LLM", async () => {
     const fresh = await registerFresh();
 
-    const first = await postGenerateWorkout(app, GOAL, fresh.token);
+    const first = await postGenerateWorkoutPlan(app, GOAL, fresh.token);
     expect(first.status).toBe(StatusCodes.PRECONDITION_REQUIRED);
     expect(first.body.code).toBe("PROFILE_INCOMPLETE");
 
     await completeProfile(fresh.token);
-    const second = await postGenerateWorkout(app, GOAL, fresh.token);
+    const second = await postGenerateWorkoutPlan(app, GOAL, fresh.token);
     expect(second.status).toBe(StatusCodes.PRECONDITION_REQUIRED);
     expect(second.body.code).toBe("BODY_METRICS_REQUIRED");
 
     await postMyBodyMetrics(app, { heightCm: 180, weightKg: 75 }, fresh.token);
-    const third = await postGenerateWorkout(app, GOAL, fresh.token);
+    const third = await postGenerateWorkoutPlan(app, GOAL, fresh.token);
     expect(third.status).toBe(StatusCodes.PRECONDITION_REQUIRED);
     expect(third.body.code).toBe("AI_CONSENT_REQUIRED");
 
@@ -203,7 +203,7 @@ describe("POST /api/workout-plans/generate", () => {
       })),
     });
 
-    const res = await postGenerateWorkout(app, GOAL, token);
+    const res = await postGenerateWorkoutPlan(app, GOAL, token);
 
     expect(res.status).toBe(StatusCodes.TOO_MANY_REQUESTS);
     expect(res.body.code).toBe("DAILY_LIMIT_REACHED");
@@ -213,17 +213,17 @@ describe("POST /api/workout-plans/generate", () => {
   it("rejects an empty goalText with 400 and a missing token with 401", async () => {
     const { token } = await registerFresh();
 
-    const bad = await postGenerateWorkout(app, { goalText: "" }, token);
+    const bad = await postGenerateWorkoutPlan(app, { goalText: "" }, token);
     expect(bad.status).toBe(StatusCodes.BAD_REQUEST);
 
-    const noAuth = await postGenerateWorkout(app, GOAL);
+    const noAuth = await postGenerateWorkoutPlan(app, GOAL);
     expect(noAuth.status).toBe(StatusCodes.UNAUTHORIZED);
   });
 
   it("saves a preview with provenance and rejects reuse", async () => {
     const { token } = await makeReadyUser();
     generateWorkoutPlan.mockResolvedValue(validResult());
-    const preview = (await postGenerateWorkout(app, GOAL, token)).body.data;
+    const preview = (await postGenerateWorkoutPlan(app, GOAL, token)).body.data;
 
     const body = {
       name: preview.name,

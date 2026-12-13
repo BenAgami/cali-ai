@@ -37,7 +37,7 @@ describe("DELETE /api/workout-plans/:id", () => {
     const ex1 = await createExercise(prisma);
     const ex2 = await createExercise(prisma);
 
-    const workout = await createWorkoutPlanFixture(prisma, {
+    const workoutPlan = await createWorkoutPlanFixture(prisma, {
       userId: dbUser!.id,
       name: "To Delete",
       exercises: [
@@ -46,17 +46,17 @@ describe("DELETE /api/workout-plans/:id", () => {
       ],
     });
 
-    const response = await deleteWorkoutPlan(app, token, workout.id);
+    const response = await deleteWorkoutPlan(app, token, workoutPlan.id);
 
     expect(response.status).toBe(StatusCodes.NO_CONTENT);
 
     const deletedWorkoutPlan = await prisma.workoutPlan.findUnique({
-      where: { id: workout.id },
+      where: { id: workoutPlan.id },
     });
     expect(deletedWorkoutPlan).toBeNull();
 
     const exerciseCount = await prisma.workoutExercise.count({
-      where: { workoutPlanId: workout.id },
+      where: { workoutPlanId: workoutPlan.id },
     });
     expect(exerciseCount).toBe(0);
   });
@@ -70,24 +70,24 @@ describe("DELETE /api/workout-plans/:id", () => {
       select: { id: true },
     });
     const exercise = await createExercise(prisma);
-    const workout = await createWorkoutPlanFixture(prisma, {
+    const workoutPlan = await createWorkoutPlanFixture(prisma, {
       userId: dbUser.id,
       name: "Started",
       exercises: [{ exerciseId: exercise.id, position: 0 }],
     });
     const run = await prisma.workoutRun.create({
-      data: { userId: dbUser.id, workoutPlanId: workout.id },
+      data: { userId: dbUser.id, workoutPlanId: workoutPlan.id },
     });
     const recordedSet = await prisma.recordedSet.create({
       data: {
         userId: dbUser.id,
         exerciseId: exercise.id,
-        workoutPlanId: workout.id,
+        workoutPlanId: workoutPlan.id,
         workoutRunId: run.id,
       },
     });
 
-    const response = await deleteWorkoutPlan(app, token, workout.id);
+    const response = await deleteWorkoutPlan(app, token, workoutPlan.id);
 
     expect(response.status).toBe(StatusCodes.NO_CONTENT);
     const keptRun = await prisma.workoutRun.findUniqueOrThrow({
@@ -114,13 +114,13 @@ describe("DELETE /api/workout-plans/:id", () => {
     const tokenB = userBRes.body.data.token;
 
     const exercise = await createExercise(prisma);
-    const workout = await createWorkoutPlanFixture(prisma, {
+    const workoutPlan = await createWorkoutPlanFixture(prisma, {
       userId: dbUserA!.id,
       name: "User A Workout",
       exercises: [{ exerciseId: exercise.id, position: 0 }],
     });
 
-    const response = await deleteWorkoutPlan(app, tokenB, workout.id);
+    const response = await deleteWorkoutPlan(app, tokenB, workoutPlan.id);
 
     expect(response.status).toBe(StatusCodes.NOT_FOUND);
   });

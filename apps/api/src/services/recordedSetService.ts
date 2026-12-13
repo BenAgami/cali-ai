@@ -46,7 +46,7 @@ export class RecordedSetService {
     workoutPlanId: number,
     exerciseCode: string,
   ) {
-    const workout = await this.prisma.workoutPlan.findFirst({
+    const workoutPlan = await this.prisma.workoutPlan.findFirst({
       where: { id: workoutPlanId, userId },
       select: {
         id: true,
@@ -54,11 +54,13 @@ export class RecordedSetService {
       },
     });
 
-    if (!workout) {
+    if (!workoutPlan) {
       throw new NotFoundError("Workout not found");
     }
 
-    if (!workout.exercises.some((we) => we.exercise.code === exerciseCode)) {
+    if (
+      !workoutPlan.exercises.some((we) => we.exercise.code === exerciseCode)
+    ) {
       throw new BadRequestError("Exercise is not part of this workout");
     }
   }

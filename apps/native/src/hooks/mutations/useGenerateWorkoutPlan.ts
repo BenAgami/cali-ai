@@ -2,12 +2,12 @@ import { useMutation } from "@tanstack/react-query";
 
 import { workoutPlanApi } from "@src/api";
 import type {
-  GenerateWorkoutValues,
+  GenerateWorkoutPlanValues,
   WorkoutGenerationPreview,
 } from "@repo/common";
 
-export const useGenerateWorkout = () =>
-  useMutation<WorkoutGenerationPreview, Error, GenerateWorkoutValues>({
+export const useGenerateWorkoutPlan = () =>
+  useMutation<WorkoutGenerationPreview, Error, GenerateWorkoutPlanValues>({
     mutationFn: workoutPlanApi.generate,
     retry: false,
   });

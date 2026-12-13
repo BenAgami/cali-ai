@@ -10,8 +10,8 @@ import {
 import { registerUser } from "../helpers/requestSender/authRequests";
 import { createExercise } from "../helpers/db/exerciseHelper";
 import {
-  completeWorkout,
-  startWorkout,
+  completeWorkoutRun,
+  startWorkoutRun,
 } from "../helpers/requestSender/workoutPlansRequests";
 import { createWorkoutPlanFixture } from "../helpers/db/workoutPlanHelper";
 import { RegisterUserBuilder } from "../builders/registerUserBuilder";
@@ -50,12 +50,12 @@ describe("workout runs: POST/PATCH /api/workout-plans/:id/runs", () => {
   describe("POST (start a run)", () => {
     it("creates an in-progress run linked to the workout", async () => {
       const { userId, token } = await newUser();
-      const workout = await newWorkoutPlan(userId);
+      const workoutPlan = await newWorkoutPlan(userId);
 
-      const response = await startWorkout(app, token, workout.id);
+      const response = await startWorkoutRun(app, token, workoutPlan.id);
 
       expect(response.status).toBe(StatusCodes.CREATED);
-      expect(response.body.data.workoutPlanId).toBe(workout.id);
+      expect(response.body.data.workoutPlanId).toBe(workoutPlan.id);
       expect(typeof response.body.data.startedAt).toBe("string");
       expect(response.body.data.completedAt).toBeNull();
       expect(response.body.data.durationSecs).toBeNull();
@@ -68,10 +68,10 @@ describe("workout runs: POST/PATCH /api/workout-plans/:id/runs", () => {
 
     it("resumes the open run when the plan is started again", async () => {
       const { userId, token } = await newUser();
-      const workout = await newWorkoutPlan(userId);
+      const workoutPlan = await newWorkoutPlan(userId);
 
-      const first = await startWorkout(app, token, workout.id);
-      const second = await startWorkout(app, token, workout.id);
+      const first = await startWorkoutRun(app, token, workoutPlan.id);
+      const second = await startWorkoutRun(app, token, workoutPlan.id);
 
       expect(second.status).toBe(StatusCodes.CREATED);
       expect(second.body.data.id).toBe(first.body.data.id);
@@ -79,36 +79,42 @@ describe("workout runs: POST/PATCH /api/workout-plans/:id/runs", () => {
 
     it("opens a new run once the previous one is completed", async () => {
       const { userId, token } = await newUser();
-      const workout = await newWorkoutPlan(userId);
-      const first = await startWorkout(app, token, workout.id);
-      await completeWorkout(app, token, workout.id, first.body.data.id, {});
+      const workoutPlan = await newWorkoutPlan(userId);
+      const first = await startWorkoutRun(app, token, workoutPlan.id);
+      await completeWorkoutRun(
+        app,
+        token,
+        workoutPlan.id,
+        first.body.data.id,
+        {},
+      );
 
-      const second = await startWorkout(app, token, workout.id);
+      const second = await startWorkoutRun(app, token, workoutPlan.id);
 
       expect(second.body.data.id).not.toBe(first.body.data.id);
     });
 
     it("drops a stale open run with no sets and keeps one with a processing set", async () => {
       const { userId, token } = await newUser();
-      const workout = await newWorkoutPlan(userId);
+      const workoutPlan = await newWorkoutPlan(userId);
       const stale = new Date(Date.now() - 4 * 60 * 60 * 1000);
       const empty = await prisma.workoutRun.create({
-        data: { userId, workoutPlanId: workout.id, startedAt: stale },
+        data: { userId, workoutPlanId: workoutPlan.id, startedAt: stale },
       });
       const withSet = await prisma.workoutRun.create({
-        data: { userId, workoutPlanId: workout.id, startedAt: stale },
+        data: { userId, workoutPlanId: workoutPlan.id, startedAt: stale },
       });
       await prisma.recordedSet.create({
         data: {
           userId,
           exerciseId,
-          workoutPlanId: workout.id,
+          workoutPlanId: workoutPlan.id,
           workoutRunId: withSet.id,
           processingStatus: ProcessingStatus.PROCESSING,
         },
       });
 
-      const response = await startWorkout(app, token, workout.id);
+      const response = await startWorkoutRun(app, token, workoutPlan.id);
 
       expect(response.body.data.id).not.toBe(withSet.id);
       expect(
@@ -121,15 +127,15 @@ describe("workout runs: POST/PATCH /api/workout-plans/:id/runs", () => {
 
     it("drops a stale open run whose only recorded set never had a capture accepted", async () => {
       const { userId, token } = await newUser();
-      const workout = await newWorkoutPlan(userId);
+      const workoutPlan = await newWorkoutPlan(userId);
       const run = await prisma.workoutRun.create({
-        data: { userId, workoutPlanId: workout.id },
+        data: { userId, workoutPlanId: workoutPlan.id },
       });
       const recordedSet = await prisma.recordedSet.create({
         data: {
           userId,
           exerciseId,
-          workoutPlanId: workout.id,
+          workoutPlanId: workoutPlan.id,
           workoutRunId: run.id,
           processingStatus: ProcessingStatus.PENDING,
         },
@@ -139,7 +145,7 @@ describe("workout runs: POST/PATCH /api/workout-plans/:id/runs", () => {
         data: { startedAt: new Date(Date.now() - 4 * 60 * 60 * 1000) },
       });
 
-      await startWorkout(app, token, workout.id);
+      await startWorkoutRun(app, token, workoutPlan.id);
 
       expect(
         await prisma.workoutRun.findUnique({ where: { id: run.id } }),
@@ -153,9 +159,9 @@ describe("workout runs: POST/PATCH /api/workout-plans/:id/runs", () => {
     it("returns 404 for another user's workout", async () => {
       const owner = await newUser();
       const other = await newUser();
-      const workout = await newWorkoutPlan(owner.userId);
+      const workoutPlan = await newWorkoutPlan(owner.userId);
 
-      const response = await startWorkout(app, other.token, workout.id);
+      const response = await startWorkoutRun(app, other.token, workoutPlan.id);
 
       expect(response.status).toBe(StatusCodes.NOT_FOUND);
     });
@@ -163,13 +169,13 @@ describe("workout runs: POST/PATCH /api/workout-plans/:id/runs", () => {
     it("returns 404 for a non-existent workout id", async () => {
       const { token } = await newUser();
 
-      const response = await startWorkout(app, token, 999999);
+      const response = await startWorkoutRun(app, token, 999999);
 
       expect(response.status).toBe(StatusCodes.NOT_FOUND);
     });
 
     it("returns 401 without an auth token", async () => {
-      const response = await startWorkout(app, undefined, 1);
+      const response = await startWorkoutRun(app, undefined, 1);
 
       expect(response.status).toBe(StatusCodes.UNAUTHORIZED);
     });
@@ -178,18 +184,24 @@ describe("workout runs: POST/PATCH /api/workout-plans/:id/runs", () => {
   describe("PATCH (complete a run)", () => {
     it("records the completion time and a duration from startedAt", async () => {
       const { userId, token } = await newUser();
-      const workout = await newWorkoutPlan(userId);
+      const workoutPlan = await newWorkoutPlan(userId);
       const run = await prisma.workoutRun.create({
         data: {
           userId,
-          workoutPlanId: workout.id,
+          workoutPlanId: workoutPlan.id,
           startedAt: new Date(Date.now() - 30 * 60 * 1000),
         },
       });
 
-      const response = await completeWorkout(app, token, workout.id, run.id, {
-        durationSecs: 5,
-      });
+      const response = await completeWorkoutRun(
+        app,
+        token,
+        workoutPlan.id,
+        run.id,
+        {
+          durationSecs: 5,
+        },
+      );
 
       expect(response.status).toBe(StatusCodes.OK);
       expect(response.body.data.durationSecs).toBeGreaterThanOrEqual(1800);
@@ -199,25 +211,31 @@ describe("workout runs: POST/PATCH /api/workout-plans/:id/runs", () => {
 
     it("returns 409 when the run is already completed", async () => {
       const { userId, token } = await newUser();
-      const workout = await newWorkoutPlan(userId);
-      const started = await startWorkout(app, token, workout.id);
+      const workoutPlan = await newWorkoutPlan(userId);
+      const started = await startWorkoutRun(app, token, workoutPlan.id);
       const runId = started.body.data.id;
-      await completeWorkout(app, token, workout.id, runId, {});
+      await completeWorkoutRun(app, token, workoutPlan.id, runId, {});
 
-      const response = await completeWorkout(app, token, workout.id, runId, {});
+      const response = await completeWorkoutRun(
+        app,
+        token,
+        workoutPlan.id,
+        runId,
+        {},
+      );
 
       expect(response.status).toBe(StatusCodes.CONFLICT);
     });
 
     it("completes a run only once when two requests race", async () => {
       const { userId, token } = await newUser();
-      const workout = await newWorkoutPlan(userId);
-      const started = await startWorkout(app, token, workout.id);
+      const workoutPlan = await newWorkoutPlan(userId);
+      const started = await startWorkoutRun(app, token, workoutPlan.id);
       const runId = started.body.data.id;
 
       const responses = await Promise.all([
-        completeWorkout(app, token, workout.id, runId, {}),
-        completeWorkout(app, token, workout.id, runId, {}),
+        completeWorkoutRun(app, token, workoutPlan.id, runId, {}),
+        completeWorkoutRun(app, token, workoutPlan.id, runId, {}),
       ]);
 
       expect(responses.map((response) => response.status).sort()).toEqual([
@@ -234,13 +252,13 @@ describe("workout runs: POST/PATCH /api/workout-plans/:id/runs", () => {
     it("returns 404 for another user's run", async () => {
       const owner = await newUser();
       const other = await newUser();
-      const workout = await newWorkoutPlan(owner.userId);
-      const started = await startWorkout(app, owner.token, workout.id);
+      const workoutPlan = await newWorkoutPlan(owner.userId);
+      const started = await startWorkoutRun(app, owner.token, workoutPlan.id);
 
-      const response = await completeWorkout(
+      const response = await completeWorkoutRun(
         app,
         other.token,
-        workout.id,
+        workoutPlan.id,
         started.body.data.id,
         {},
       );
@@ -250,11 +268,11 @@ describe("workout runs: POST/PATCH /api/workout-plans/:id/runs", () => {
 
     it("returns 404 when the run belongs to a different workout", async () => {
       const { userId, token } = await newUser();
-      const workout = await newWorkoutPlan(userId);
+      const workoutPlan = await newWorkoutPlan(userId);
       const otherWorkoutPlan = await newWorkoutPlan(userId);
-      const started = await startWorkout(app, token, workout.id);
+      const started = await startWorkoutRun(app, token, workoutPlan.id);
 
-      const response = await completeWorkout(
+      const response = await completeWorkoutRun(
         app,
         token,
         otherWorkoutPlan.id,

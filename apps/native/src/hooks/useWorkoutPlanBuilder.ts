@@ -24,8 +24,10 @@ export interface DraftExercise extends DraftExerciseValues {
 const makeLocalId = (): string =>
   `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-const draftFromServer = (workout: WorkoutPlanWithExercises): DraftExercise[] =>
-  workout.exercises.map((ex) => ({
+const draftFromServer = (
+  workoutPlan: WorkoutPlanWithExercises,
+): DraftExercise[] =>
+  workoutPlan.exercises.map((ex) => ({
     localId: makeLocalId(),
     exerciseId: ex.exerciseId,
     exerciseCode: ex.exercise.code,
@@ -37,12 +39,14 @@ const draftFromServer = (workout: WorkoutPlanWithExercises): DraftExercise[] =>
     restSecs: ex.restSecs,
   }));
 
-export interface UseWorkoutBuilderOptions {
+export interface UseWorkoutPlanBuilderOptions {
   workoutPlanId?: number;
   isFromGeneration?: boolean;
 }
 
-export const useWorkoutBuilder = (options: UseWorkoutBuilderOptions) => {
+export const useWorkoutPlanBuilder = (
+  options: UseWorkoutPlanBuilderOptions,
+) => {
   const isEdit = options.workoutPlanId != null;
   const detailQuery = useWorkoutPlanDetail(options.workoutPlanId);
   const createMutation = useCreateWorkoutPlan();

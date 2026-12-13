@@ -172,11 +172,11 @@ export class AnalysisResultQueryService {
   ): Promise<RecordedSetPage> {
     const userId = await getUserIdByUuid(this.prisma, userUuid);
 
-    const workout = await this.prisma.workoutPlan.findFirst({
+    const workoutPlan = await this.prisma.workoutPlan.findFirst({
       where: { id: workoutPlanId, userId },
       select: { id: true },
     });
-    if (!workout) {
+    if (!workoutPlan) {
       throw new NotFoundError("Workout not found");
     }
 

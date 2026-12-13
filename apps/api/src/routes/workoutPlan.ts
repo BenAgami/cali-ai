@@ -3,7 +3,7 @@ import z from "zod";
 
 import {
   createWorkoutPlanSchema,
-  generateWorkoutSchema,
+  generateWorkoutPlanSchema,
   recordedSetsQuerySchema,
   updateWorkoutPlanSchema,
   workoutPlanIdParamSchema,
@@ -17,11 +17,11 @@ import {
   listWorkoutPlans,
   getWorkoutPlanById,
   createWorkoutPlan,
-  generateWorkout,
+  generateWorkoutPlan,
   updateWorkoutPlan,
   deleteWorkoutPlan,
-  startWorkout,
-  completeWorkout,
+  startWorkoutRun,
+  completeWorkoutRun,
   listRecordedSets,
 } from "../controllers/workoutPlan";
 
@@ -61,8 +61,8 @@ router.post(
 router.post(
   "/generate",
   authenticateToken,
-  validateSchema(z.object({ body: generateWorkoutSchema })),
-  generateWorkout,
+  validateSchema(z.object({ body: generateWorkoutPlanSchema })),
+  generateWorkoutPlan,
 );
 
 /**
@@ -111,7 +111,7 @@ router.post(
   "/:id/runs",
   authenticateToken,
   validateSchema(z.object({ params: workoutPlanIdParamSchema })),
-  startWorkout,
+  startWorkoutRun,
 );
 
 /**
@@ -122,7 +122,7 @@ router.patch(
   "/:id/runs/:runId",
   authenticateToken,
   validateSchema(z.object({ params: workoutRunIdParamSchema })),
-  completeWorkout,
+  completeWorkoutRun,
 );
 
 /**

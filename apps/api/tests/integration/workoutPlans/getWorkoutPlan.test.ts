@@ -38,7 +38,7 @@ describe("GET /api/workout-plans/:id", () => {
     const ex2 = await createExercise(prisma);
     const ex3 = await createExercise(prisma);
 
-    const workout = await createWorkoutPlanFixture(prisma, {
+    const workoutPlan = await createWorkoutPlanFixture(prisma, {
       userId: dbUser!.id,
       name: "Ordered Workout",
       exercises: [
@@ -48,7 +48,7 @@ describe("GET /api/workout-plans/:id", () => {
       ],
     });
 
-    const response = await getWorkoutPlan(app, token, workout.id);
+    const response = await getWorkoutPlan(app, token, workoutPlan.id);
 
     expect(response.status).toBe(StatusCodes.OK);
     expect(response.body.data.exercises).toHaveLength(3);
@@ -77,13 +77,13 @@ describe("GET /api/workout-plans/:id", () => {
     const tokenB = userBRes.body.data.token;
 
     const exercise = await createExercise(prisma);
-    const workout = await createWorkoutPlanFixture(prisma, {
+    const workoutPlan = await createWorkoutPlanFixture(prisma, {
       userId: dbUserA!.id,
       name: "User A Workout",
       exercises: [{ exerciseId: exercise.id, position: 0 }],
     });
 
-    const response = await getWorkoutPlan(app, tokenB, workout.id);
+    const response = await getWorkoutPlan(app, tokenB, workoutPlan.id);
 
     expect(response.status).toBe(StatusCodes.NOT_FOUND);
   });

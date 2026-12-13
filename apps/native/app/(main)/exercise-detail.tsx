@@ -27,7 +27,7 @@ const ExerciseDetailScreen: React.FC = () => {
   const isPicker = !!params.pickerReturnTo;
   const { data, isLoading, error } = useExerciseDetail(code);
 
-  const handleAddToWorkout = () => {
+  const handleAddToWorkoutPlan = () => {
     if (!data) return;
     if (isPicker) {
       setPickedExercise({
@@ -76,7 +76,7 @@ const ExerciseDetailScreen: React.FC = () => {
               {data.description ?? "No description available yet."}
             </Text>
             <Pressable
-              onPress={handleAddToWorkout}
+              onPress={handleAddToWorkoutPlan}
               style={({ pressed }) => [
                 styles.cta,
                 { backgroundColor: pressed ? "#006EE6" : "#007AFF" },

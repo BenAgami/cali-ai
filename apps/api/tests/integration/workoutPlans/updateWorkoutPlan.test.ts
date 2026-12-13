@@ -35,7 +35,7 @@ describe("PATCH /api/workout-plans/:id", () => {
     });
 
     const exercise = await createExercise(prisma);
-    const workout = await createWorkoutPlanFixture(prisma, {
+    const workoutPlan = await createWorkoutPlanFixture(prisma, {
       userId: dbUser!.id,
       name: "Old Name",
       exercises: [
@@ -49,7 +49,7 @@ describe("PATCH /api/workout-plans/:id", () => {
       ],
     });
 
-    const response = await updateWorkoutPlan(app, token, workout.id, {
+    const response = await updateWorkoutPlan(app, token, workoutPlan.id, {
       name: "New Name",
     });
 
@@ -72,7 +72,7 @@ describe("PATCH /api/workout-plans/:id", () => {
     const ex3 = await createExercise(prisma);
     const newEx = await createExercise(prisma);
 
-    const workout = await createWorkoutPlanFixture(prisma, {
+    const workoutPlan = await createWorkoutPlanFixture(prisma, {
       userId: dbUser!.id,
       name: "WorkoutPlan",
       exercises: [
@@ -82,7 +82,7 @@ describe("PATCH /api/workout-plans/:id", () => {
       ],
     });
 
-    const response = await updateWorkoutPlan(app, token, workout.id, {
+    const response = await updateWorkoutPlan(app, token, workoutPlan.id, {
       exercises: [{ exerciseId: newEx.id, sets: 4, reps: 8, restSecs: 90 }],
     });
 
@@ -91,7 +91,7 @@ describe("PATCH /api/workout-plans/:id", () => {
     expect(response.body.data.exercises[0].sets).toBe(4);
 
     const dbCount = await prisma.workoutExercise.count({
-      where: { workoutPlanId: workout.id },
+      where: { workoutPlanId: workoutPlan.id },
     });
     expect(dbCount).toBe(1);
   });
@@ -109,7 +109,7 @@ describe("PATCH /api/workout-plans/:id", () => {
     const ex2 = await createExercise(prisma);
     const ex3 = await createExercise(prisma);
 
-    const workout = await createWorkoutPlanFixture(prisma, {
+    const workoutPlan = await createWorkoutPlanFixture(prisma, {
       userId: dbUser!.id,
       name: "WorkoutPlan",
       exercises: [
@@ -119,7 +119,7 @@ describe("PATCH /api/workout-plans/:id", () => {
       ],
     });
 
-    const response = await updateWorkoutPlan(app, token, workout.id, {
+    const response = await updateWorkoutPlan(app, token, workoutPlan.id, {
       exercises: [
         { exerciseId: ex3.id, sets: 3, reps: 10, restSecs: 60 },
         { exerciseId: ex1.id, sets: 3, reps: 10, restSecs: 60 },
@@ -146,13 +146,13 @@ describe("PATCH /api/workout-plans/:id", () => {
     const tokenB = userBRes.body.data.token;
 
     const exercise = await createExercise(prisma);
-    const workout = await createWorkoutPlanFixture(prisma, {
+    const workoutPlan = await createWorkoutPlanFixture(prisma, {
       userId: dbUserA!.id,
       name: "User A Workout",
       exercises: [{ exerciseId: exercise.id, position: 0 }],
     });
 
-    const response = await updateWorkoutPlan(app, tokenB, workout.id, {
+    const response = await updateWorkoutPlan(app, tokenB, workoutPlan.id, {
       name: "Hacked",
     });
 
@@ -175,13 +175,13 @@ describe("PATCH /api/workout-plans/:id", () => {
     });
 
     const exercise = await createExercise(prisma);
-    const workout = await createWorkoutPlanFixture(prisma, {
+    const workoutPlan = await createWorkoutPlanFixture(prisma, {
       userId: dbUser!.id,
       name: "WorkoutPlan",
       exercises: [{ exerciseId: exercise.id, position: 0 }],
     });
 
-    const response = await updateWorkoutPlan(app, token, workout.id, {
+    const response = await updateWorkoutPlan(app, token, workoutPlan.id, {
       exercises: [],
     });
 

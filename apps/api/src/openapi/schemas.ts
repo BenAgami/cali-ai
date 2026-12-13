@@ -28,7 +28,7 @@ import {
   bodyMetricInputSchema,
   aiConsentSchema,
   saveBodyMetricResponseSchema,
-  generateWorkoutSchema,
+  generateWorkoutPlanSchema,
   workoutGenerationPreviewSchema,
 } from "@repo/common";
 
@@ -88,9 +88,9 @@ export const UpdateWorkoutPlanBody = registry.register(
   "UpdateWorkoutPlanBody",
   updateWorkoutPlanSchema,
 );
-export const GenerateWorkoutBody = registry.register(
-  "GenerateWorkoutBody",
-  generateWorkoutSchema,
+export const GenerateWorkoutPlanBody = registry.register(
+  "GenerateWorkoutPlanBody",
+  generateWorkoutPlanSchema,
 );
 export const CreateRecordedSetBody = registry.register(
   "CreateRecordedSetBody",

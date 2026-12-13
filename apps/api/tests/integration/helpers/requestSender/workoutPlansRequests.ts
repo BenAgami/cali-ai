@@ -19,7 +19,7 @@ export const createWorkoutPlan = async (
     token,
   ).send(data);
 
-export const postGenerateWorkout = async (
+export const postGenerateWorkoutPlan = async (
   app: Application,
   body: object,
   token?: string,
@@ -68,14 +68,14 @@ export const deleteWorkoutPlan = async (
   id: number | string,
 ) => withAuth(supertest.agent(app).delete(`/api/workout-plans/${id}`), token);
 
-export const startWorkout = async (
+export const startWorkoutRun = async (
   app: Application,
   token: string | undefined,
   id: number | string,
 ) =>
   withAuth(supertest.agent(app).post(`/api/workout-plans/${id}/runs`), token);
 
-export const completeWorkout = async (
+export const completeWorkoutRun = async (
   app: Application,
   token: string | undefined,
   id: number | string,

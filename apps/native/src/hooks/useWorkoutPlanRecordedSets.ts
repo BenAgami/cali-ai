@@ -15,7 +15,7 @@ import type { RetryIssue } from "@src/constants/formMessages";
 
 type ProcessingStatus = RecordedSetSummary["processingStatus"];
 
-export type WorkoutRecordedSet = RecordedSetSummary & {
+export type WorkoutPlanRecordedSet = RecordedSetSummary & {
   liveEvent?: AnalysisStatusEvent;
   effectiveStatus: ProcessingStatus;
   isUnseen: boolean;
@@ -40,7 +40,7 @@ const toRetryIssue = (
   return hasRetryFailed ? "FAILED" : null;
 };
 
-export const useWorkoutRecordedSets = (
+export const useWorkoutPlanRecordedSets = (
   workoutPlanId: number | undefined,
   runId?: number,
 ) => {
@@ -101,7 +101,7 @@ export const useWorkoutRecordedSets = (
     }
   }, [recordedSets, tracked, track]);
 
-  const items = useMemo<WorkoutRecordedSet[]>(
+  const items = useMemo<WorkoutPlanRecordedSet[]>(
     () =>
       recordedSets.map((recorded) => {
         const liveEvent = statusByRecordedSet[recorded.recordedSetId];

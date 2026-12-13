@@ -1,6 +1,6 @@
 import type {
   CreateWorkoutPlanValues,
-  GenerateWorkoutValues,
+  GenerateWorkoutPlanValues,
   WorkoutGenerationPreview,
   UpdateWorkoutPlanValues,
   WorkoutPlanWithExercises,
@@ -29,7 +29,9 @@ export const workoutPlanApi = {
   create: (data: CreateWorkoutPlanValues): Promise<WorkoutPlanWithExercises> =>
     apiClient.post<WorkoutPlanWithExercises>(WORKOUT_PLAN_ROUTES.list, data),
 
-  generate: (data: GenerateWorkoutValues): Promise<WorkoutGenerationPreview> =>
+  generate: (
+    data: GenerateWorkoutPlanValues,
+  ): Promise<WorkoutGenerationPreview> =>
     apiClient.post<WorkoutGenerationPreview>(
       WORKOUT_PLAN_ROUTES.generate,
       data,

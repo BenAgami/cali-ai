@@ -46,12 +46,12 @@ describe("GET /api/workout-plans/:id/recorded-sets", () => {
 
   it("lists recorded sets newest first with status, outcome and band, without formScore", async () => {
     const { userId, token } = await newUser();
-    const workout = await newWorkoutPlan(userId);
+    const workoutPlan = await newWorkoutPlan(userId);
     const older = await prisma.recordedSet.create({
       data: {
         userId,
         exerciseId,
-        workoutPlanId: workout.id,
+        workoutPlanId: workoutPlan.id,
         setNumber: 1,
         performedAt: new Date("2026-11-09T10:00:00Z"),
         processingStatus: ProcessingStatus.COMPLETED,
@@ -65,7 +65,7 @@ describe("GET /api/workout-plans/:id/recorded-sets", () => {
       data: {
         userId,
         exerciseId,
-        workoutPlanId: workout.id,
+        workoutPlanId: workoutPlan.id,
         setNumber: 2,
         performedAt: new Date("2026-11-09T10:05:00Z"),
         processingStatus: ProcessingStatus.PROCESSING,
@@ -74,7 +74,7 @@ describe("GET /api/workout-plans/:id/recorded-sets", () => {
       select: { id: true },
     });
 
-    const response = await getRecordedSets(app, token, workout.id);
+    const response = await getRecordedSets(app, token, workoutPlan.id);
 
     expect(response.status).toBe(StatusCodes.OK);
     expect(response.body.data.items).toHaveLength(2);
@@ -95,18 +95,18 @@ describe("GET /api/workout-plans/:id/recorded-sets", () => {
 
   it("filters to one run when workoutRunId is given and exposes workoutRunId", async () => {
     const { userId, token } = await newUser();
-    const workout = await newWorkoutPlan(userId);
+    const workoutPlan = await newWorkoutPlan(userId);
     const runA = await prisma.workoutRun.create({
-      data: { userId, workoutPlanId: workout.id },
+      data: { userId, workoutPlanId: workoutPlan.id },
     });
     const runB = await prisma.workoutRun.create({
-      data: { userId, workoutPlanId: workout.id },
+      data: { userId, workoutPlanId: workoutPlan.id },
     });
     const inRunA = await prisma.recordedSet.create({
       data: {
         userId,
         exerciseId,
-        workoutPlanId: workout.id,
+        workoutPlanId: workoutPlan.id,
         workoutRunId: runA.id,
         setNumber: 1,
         processingStatus: ProcessingStatus.PROCESSING,
@@ -117,15 +117,15 @@ describe("GET /api/workout-plans/:id/recorded-sets", () => {
       data: {
         userId,
         exerciseId,
-        workoutPlanId: workout.id,
+        workoutPlanId: workoutPlan.id,
         workoutRunId: runB.id,
         setNumber: 1,
         processingStatus: ProcessingStatus.PROCESSING,
       },
     });
 
-    const all = await getRecordedSets(app, token, workout.id);
-    const filtered = await getRecordedSets(app, token, workout.id, {
+    const all = await getRecordedSets(app, token, workoutPlan.id);
+    const filtered = await getRecordedSets(app, token, workoutPlan.id, {
       workoutRunId: runA.id,
     });
 
@@ -140,12 +140,12 @@ describe("GET /api/workout-plans/:id/recorded-sets", () => {
 
   it("omits PENDING recorded sets, which never received a capture", async () => {
     const { userId, token } = await newUser();
-    const workout = await newWorkoutPlan(userId);
+    const workoutPlan = await newWorkoutPlan(userId);
     await prisma.recordedSet.create({
       data: {
         userId,
         exerciseId,
-        workoutPlanId: workout.id,
+        workoutPlanId: workoutPlan.id,
         setNumber: 1,
         processingStatus: ProcessingStatus.PENDING,
       },
@@ -154,14 +154,14 @@ describe("GET /api/workout-plans/:id/recorded-sets", () => {
       data: {
         userId,
         exerciseId,
-        workoutPlanId: workout.id,
+        workoutPlanId: workoutPlan.id,
         setNumber: 2,
         processingStatus: ProcessingStatus.PROCESSING,
       },
       select: { id: true },
     });
 
-    const response = await getRecordedSets(app, token, workout.id);
+    const response = await getRecordedSets(app, token, workoutPlan.id);
 
     expect(
       response.body.data.items.map(
@@ -172,9 +172,9 @@ describe("GET /api/workout-plans/:id/recorded-sets", () => {
 
   it("returns an empty list for a workout with no recorded sets", async () => {
     const { userId, token } = await newUser();
-    const workout = await newWorkoutPlan(userId);
+    const workoutPlan = await newWorkoutPlan(userId);
 
-    const response = await getRecordedSets(app, token, workout.id);
+    const response = await getRecordedSets(app, token, workoutPlan.id);
 
     expect(response.status).toBe(StatusCodes.OK);
     expect(response.body.data.items).toEqual([]);
@@ -183,13 +183,13 @@ describe("GET /api/workout-plans/:id/recorded-sets", () => {
 
   it("pages with limit and offset and reports hasMore and nextOffset", async () => {
     const { userId, token } = await newUser();
-    const workout = await newWorkoutPlan(userId);
+    const workoutPlan = await newWorkoutPlan(userId);
     for (const setNumber of [1, 2, 3]) {
       await prisma.recordedSet.create({
         data: {
           userId,
           exerciseId,
-          workoutPlanId: workout.id,
+          workoutPlanId: workoutPlan.id,
           setNumber,
           performedAt: new Date(`2026-11-09T10:0${setNumber}:00Z`),
           processingStatus: ProcessingStatus.PROCESSING,
@@ -197,8 +197,10 @@ describe("GET /api/workout-plans/:id/recorded-sets", () => {
       });
     }
 
-    const first = await getRecordedSets(app, token, workout.id, { limit: 2 });
-    const second = await getRecordedSets(app, token, workout.id, {
+    const first = await getRecordedSets(app, token, workoutPlan.id, {
+      limit: 2,
+    });
+    const second = await getRecordedSets(app, token, workoutPlan.id, {
       limit: 2,
       offset: 2,
     });
@@ -218,9 +220,9 @@ describe("GET /api/workout-plans/:id/recorded-sets", () => {
 
   it("defaults the page size to 50", async () => {
     const { userId, token } = await newUser();
-    const workout = await newWorkoutPlan(userId);
+    const workoutPlan = await newWorkoutPlan(userId);
 
-    const response = await getRecordedSets(app, token, workout.id);
+    const response = await getRecordedSets(app, token, workoutPlan.id);
 
     expect(response.body.data.page).toMatchObject({ limit: 50, offset: 0 });
   });
@@ -231,9 +233,9 @@ describe("GET /api/workout-plans/:id/recorded-sets", () => {
     { offset: -1 },
   ])("returns 400 for invalid paging %j", async (query) => {
     const { userId, token } = await newUser();
-    const workout = await newWorkoutPlan(userId);
+    const workoutPlan = await newWorkoutPlan(userId);
 
-    const response = await getRecordedSets(app, token, workout.id, query);
+    const response = await getRecordedSets(app, token, workoutPlan.id, query);
 
     expect(response.status).toBe(StatusCodes.BAD_REQUEST);
   });
@@ -241,9 +243,9 @@ describe("GET /api/workout-plans/:id/recorded-sets", () => {
   it("returns 404 for another user's workout", async () => {
     const owner = await newUser();
     const other = await newUser();
-    const workout = await newWorkoutPlan(owner.userId);
+    const workoutPlan = await newWorkoutPlan(owner.userId);
 
-    const response = await getRecordedSets(app, other.token, workout.id);
+    const response = await getRecordedSets(app, other.token, workoutPlan.id);
 
     expect(response.status).toBe(StatusCodes.NOT_FOUND);
   });

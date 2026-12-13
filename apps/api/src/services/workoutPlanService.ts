@@ -73,7 +73,7 @@ export class WorkoutPlanService {
 
   async listWorkoutPlans(input: ListWorkoutPlansInput) {
     const userId = await getUserIdByUuid(this.prisma, input.userUuid);
-    const workouts = await this.prisma.workoutPlan.findMany({
+    const workoutPlans = await this.prisma.workoutPlan.findMany({
       where: { userId },
       orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
       skip: input.offset,
@@ -81,17 +81,17 @@ export class WorkoutPlanService {
       include: workoutPlanInclude,
     });
 
-    return paginate(workouts, input.limit, input.offset);
+    return paginate(workoutPlans, input.limit, input.offset);
   }
 
   async getWorkoutPlanById(userUuid: string, workoutPlanId: number) {
     const userId = await getUserIdByUuid(this.prisma, userUuid);
-    const workout = await this.prisma.workoutPlan.findFirst({
+    const workoutPlan = await this.prisma.workoutPlan.findFirst({
       where: { id: workoutPlanId, userId },
       include: workoutPlanInclude,
     });
-    if (!workout) throw new NotFoundError("Workout not found");
-    return workout;
+    if (!workoutPlan) throw new NotFoundError("Workout not found");
+    return workoutPlan;
   }
 
   async createWorkoutPlan(userUuid: string, data: CreateWorkoutPlanValues) {
@@ -215,11 +215,11 @@ export class WorkoutPlanService {
    */
   async startWorkoutRun(userUuid: string, workoutPlanId: number) {
     const userId = await getUserIdByUuid(this.prisma, userUuid);
-    const workout = await this.prisma.workoutPlan.findFirst({
+    const workoutPlan = await this.prisma.workoutPlan.findFirst({
       where: { id: workoutPlanId, userId },
       select: { id: true },
     });
-    if (!workout) throw new NotFoundError("Workout not found");
+    if (!workoutPlan) throw new NotFoundError("Workout not found");
 
     const resumeCutoff = new Date(Date.now() - RUN_RESUME_WINDOW_MS);
     const openRun = { userId, workoutPlanId, completedAt: null };

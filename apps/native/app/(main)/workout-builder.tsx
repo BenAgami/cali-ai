@@ -19,9 +19,9 @@ import DraggableFlatList, {
 import AiDisclaimer from "@src/components/AiDisclaimer";
 import { useTheme } from "@src/context/ThemeContext";
 import {
-  useWorkoutBuilder,
+  useWorkoutPlanBuilder,
   type DraftExercise,
-} from "@src/hooks/useWorkoutBuilder";
+} from "@src/hooks/useWorkoutPlanBuilder";
 import WorkoutExerciseRow from "@src/components/WorkoutExerciseRow";
 import { consumePickedExercise } from "@src/state/pickedExerciseStore";
 
@@ -33,12 +33,12 @@ type BuilderParams = {
 const BUILDER_PATH = "/workout-builder";
 const CATALOG_PATH = "/exercise-catalog";
 
-const WorkoutBuilderScreen: React.FC = () => {
+const WorkoutPlanBuilderScreen: React.FC = () => {
   const { colors } = useTheme();
   const params = useLocalSearchParams<BuilderParams>();
   const workoutPlanId = params.id ? Number(params.id) : undefined;
 
-  const builder = useWorkoutBuilder({
+  const builder = useWorkoutPlanBuilder({
     workoutPlanId,
     isFromGeneration: params.fromGeneration === "1",
   });
@@ -236,7 +236,7 @@ const WorkoutBuilderScreen: React.FC = () => {
   );
 };
 
-export default WorkoutBuilderScreen;
+export default WorkoutPlanBuilderScreen;
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },

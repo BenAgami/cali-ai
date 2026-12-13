@@ -8,30 +8,30 @@ export interface WorkoutPlanDto {
 }
 
 export class WorkoutPlanBuilder {
-  private workout: WorkoutPlanDto;
+  private workoutPlan: WorkoutPlanDto;
 
   constructor() {
-    this.workout = {
+    this.workoutPlan = {
       name: "Push Day",
       exercises: [{ exerciseId: 0, sets: 3, reps: 10, restSecs: 60 }],
     };
   }
 
   setName(name?: string): WorkoutPlanBuilder {
-    this.workout.name = name;
+    this.workoutPlan.name = name;
     return this;
   }
 
   setExercises(exercises: WorkoutExerciseDto[]): WorkoutPlanBuilder {
-    this.workout.exercises = exercises;
+    this.workoutPlan.exercises = exercises;
     return this;
   }
 
   build(): WorkoutPlanDto {
     return {
-      ...this.workout,
-      exercises: this.workout.exercises
-        ? [...this.workout.exercises]
+      ...this.workoutPlan,
+      exercises: this.workoutPlan.exercises
+        ? [...this.workoutPlan.exercises]
         : undefined,
     };
   }

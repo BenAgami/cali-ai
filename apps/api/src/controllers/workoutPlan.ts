@@ -3,7 +3,7 @@ import { StatusCodes } from "http-status-codes";
 
 import type {
   CreateWorkoutPlanValues,
-  GenerateWorkoutValues,
+  GenerateWorkoutPlanValues,
   RecordedSetsQuery,
   UpdateWorkoutPlanValues,
 } from "@repo/common";
@@ -65,7 +65,7 @@ export const getWorkoutPlanById = async (
   if (!userUuid) return;
 
   const workoutPlanId = Number(req.params.id);
-  const workout = await workoutPlanService.getWorkoutPlanById(
+  const workoutPlan = await workoutPlanService.getWorkoutPlanById(
     userUuid,
     workoutPlanId,
   );
@@ -73,7 +73,7 @@ export const getWorkoutPlanById = async (
   res.status(StatusCodes.OK).json({
     success: true,
     message: "Workout retrieved successfully",
-    data: workout,
+    data: workoutPlan,
   });
 };
 
@@ -113,7 +113,7 @@ export const createWorkoutPlan = async (
   const userUuid = requireUserUuid(req, res);
   if (!userUuid) return;
 
-  const workout = await workoutPlanService.createWorkoutPlan(
+  const workoutPlan = await workoutPlanService.createWorkoutPlan(
     userUuid,
     req.body,
   );
@@ -121,7 +121,7 @@ export const createWorkoutPlan = async (
   res.status(StatusCodes.CREATED).json({
     success: true,
     message: "Workout created successfully",
-    data: workout,
+    data: workoutPlan,
   });
 };
 
@@ -137,7 +137,7 @@ export const updateWorkoutPlan = async (
   if (!userUuid) return;
 
   const workoutPlanId = Number(req.params.id);
-  const workout = await workoutPlanService.updateWorkoutPlan(
+  const workoutPlan = await workoutPlanService.updateWorkoutPlan(
     userUuid,
     workoutPlanId,
     req.body,
@@ -146,7 +146,7 @@ export const updateWorkoutPlan = async (
   res.status(StatusCodes.OK).json({
     success: true,
     message: "Workout updated successfully",
-    data: workout,
+    data: workoutPlan,
   });
 };
 
@@ -171,7 +171,7 @@ export const deleteWorkoutPlan = async (
  * Start a workout run (create an in-progress run)
  * @route POST /api/workout-plans/:id/runs
  */
-export const startWorkout = async (
+export const startWorkoutRun = async (
   req: Request<WorkoutPlanIdParam>,
   res: Response,
 ) => {
@@ -192,7 +192,7 @@ export const startWorkout = async (
  * Complete a workout run
  * @route PATCH /api/workout-plans/:id/runs/:runId
  */
-export const completeWorkout = async (
+export const completeWorkoutRun = async (
   req: Request<WorkoutRunIdParam>,
   res: Response,
 ) => {
@@ -216,8 +216,8 @@ export const completeWorkout = async (
  * Generate an AI workout preview
  * @route POST /api/workout-plans/generate
  */
-export const generateWorkout = async (
-  req: Request<WorkoutPlanIdParam, unknown, GenerateWorkoutValues>,
+export const generateWorkoutPlan = async (
+  req: Request<WorkoutPlanIdParam, unknown, GenerateWorkoutPlanValues>,
   res: Response,
 ) => {
   const userUuid = requireUserUuid(req, res);

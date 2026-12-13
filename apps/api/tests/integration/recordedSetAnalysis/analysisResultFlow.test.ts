@@ -75,14 +75,14 @@ describe("recorded set analysis result flow (FORM-08)", () => {
   });
 
   it("goes from capture to a stored result readable over HTTP", async () => {
-    const workout = await createWorkoutPlanFixture(prisma, {
+    const workoutPlan = await createWorkoutPlanFixture(prisma, {
       userId,
       exercises: [{ exerciseId, position: 1 }],
     });
 
     const created = await createRecordedSet(app, token, {
       exerciseCode: "push_up",
-      workoutPlanId: workout.id,
+      workoutPlanId: workoutPlan.id,
       setNumber: 1,
     });
     expect(created.status).toBe(StatusCodes.CREATED);
@@ -130,7 +130,7 @@ describe("recorded set analysis result flow (FORM-08)", () => {
     expect(analysis.body.data.summary).toMatch(/5 reps/);
     expect(JSON.stringify(analysis.body)).not.toContain("formScore");
 
-    const recorded = await getRecordedSets(app, token, workout.id);
+    const recorded = await getRecordedSets(app, token, workoutPlan.id);
     expect(recorded.status).toBe(StatusCodes.OK);
     expect(recorded.body.data.items).toHaveLength(1);
     expect(recorded.body.data.items[0]).toMatchObject({

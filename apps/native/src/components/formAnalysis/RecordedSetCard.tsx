@@ -5,7 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import AnalysingRow from "@src/components/formAnalysis/AnalysingRow";
 import BandBadge from "@src/components/formAnalysis/BandBadge";
 import { useTheme } from "@src/context/ThemeContext";
-import type { WorkoutRecordedSet } from "@src/hooks/useWorkoutRecordedSets";
+import type { WorkoutPlanRecordedSet } from "@src/hooks/useWorkoutPlanRecordedSets";
 import { baseColors } from "@src/theme/colors";
 import {
   NEW_BADGE,
@@ -16,7 +16,7 @@ import {
 const CHEVRON_SIZE = 20;
 
 interface RecordedSetCardProps {
-  item: WorkoutRecordedSet;
+  item: WorkoutPlanRecordedSet;
   onOpen: (recordedSetId: number) => void;
   onRetry: (recordedSetId: number) => void;
   isRetrying: boolean;

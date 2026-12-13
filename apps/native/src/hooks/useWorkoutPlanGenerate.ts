@@ -4,7 +4,7 @@ import { StatusCodes } from "http-status-codes";
 
 import { ApiError } from "@src/api";
 import { useCreateWorkoutPlan } from "@src/hooks/mutations/useCreateWorkoutPlan";
-import { useGenerateWorkout } from "@src/hooks/mutations/useGenerateWorkout";
+import { useGenerateWorkoutPlan } from "@src/hooks/mutations/useGenerateWorkoutPlan";
 import { useAiPrerequisiteSteps } from "@src/hooks/useAiPrerequisiteSteps";
 import {
   AI_ALREADY_SAVED_TEXT,
@@ -13,7 +13,7 @@ import {
 import { GENERIC_ERROR_MESSAGE } from "@src/constants/messages";
 import { setGeneratedPlan } from "@src/state/generatedPlanStore";
 import {
-  generateWorkoutSchema,
+  generateWorkoutPlanSchema,
   type WorkoutGenerationPreview,
 } from "@repo/common";
 
@@ -31,19 +31,19 @@ const formatPreviewRow = (
   return `${ex.exercise.displayName} — ${volume} · ${ex.restSecs}s rest`;
 };
 
-export const useWorkoutGenerate = () => {
+export const useWorkoutPlanGenerate = () => {
   const prerequisites = useAiPrerequisiteSteps();
   const { step, refetch } = prerequisites;
 
   const [goalText, setGoalText] = useState("");
   const [preview, setPreview] = useState<WorkoutGenerationPreview | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const generateMutation = useGenerateWorkout();
+  const generateMutation = useGenerateWorkoutPlan();
   const createMutation = useCreateWorkoutPlan();
 
   const canGenerate =
     step === "READY" &&
-    generateWorkoutSchema.safeParse({ goalText }).success &&
+    generateWorkoutPlanSchema.safeParse({ goalText }).success &&
     !generateMutation.isPending;
 
   const runGenerate = () => {

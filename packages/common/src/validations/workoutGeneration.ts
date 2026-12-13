@@ -2,10 +2,12 @@ import { z } from "zod";
 
 import { exerciseSummarySchema } from "./exercise";
 
-export const generateWorkoutSchema = z.object({
+export const generateWorkoutPlanSchema = z.object({
   goalText: z.string().trim().min(3).max(500),
 });
-export type GenerateWorkoutValues = z.infer<typeof generateWorkoutSchema>;
+export type GenerateWorkoutPlanValues = z.infer<
+  typeof generateWorkoutPlanSchema
+>;
 
 export const generatedWorkoutExerciseSchema = z.object({
   exerciseId: z.number().int(),

@@ -8,7 +8,7 @@ import type {
 
 export type ExecutionPhase = "working" | "resting" | "complete";
 
-export interface UseWorkoutExecutionResult {
+export interface UseWorkoutPlanExecutionResult {
   phase: ExecutionPhase;
   currentExerciseIndex: number;
   currentSet: number;
@@ -22,10 +22,10 @@ export interface UseWorkoutExecutionResult {
   skipRest: () => void;
 }
 
-export const useWorkoutExecution = (
-  workout: WorkoutPlanWithExercises | undefined,
-): UseWorkoutExecutionResult => {
-  const exercises = workout?.exercises ?? [];
+export const useWorkoutPlanExecution = (
+  workoutPlan: WorkoutPlanWithExercises | undefined,
+): UseWorkoutPlanExecutionResult => {
+  const exercises = workoutPlan?.exercises ?? [];
   const [exerciseIndex, setExerciseIndex] = useState(0);
   const [setNumber, setSetNumber] = useState(1);
   const [phase, setPhase] = useState<ExecutionPhase>("working");
@@ -75,9 +75,9 @@ export const useWorkoutExecution = (
     if (phase !== "working") return;
 
     const isLastSetOfExercise = setNumber >= currentExercise.sets;
-    const isLastExerciseOfWorkout = exerciseIndex >= exercises.length - 1;
+    const isLastExerciseOfWorkoutPlan = exerciseIndex >= exercises.length - 1;
 
-    if (isLastSetOfExercise && isLastExerciseOfWorkout) {
+    if (isLastSetOfExercise && isLastExerciseOfWorkoutPlan) {
       setPhase("complete");
       return;
     }
