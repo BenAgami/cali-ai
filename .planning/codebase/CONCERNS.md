@@ -87,13 +87,6 @@ last_mapped_at: 2026-12-13
 - Trigger: Concurrent retry requests for the same failed set.
 - Workaround: The `updateMany` guard on `FAILED` status limits the damage to one successful retry.
 
-**Access-token errors use the wrong status for bad signatures:**
-
-- Symptoms: `authenticateToken` returns `ForbiddenError` (403) for invalid or tampered tokens and 401 only for expired ones. The native client's refresh-and-retry path is keyed on 401, so a tampered token is never refreshed.
-- Files: `apps/api/src/middlewares/auth/authentication.ts`, `apps/native/src/api/client.ts`
-- Trigger: A token signed with an old secret after a rotation, or a corrupted token in SecureStore.
-- Workaround: The user must log in again. The error message also includes the raw JWT error text.
-
 ## Security Considerations
 
 **Rate limiting is per process, IP-based and incomplete:**
