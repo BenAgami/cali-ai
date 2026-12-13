@@ -17,39 +17,42 @@ const formatDate = (iso: string): string => {
 const formatExerciseCount = (n: number): string =>
   n === 1 ? "1 exercise" : `${n} exercises`;
 
-export interface WorkoutCardProps {
-  workout: WorkoutPlanWithExercises;
+export interface WorkoutPlanCardProps {
+  workoutPlan: WorkoutPlanWithExercises;
   onPress: (workoutPlanId: number) => void;
 }
 
-const WorkoutCard: React.FC<WorkoutCardProps> = ({ workout, onPress }) => {
+const WorkoutPlanCard: React.FC<WorkoutPlanCardProps> = ({
+  workoutPlan,
+  onPress,
+}) => {
   const { colors } = useTheme();
   return (
     <Pressable
-      onPress={() => onPress(workout.id)}
+      onPress={() => onPress(workoutPlan.id)}
       style={({ pressed }) => [
         styles.card,
         { backgroundColor: colors.surface, opacity: pressed ? 0.85 : 1 },
       ]}
       accessibilityRole="button"
-      accessibilityLabel={`Workout ${workout.name}, ${workout.exercises.length} exercises`}
+      accessibilityLabel={`Workout ${workoutPlan.name}, ${workoutPlan.exercises.length} exercises`}
     >
       <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
-        {workout.name}
+        {workoutPlan.name}
       </Text>
       <View style={styles.metaRow}>
         <Text style={[styles.meta, { color: colors.text }]}>
-          {formatExerciseCount(workout.exercises.length)}
+          {formatExerciseCount(workoutPlan.exercises.length)}
         </Text>
         <Text style={[styles.meta, { color: colors.text, opacity: 0.5 }]}>
-          {formatDate(workout.updatedAt)}
+          {formatDate(workoutPlan.updatedAt)}
         </Text>
       </View>
     </Pressable>
   );
 };
 
-export default WorkoutCard;
+export default WorkoutPlanCard;
 
 const styles = StyleSheet.create({
   card: {

@@ -16,7 +16,7 @@ import { ScreenHeader } from "@repo/ui";
 import { useTheme } from "@src/context/ThemeContext";
 import { useWorkoutPlans } from "@src/hooks/queries/useWorkoutPlans";
 import { workoutPlanKeys } from "@src/api";
-import WorkoutCard from "@src/components/WorkoutCard";
+import WorkoutPlanCard from "@src/components/WorkoutPlanCard";
 
 const WorkoutsTab: React.FC = () => {
   const { colors } = useTheme();
@@ -75,7 +75,7 @@ const WorkoutsTab: React.FC = () => {
           data={data?.items ?? []}
           keyExtractor={(item) => String(item.id)}
           renderItem={({ item }) => (
-            <WorkoutCard workout={item} onPress={handleCardPress} />
+            <WorkoutPlanCard workoutPlan={item} onPress={handleCardPress} />
           )}
           contentContainerStyle={styles.listContent}
           ListEmptyComponent={

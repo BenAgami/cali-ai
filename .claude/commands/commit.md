@@ -84,5 +84,5 @@ crashed mid-job and left no tombstone.
 chore(deps): upgrade Prisma to 7.1.2
 
 Picks up the fix for the N+1 query regression introduced in 7.1.0
-that was causing slow list queries on WorkoutSession.
+that was causing slow list queries on RecordedSet.
 ```
