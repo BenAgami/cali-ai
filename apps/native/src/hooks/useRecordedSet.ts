@@ -119,6 +119,9 @@ const toUploadErrorCode = (error: unknown): UploadErrorCode => {
   return "UPLOAD_FAILED";
 };
 
+const isNotFoundError = (error: unknown): boolean =>
+  error instanceof ApiError && error.status === Number(StatusCodes.NOT_FOUND);
+
 const createRecordedSetForSet = async (input: CreateRecordedSetValues) => {
   try {
     return await recordedSetsApi.create(input);
@@ -323,8 +326,8 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
     if (!payload) return;
     setUploadErrorCode(null);
     setStage("uploading");
-    try {
-      recordedSetIdRef.current ??= (
+    const createSet = async () =>
+      (
         await createRecordedSetForSet({
           exerciseCode,
           workoutPlanId: workoutPlanId ?? undefined,
@@ -333,8 +336,18 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
           clientRequestId: clientRequestIdRef.current ?? undefined,
         })
       ).id;
+    try {
+      const savedId = recordedSetIdRef.current;
+      recordedSetIdRef.current = savedId ?? (await createSet());
+      const accepted = await submitOrRestart(
+        recordedSetIdRef.current,
+        payload,
+      ).catch(async (error: unknown) => {
+        if (savedId === null || !isNotFoundError(error)) throw error;
+        recordedSetIdRef.current = await createSet();
+        return submitOrRestart(recordedSetIdRef.current, payload);
+      });
       const recordedSetId = recordedSetIdRef.current;
-      const accepted = await submitOrRestart(recordedSetId, payload);
       track({
         recordedSetId,
         jobId: accepted.jobId,
@@ -354,10 +367,7 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
       setStage("submitted");
       onSubmittedRef.current();
     } catch (error) {
-      if (
-        error instanceof ApiError &&
-        error.status === Number(StatusCodes.NOT_FOUND)
-      ) {
+      if (isNotFoundError(error)) {
         recordedSetIdRef.current = null;
       }
       setUploadErrorCode(toUploadErrorCode(error));
