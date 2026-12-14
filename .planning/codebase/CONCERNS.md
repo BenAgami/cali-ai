@@ -59,7 +59,12 @@ last_mapped_at: 2026-12-13
 
 ## Known Bugs
 
-None open.
+**4xx errors without a code are labelled `INTERNAL_ERROR`:**
+
+- Symptoms: The error handler sets `code` to `"INTERNAL_ERROR"` whenever the thrown error has no string `code`. `ApiError`'s `code` is optional, and most typed 4xx errors are thrown without one (for example `ConflictError(ONLY_FAILED_RETRYABLE_MESSAGE)` in `restartRun`), so a client gets a 409 or 404 whose `code` says internal error.
+- Files: `apps/api/src/middlewares/errorHandler.ts`, `apps/api/src/errors/ApiError.ts`
+- Trigger: Any typed 4xx error thrown without a code.
+- Workaround: Clients key off the HTTP status and `message`; the native app branches on `code` only for the errors that set one.
 
 ## Security Considerations
 
@@ -242,13 +247,6 @@ None open.
 - Files: `apps/native/src/api/client.ts`, `apps/native/src/hooks/usePoseCheck.ts`, `apps/native/src/hooks/useWorkoutPlanExecution.ts`
 - Risk: Refresh and 401/403 handling regressions reach users unnoticed.
 - Priority: High
-
-**Concurrent retries of the same recorded set:**
-
-- What's not tested: Two concurrent retry requests for the same FAILED recorded set. The concurrent refresh, generation cap and retry cap races are covered; a repeat retry of one set is tested only sequentially.
-- Files: `apps/api/src/services/analysisStateService.ts` (`restartRun`)
-- Risk: A regression in the user row lock or the `FAILED` guard could let both retries through undetected.
-- Priority: Medium
 
 **Redis outage behavior:**
 
