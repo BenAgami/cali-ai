@@ -219,17 +219,23 @@ describe("AnalysisStateService.restartRun", () => {
     prisma.analysisRetry.count.mockResolvedValue(0);
   });
 
-  it("requires a stored capture", async () => {
+  it("requires a stored capture, read under the user lock", async () => {
     prisma.poseCapture.findFirst.mockResolvedValue(null);
 
     await expect(service.restartRun(5, JOB, USER_ID)).rejects.toThrow(
       new ConflictError("No stored capture to retry for this recorded set"),
     );
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(prisma.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
+      prisma.poseCapture.findFirst.mock.invocationCallOrder[0],
+    );
     expect(prisma.poseCapture.findFirst).toHaveBeenCalledWith({
       where: { recordedSetId: 5, keypoints: { not: null } },
       select: { id: true },
     });
+    expect(prisma.analysisRetry.count).not.toHaveBeenCalled();
     expect(prisma.recordedSet.updateMany).not.toHaveBeenCalled();
+    expect(publishAnalysisEvent).not.toHaveBeenCalled();
   });
 
   it("locks the user before counting the last 24 hours of retries", async () => {

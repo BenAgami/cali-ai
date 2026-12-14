@@ -176,19 +176,18 @@ export class AnalysisStateService {
     jobId: string,
     userId: number,
   ): Promise<{ captureId: number }> {
-    const stored = await this.prisma.poseCapture.findFirst({
-      where: { recordedSetId, keypoints: { not: null } },
-      select: { id: true },
-    });
-
-    if (!stored) {
-      throw new ConflictError(
-        "No stored capture to retry for this recorded set",
-      );
-    }
-
-    await this.prisma.$transaction(async (tx) => {
+    const captureId = await this.prisma.$transaction(async (tx) => {
       await lockUserRow(tx, userId);
+
+      const stored = await tx.poseCapture.findFirst({
+        where: { recordedSetId, keypoints: { not: null } },
+        select: { id: true },
+      });
+      if (!stored) {
+        throw new ConflictError(
+          "No stored capture to retry for this recorded set",
+        );
+      }
 
       const acceptedRetryCount = await tx.analysisRetry.count({
         where: { recordedSet: { userId }, createdAt: { gte: dayAgo() } },
@@ -209,11 +208,12 @@ export class AnalysisStateService {
       }
 
       await tx.analysisRetry.create({ data: { recordedSetId } });
+      return stored.id;
     });
 
     await this.publishSnapshot(recordedSetId, logger);
 
-    return { captureId: stored.id };
+    return { captureId };
   }
 
   async advanceStage(
