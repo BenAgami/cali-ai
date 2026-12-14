@@ -66,13 +66,6 @@ last_mapped_at: 2026-12-13
 - Trigger: Redis restarts while a capture is being submitted or while a status event is published.
 - Workaround: The enqueue path fails the run (`ENQUEUE_FAILED`) and returns 503, so runs do not get stuck. The comments are misleading and should be corrected.
 
-**Stored capture check in `restartRun` is outside the transaction:**
-
-- Symptoms: `restartRun` looks for a stored `PoseCapture` before the quota transaction. If the row changes in between, the retry is queued against a capture id that no longer matches.
-- Files: `apps/api/src/services/analysisStateService.ts` (`restartRun`)
-- Trigger: Concurrent retry requests for the same failed set.
-- Workaround: The `updateMany` guard on `FAILED` status limits the damage to one successful retry.
-
 ## Security Considerations
 
 **Rate limiting is per process, IP-based and incomplete:**
