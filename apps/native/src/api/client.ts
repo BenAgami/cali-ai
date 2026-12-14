@@ -94,40 +94,50 @@ const parseResponse = async <T>(res: Response): Promise<T> => {
   return json.data as T;
 };
 
+const refreshTokens = async (): Promise<boolean> => {
+  const refreshToken = await tokenStore.getRefreshToken();
+  if (!refreshToken) return false;
+
+  try {
+    const refreshRes = await sendRequest(
+      "/api/auth/refresh",
+      { method: "POST", body: JSON.stringify({ refreshToken }) },
+      false,
+    );
+    if (!refreshRes.ok) return false;
+
+    const refreshJson = (await refreshRes.json()) as Record<string, unknown>;
+    const data = refreshJson?.data as Record<string, unknown> | undefined;
+    if (typeof data?.token !== "string") return false;
+
+    await tokenStore.setTokens(
+      data.token,
+      typeof data.refreshToken === "string" ? data.refreshToken : undefined,
+    );
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+let inFlightRefresh: Promise<boolean> | null = null;
+
+const refreshTokensOnce = (): Promise<boolean> => {
+  inFlightRefresh ??= refreshTokens().finally(() => {
+    inFlightRefresh = null;
+  });
+  return inFlightRefresh;
+};
+
 const tryRefreshAndRetry = async <T>(
   path: string,
   init: RequestInit,
   timeoutMs?: number,
 ): Promise<T> => {
-  const refreshToken = await tokenStore.getRefreshToken();
-  if (refreshToken) {
-    try {
-      const refreshRes = await sendRequest(
-        "/api/auth/refresh",
-        { method: "POST", body: JSON.stringify({ refreshToken }) },
-        false,
-      );
-      if (refreshRes.ok) {
-        const refreshJson = (await refreshRes.json()) as Record<
-          string,
-          unknown
-        >;
-        const data = refreshJson?.data as Record<string, unknown> | undefined;
-        if (typeof data?.token === "string") {
-          await tokenStore.setTokens(
-            data.token,
-            typeof data.refreshToken === "string"
-              ? data.refreshToken
-              : undefined,
-          );
-
-          const retryRes = await sendRequest(path, init, true, timeoutMs);
-          return parseResponse<T>(retryRes);
-        }
-      }
-    } catch {
-      // refresh failed — fall through
-    }
+  const isRefreshed = await refreshTokensOnce();
+  if (isRefreshed) {
+    const retryRes = await sendRequest(path, init, true, timeoutMs);
+    return parseResponse<T>(retryRes);
   }
 
   await tokenStore.clearTokens();
