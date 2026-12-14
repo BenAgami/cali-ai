@@ -22,7 +22,7 @@ export const spec = new OpenApiGeneratorV31(
   openapi: "3.1.0",
   info: {
     title: "Cali AI API",
-    version: "0.5.0",
+    version: "0.5.1",
     description:
       "REST API for Cali AI — AI-powered calisthenics form feedback.\n\nAuthenticate via the `/auth/login` endpoint to obtain a Bearer token, then include it as `Authorization: Bearer <token>` on all protected routes.",
   },
