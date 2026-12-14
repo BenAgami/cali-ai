@@ -110,7 +110,7 @@ Expo Router file-based routing. Auth screens in `app/(auth)/`, main tabs in `app
 
 ## Planning Docs
 
-`.planning/` (`STATE.md`, `ROADMAP.md`, `REQUIREMENTS.md`) is only updated automatically by GSD commands. When work done outside GSD completes a requirement or phase, or adds or resolves a blocker, current-position item, or concern listed there, update the affected files in the same branch — never leave them for a later pass. Verify against the code before marking anything complete.
+`.planning/` (`STATE.md`, `ROADMAP.md`, `REQUIREMENTS.md`, `codebase/CONCERNS.md`) is updated automatically by GSD commands, but GSD isn't used for every change, so keep these files current yourself; don't wait for a GSD command to do it. When work done outside GSD completes a requirement or phase, changes the current position (a phase PR merges, a release is cut), or adds or resolves a blocker or concern listed there, update the affected files in the same branch — never leave them for a later pass. Verify against the code before marking anything complete.
 
 ## Releases
 
