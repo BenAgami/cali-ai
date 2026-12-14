@@ -59,8 +59,8 @@ describe("GET /api/me", () => {
   it("should return 401 if token is invalid", async () => {
     const response = await getMyUser(app, "invalid-token");
 
-    expect(response.status).toBe(StatusCodes.FORBIDDEN);
-    expect(response.body.message).toBe("Invalid token: jwt malformed");
+    expect(response.status).toBe(StatusCodes.UNAUTHORIZED);
+    expect(response.body.message).toBe("Invalid token");
   });
 
   it("should return 401 if token is expired", async () => {
@@ -72,6 +72,6 @@ describe("GET /api/me", () => {
     const response = await getMyUser(app, expiredToken);
 
     expect(response.status).toBe(StatusCodes.UNAUTHORIZED);
-    expect(response.body.message).toBe("Token expired: jwt expired");
+    expect(response.body.message).toBe("Token expired");
   });
 });
