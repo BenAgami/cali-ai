@@ -425,8 +425,9 @@ export class AnalysisStateService {
 
   /**
    * Publishes the recorded set's status event after a successful write. Never
-   * throws and never awaits the publish: `IORedis` queues commands while Redis
-   * is down, so awaiting would hang the caller. Queued publishes stay in order.
+   * throws and never awaits the publish. While Redis is down the shared
+   * `redisConnection` rejects the publish at once; the event is dropped and the
+   * rejection is only logged.
    */
   private async publishSnapshot(
     recordedSetId: number,
