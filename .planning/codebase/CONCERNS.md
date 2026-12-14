@@ -22,13 +22,6 @@ last_mapped_at: 2026-12-13
 - Impact: The cap (`AI_GENERATION_DAILY_CAP`, default 10) can be exceeded by parallel requests, and each overage costs LLM spend.
 - Fix approach: Reuse the `lockUserQuota` pattern inside a transaction around the count and the `workoutGeneration.create`.
 
-**Refresh-token rotation is not atomic:**
-
-- Issue: `RefreshTokenService.rotateRefreshToken` reads the token, then sets `revokedAt` with a plain `update` by id. Two concurrent refreshes with the same token can both pass the `revokedAt` check and both mint new tokens. The reuse-detection branch (revoke the whole family) then never fires for that race.
-- Files: `apps/api/src/services/refreshTokenService.ts`
-- Impact: Weakens the stolen-token detection that the family model is meant to provide.
-- Fix approach: Use a conditional `updateMany({ where: { id, revokedAt: null } })` and treat a count of 0 as reuse.
-
 **Refresh tokens and captured keypoints are never purged:**
 
 - Issue: No job deletes expired or revoked `RefreshToken` rows. `PoseCapture.keypoints` (Bytes) is kept for every recorded set. The only deletes are for findings, workout exercises and workout runs.
