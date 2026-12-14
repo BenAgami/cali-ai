@@ -1,4 +1,4 @@
-import { getPrismaClient } from "@repo/db";
+import { getPrismaClient, type Prisma } from "@repo/db";
 import type {
   ExerciseSummary,
   GenerateWorkoutPlanValues,
@@ -20,6 +20,7 @@ import {
   type PromptCatalogEntry,
 } from "../prompts/workoutPlanPrompt";
 import { getUserIdByUuid } from "../utils/getUserIdByUuid";
+import { lockUserRow } from "../utils/lockUserRow";
 import { toError } from "../utils/toError";
 import { validateGeneratedPlan } from "../utils/validateGeneratedPlan";
 
@@ -83,18 +84,23 @@ export class WorkoutGenerationService {
     const userId = await getUserIdByUuid(this.prisma, userUuid);
     const context = await aiPrerequisitesService.assertAiPrerequisites(userId);
 
-    const now = Date.now();
-    await this.assertUnderDailyCap(userId, now);
-    await this.assertNoneInFlight(userId, now);
     const catalog = await this.loadCatalog();
 
-    const generation = await this.prisma.workoutGeneration.create({
-      data: {
-        userId,
-        goalText: input.goalText,
-        promptVersion: WORKOUT_PLAN_PROMPT_VERSION,
-      },
-      select: { id: true },
+    const generation = await this.prisma.$transaction(async (tx) => {
+      await lockUserRow(tx, userId);
+
+      const now = Date.now();
+      await this.assertUnderDailyCap(tx, userId, now);
+      await this.assertNoneInFlight(tx, userId, now);
+
+      return tx.workoutGeneration.create({
+        data: {
+          userId,
+          goalText: input.goalText,
+          promptVersion: WORKOUT_PLAN_PROMPT_VERSION,
+        },
+        select: { id: true },
+      });
     });
     const log = createRunLogger(generation.id, userId);
     log.info({ goalTextLength: input.goalText.length }, "Generation started");
@@ -125,8 +131,12 @@ export class WorkoutGenerationService {
     }
   }
 
-  private async assertUnderDailyCap(userId: number, now: number) {
-    const generatedLast24hCount = await this.prisma.workoutGeneration.count({
+  private async assertUnderDailyCap(
+    tx: Prisma.TransactionClient,
+    userId: number,
+    now: number,
+  ) {
+    const generatedLast24hCount = await tx.workoutGeneration.count({
       where: { userId, createdAt: { gte: new Date(now - DAY_MS) } },
     });
     if (generatedLast24hCount >= env.aiGeneration.dailyCap) {
@@ -137,8 +147,12 @@ export class WorkoutGenerationService {
     }
   }
 
-  private async assertNoneInFlight(userId: number, now: number) {
-    const inFlight = await this.prisma.workoutGeneration.findFirst({
+  private async assertNoneInFlight(
+    tx: Prisma.TransactionClient,
+    userId: number,
+    now: number,
+  ) {
+    const inFlight = await tx.workoutGeneration.findFirst({
       where: {
         userId,
         status: "PENDING",

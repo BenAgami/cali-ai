@@ -15,13 +15,6 @@ last_mapped_at: 2026-12-13
 - Impact: A request holds a connection for up to a minute. If the client disconnects (app backgrounded), the server keeps spending LLM budget, and the two timeouts must stay ordered when either changes.
 - Fix approach: Acceptable at current scale. Move generation onto a queue with the analysis status-event pattern if generation latency or volume grows.
 
-**Daily generation cap is checked without a lock:**
-
-- Issue: `WorkoutGenerationService.assertUnderDailyCap` counts rows, then the run is created in a separate statement. Two concurrent requests can both pass the check. `AnalysisStateService` avoids this with `SELECT ... FOR UPDATE` on the user row (`lockUserQuota`).
-- Files: `apps/api/src/services/workoutGenerationService.ts` (`assertUnderDailyCap`, `assertNoneInFlight`), `apps/api/src/services/analysisStateService.ts` (`lockUserQuota`)
-- Impact: The cap (`AI_GENERATION_DAILY_CAP`, default 10) can be exceeded by parallel requests, and each overage costs LLM spend.
-- Fix approach: Reuse the `lockUserQuota` pattern inside a transaction around the count and the `workoutGeneration.create`.
-
 **Refresh tokens and captured keypoints are never purged:**
 
 - Issue: No job deletes expired or revoked `RefreshToken` rows. `PoseCapture.keypoints` (Bytes) is kept for every recorded set. The only deletes are for findings, workout exercises and workout runs.
