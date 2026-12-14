@@ -1,4 +1,3 @@
-import { setTimeout } from "timers/promises";
 import type { Application } from "express";
 import { StatusCodes } from "http-status-codes";
 
@@ -22,6 +21,7 @@ import {
   postGenerateWorkoutPlan,
 } from "../helpers/requestSender/workoutPlansRequests";
 import { createExercise } from "../helpers/db/exerciseHelper";
+import { waitForLockWaiters } from "../helpers/db/lockHelper";
 import { RegisterUserBuilder } from "../builders/registerUserBuilder";
 import { env } from "../../../src/config/env";
 
@@ -105,18 +105,6 @@ describe("POST /api/workout-plans/generate", () => {
     return user;
   };
 
-  const waitForLockWaiters = async (expected: number) => {
-    const deadline = Date.now() + 5000;
-    while (Date.now() < deadline) {
-      const [{ waiting }] = await prisma.$queryRaw<{ waiting: number }[]>`
-        SELECT count(*)::int AS waiting FROM pg_stat_activity
-        WHERE datname = current_database() AND wait_event_type = 'Lock'`;
-      if (waiting >= expected) return;
-      await setTimeout(20);
-    }
-    throw new Error(`Timed out waiting for ${expected} lock waiters`);
-  };
-
   const seedGenerations = (userId: number, count: number) =>
     prisma.workoutGeneration.createMany({
       data: Array.from({ length: count }, () => ({
@@ -135,7 +123,7 @@ describe("POST /api/workout-plans/generate", () => {
           Promise.resolve(postGenerateWorkoutPlan(app, GOAL, token)),
           Promise.resolve(postGenerateWorkoutPlan(app, GOAL, token)),
         ];
-        await waitForLockWaiters(2);
+        await waitForLockWaiters(prisma, 2);
         return requests;
       },
       { timeout: 10_000 },
