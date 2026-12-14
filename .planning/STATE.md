@@ -4,7 +4,7 @@ milestone: v1.0
 milestone_name: milestone
 status: complete
 stopped_at: Completed 05.2-14-PLAN.md (Phase 05.2 complete)
-last_updated: "2026-12-13T00:00:00.000Z"
+last_updated: "2026-12-14T00:00:00.000Z"
 progress:
   total_phases: 12
   completed_phases: 6
@@ -19,11 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-21)
 
 **Core value:** Users can record themselves doing calisthenics exercises and get actionable AI feedback on their form — what they did well and what to fix.
-**Current focus:** Phase 05.2 — fix-pr-review-findings-for-phase-5
+**Current focus:** Phase 5.1 — Training Data & Labeling (not started)
 
 ## Current Position
 
-Phase: 05.2 (fix-pr-review-findings-for-phase-5) — COMPLETE (device UAT 25/25 on 2026-12-13; merge PR #53 next)
+Phase: 05.2 (fix-pr-review-findings-for-phase-5) — COMPLETE and merged with Phase 5 in PR #53, released as `v0.5.0` (2026-12-13). Follow-up fixes (#54, #55, #58–#63, #65) released as `v0.5.1` (2026-12-14).
+Next: Phase 5.1 (Training Data & Labeling), starting with its open decisions (retention period and sampling, consent wording, minimum age and legal review).
 Plan: 14 of 14
 
 ## Performance Metrics
@@ -167,6 +168,6 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-12-13
-Stopped at: Completed 05.2-14-PLAN.md (Phase 05.2 complete)
+Last session: 2026-12-14
+Stopped at: Released `v0.5.1`; Phase 5.1 not started
 Resume file: None
