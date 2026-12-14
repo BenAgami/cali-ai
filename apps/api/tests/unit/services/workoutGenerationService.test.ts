@@ -149,6 +149,47 @@ describe("WorkoutGenerationService.generate preconditions", () => {
     expect(provider.generateWorkoutPlan).not.toHaveBeenCalled();
   });
 
+  it("locks the user, then checks the cap and in-flight runs, then creates the row in one transaction", async () => {
+    const provider = useProvider([goodPlan()]);
+    const tx = createPrismaMock();
+    tx.workoutGeneration.count.mockResolvedValue(0);
+    tx.workoutGeneration.findFirst.mockResolvedValue(null);
+    tx.workoutGeneration.create.mockResolvedValue({ id: GENERATION_ID });
+    prisma.$transaction.mockImplementation(
+      (fn: (client: PrismaMock) => unknown) => fn(tx),
+    );
+
+    await generate();
+
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
+    const order = [
+      prisma.exercise.findMany,
+      tx.$queryRaw,
+      tx.workoutGeneration.count,
+      tx.workoutGeneration.findFirst,
+      tx.workoutGeneration.create,
+      provider.generateWorkoutPlan,
+    ].map((mock) => mock.mock.invocationCallOrder[0]);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(tx.workoutGeneration.create).toHaveBeenCalledWith({
+      data: {
+        userId: USER_ID,
+        goalText: "get stronger",
+        promptVersion: "workout-plan-v1",
+      },
+      select: { id: true },
+    });
+    expect(prisma.workoutGeneration.count).not.toHaveBeenCalled();
+    expect(prisma.workoutGeneration.findFirst).not.toHaveBeenCalled();
+    expect(prisma.workoutGeneration.create).not.toHaveBeenCalled();
+    expect(prisma.workoutGeneration.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: "SUCCEEDED" }),
+      }),
+    );
+  });
+
   it("rejects at the daily cap, counting failed rows in a rolling 24h window", async () => {
     prisma.workoutGeneration.count.mockResolvedValue(10);
 

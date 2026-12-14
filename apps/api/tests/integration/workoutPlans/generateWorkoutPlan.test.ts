@@ -1,3 +1,4 @@
+import { setTimeout } from "timers/promises";
 import type { Application } from "express";
 import { StatusCodes } from "http-status-codes";
 
@@ -22,6 +23,7 @@ import {
 } from "../helpers/requestSender/workoutPlansRequests";
 import { createExercise } from "../helpers/db/exerciseHelper";
 import { RegisterUserBuilder } from "../builders/registerUserBuilder";
+import { env } from "../../../src/config/env";
 
 const { generateWorkoutPlan } = vi.hoisted(() => ({
   generateWorkoutPlan: vi.fn(),
@@ -101,6 +103,46 @@ describe("POST /api/workout-plans/generate", () => {
     await postMyBodyMetrics(app, { heightCm: 180, weightKg: 75 }, user.token);
     await postMyAiConsent(app, { version: AI_CONSENT_VERSION }, user.token);
     return user;
+  };
+
+  const waitForLockWaiters = async (expected: number) => {
+    const deadline = Date.now() + 5000;
+    while (Date.now() < deadline) {
+      const [{ waiting }] = await prisma.$queryRaw<{ waiting: number }[]>`
+        SELECT count(*)::int AS waiting FROM pg_stat_activity
+        WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+      if (waiting >= expected) return;
+      await setTimeout(20);
+    }
+    throw new Error(`Timed out waiting for ${expected} lock waiters`);
+  };
+
+  const seedGenerations = (userId: number, count: number) =>
+    prisma.workoutGeneration.createMany({
+      data: Array.from({ length: count }, () => ({
+        userId,
+        status: "FAILED" as const,
+        goalText: "old",
+        promptVersion: "workout-plan-v1",
+      })),
+    });
+
+  // Holding the user's row lock queues both requests on it before either
+  // checks, so they always reach the checks together.
+  const generateTwiceAtOnce = async (userId: number, token: string) => {
+    const { pendingGenerations } = await prisma.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
+        const pending = Promise.all([
+          postGenerateWorkoutPlan(app, GOAL, token),
+          postGenerateWorkoutPlan(app, GOAL, token),
+        ]);
+        await waitForLockWaiters(2);
+        return { pendingGenerations: pending };
+      },
+      { timeout: 10_000 },
+    );
+    return pendingGenerations;
   };
 
   beforeAll(async () => {
@@ -208,6 +250,50 @@ describe("POST /api/workout-plans/generate", () => {
     expect(res.status).toBe(StatusCodes.TOO_MANY_REQUESTS);
     expect(res.body.code).toBe("DAILY_LIMIT_REACHED");
     expect(generateWorkoutPlan).not.toHaveBeenCalled();
+  });
+
+  it("lets only one of two concurrent requests take the last generation of the day", async () => {
+    const { token, email } = await makeReadyUser();
+    const user = await prisma.user.findFirstOrThrow({ where: { email } });
+    await seedGenerations(user.id, env.aiGeneration.dailyCap - 1);
+    generateWorkoutPlan.mockResolvedValue(validResult());
+
+    const responses = await generateTwiceAtOnce(user.id, token);
+
+    const statuses = responses.map((response) => response.status).sort();
+    expect(statuses).toEqual([StatusCodes.OK, StatusCodes.TOO_MANY_REQUESTS]);
+    expect(generateWorkoutPlan).toHaveBeenCalledTimes(1);
+    await expect(
+      prisma.workoutGeneration.count({ where: { userId: user.id } }),
+    ).resolves.toBe(env.aiGeneration.dailyCap);
+  });
+
+  it("lets only one of two concurrent requests start a generation", async () => {
+    const { token, email } = await makeReadyUser();
+    const user = await prisma.user.findFirstOrThrow({ where: { email } });
+    let finishLlm: (result: ReturnType<typeof validResult>) => void = () => {};
+    generateWorkoutPlan.mockReturnValue(
+      new Promise((resolve) => {
+        finishLlm = resolve;
+      }),
+    );
+
+    const pending = generateTwiceAtOnce(user.id, token);
+    await vi.waitFor(() =>
+      expect(generateWorkoutPlan).toHaveBeenCalledTimes(1),
+    );
+    finishLlm(validResult());
+    const responses = await pending;
+
+    const statuses = responses.map((response) => response.status).sort();
+    expect(statuses).toEqual([StatusCodes.OK, StatusCodes.CONFLICT]);
+    expect(responses.map((response) => response.body.code)).toContain(
+      "GENERATION_IN_PROGRESS",
+    );
+    expect(generateWorkoutPlan).toHaveBeenCalledTimes(1);
+    await expect(
+      prisma.workoutGeneration.count({ where: { userId: user.id } }),
+    ).resolves.toBe(1);
   });
 
   it("rejects an empty goalText with 400 and a missing token with 401", async () => {
