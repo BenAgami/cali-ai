@@ -59,12 +59,7 @@ last_mapped_at: 2026-12-13
 
 ## Known Bugs
 
-**Enqueue failure path and the shared Redis connection:**
-
-- Symptoms: `publishAnalysisEvent` and `formAnalysisQueue` both use `redisConnection`, which is created with `enableOfflineQueue: false` and `maxRetriesPerRequest: 1`. Comments in `AnalysisStateService.publishSnapshot` and `CaptureService.enqueue` describe IORedis queueing commands while Redis is down, which is true only for the `createRedisConnection()` clients.
-- Files: `apps/api/src/lib/redis.ts`, `apps/api/src/lib/progressBus.ts`, `apps/api/src/services/captureService.ts`, `apps/api/src/services/analysisStateService.ts`
-- Trigger: Redis restarts while a capture is being submitted or while a status event is published.
-- Workaround: The enqueue path fails the run (`ENQUEUE_FAILED`) and returns 503, so runs do not get stuck. The comments are misleading and should be corrected.
+None open.
 
 ## Security Considerations
 
@@ -248,16 +243,16 @@ last_mapped_at: 2026-12-13
 - Risk: Refresh and 401/403 handling regressions reach users unnoticed.
 - Priority: High
 
-**Concurrency paths in the API:**
+**Concurrent retries of the same recorded set:**
 
-- What's not tested: Concurrent refresh with the same token, concurrent generation requests against the daily cap, and concurrent retry requests.
-- Files: `apps/api/src/services/refreshTokenService.ts`, `apps/api/src/services/workoutGenerationService.ts`, `apps/api/src/services/analysisStateService.ts`
-- Risk: The race conditions above ship undetected.
-- Priority: High
+- What's not tested: Two concurrent retry requests for the same FAILED recorded set. The concurrent refresh, generation cap and retry cap races are covered; a repeat retry of one set is tested only sequentially.
+- Files: `apps/api/src/services/analysisStateService.ts` (`restartRun`)
+- Risk: A regression in the user row lock or the `FAILED` guard could let both retries through undetected.
+- Priority: Medium
 
 **Redis outage behavior:**
 
-- What's not tested: Publish and enqueue behavior when Redis is down or reconnecting, including the misleading comments noted above.
+- What's not tested: Publish and enqueue behavior when Redis is down or reconnecting.
 - Files: `apps/api/src/lib/progressBus.ts`, `apps/api/src/services/captureService.ts`
 - Risk: The enqueue failure path and the stream fallback are untested under a real outage.
 - Priority: Medium

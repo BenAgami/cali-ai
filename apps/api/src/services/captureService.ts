@@ -130,9 +130,10 @@ export class CaptureService {
   }
 
   /**
-   * `IORedis` with `maxRetriesPerRequest: null` queues commands forever while
-   * Redis is down, so the add is bounded; on failure the run is failed so the
-   * recorded set never sits in PROCESSING with no job.
+   * The shared `redisConnection` rejects commands at once while Redis is down,
+   * but `add` first waits for the queue's initial connection, which never
+   * settles if Redis was down at boot; the timeout bounds that wait. On failure
+   * the run is failed so the recorded set never sits in PROCESSING with no job.
    */
   private async enqueue(
     recordedSetId: number,
