@@ -6,6 +6,7 @@ import { type getPrismaClient, ProcessingStatus } from "@repo/db";
 
 import { env } from "../../../src/config/env";
 import { formAnalysisQueue } from "../../../src/lib/queue";
+import { ONLY_FAILED_RETRYABLE_MESSAGE } from "../../../src/services/analysisStateService";
 
 import {
   setupIntegrationTest,
@@ -20,6 +21,7 @@ import {
 } from "../helpers/requestSender/recordedSetAnalysisRequests";
 import { createExercise } from "../helpers/db/exerciseHelper";
 import { grantAiPrerequisites } from "../helpers/db/aiPrerequisitesHelper";
+import { waitForLockWaiters } from "../helpers/db/lockHelper";
 
 import { PoseCaptureBuilder } from "../builders/poseCaptureBuilder";
 import { RegisterUserBuilder } from "../builders/registerUserBuilder";
@@ -129,6 +131,45 @@ describe("POST /api/recorded-sets/:id/analysis/retry", () => {
     const response = await retryAnalysis(app, token, recordedSetId);
 
     expect(response.status).toBe(StatusCodes.CONFLICT);
+  });
+
+  it("accepts only one of two concurrent retries of the same recorded set", async () => {
+    const user = await registerUserWithToken();
+    const { recordedSetId, firstJobId } = await failedRecordedSet(user.token);
+
+    const { pendingRetries } = await prisma.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT id FROM users WHERE id = ${user.userId} FOR UPDATE`;
+        const pending = Promise.all([
+          retryAnalysis(app, user.token, recordedSetId),
+          retryAnalysis(app, user.token, recordedSetId),
+        ]);
+        await waitForLockWaiters(prisma, 2);
+        return { pendingRetries: pending };
+      },
+      { timeout: 10_000 },
+    );
+    const responses = await pendingRetries;
+
+    const statuses = responses.map((response) => response.status).sort();
+    expect(statuses).toEqual([StatusCodes.ACCEPTED, StatusCodes.CONFLICT]);
+    const accepted = responses.find(
+      (response) => response.status === Number(StatusCodes.ACCEPTED),
+    );
+    const refused = responses.find(
+      (response) => response.status === Number(StatusCodes.CONFLICT),
+    );
+    expect(refused?.body.message).toBe(ONLY_FAILED_RETRYABLE_MESSAGE);
+    expect(await prisma.analysisRetry.count({ where: { recordedSetId } })).toBe(
+      1,
+    );
+    const retryJobIds = (await formAnalysisQueue.getJobs())
+      .filter(
+        (job) =>
+          job.data.recordedSetId === recordedSetId && job.id !== firstJobId,
+      )
+      .map((job) => job.id);
+    expect(retryJobIds).toEqual([accepted?.body.data.jobId]);
   });
 
   it("returns 409 when the stored keypoints were removed", async () => {
