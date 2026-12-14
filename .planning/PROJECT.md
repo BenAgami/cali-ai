@@ -58,8 +58,8 @@ Users can record themselves doing calisthenics exercises and get actionable AI f
 | Camera session with automatic post-set analysis; real-time cues deferred | One camera capture feeds the analysis — no separate upload step. Recording is offered per set, never automatic, because each analysis has a cost. | — Pending |
 | AI workout generation alongside manual builder                       | Addresses both structured planners and goal-first users                                      | — Pending |
 | Pose estimation on-device; server receives keypoints, not video      | Cheaper and lower latency than uploading video; keeps body footage on the phone              | — Pending |
-| Rubric scores sets and templates write the feedback at launch; own model trained later from its labels | No LLM cost per set. The model can match the rubric but not exceed it. Needs opt-in consent. | — Pending |
-| Store raw keypoints only for users who consent to training use      | Data minimization; non-consented sets keep only the result                                   | — Pending |
+| Rubric scores sets and templates write the feedback; no own model | No LLM cost per set. An own model was planned (Phase 5.1) to cut the LLM's cost; a model trained on rubric labels can only match a rubric that already costs nothing, so Phase 5.1 was removed on 2026-12-14 | ✓ Decided |
+| Keypoint retention after analysis                                    | Postponed to before launch (2026-12-14): every recorded set keeps its keypoints until then. Options: opt-in consent (DATA-01, DATA-02, v2) or deletion after analysis. Past sets are not re-scored when the rubric changes, so that is not a reason to keep them | — Pending |
 | Advanced skills get researched rubrics, not trained models           | Too little data per skill; definitions are data in @repo/common                              | — Pending |
 | Pose model: BlazePose Full (33 points) | Passes 4/4 exercises (MoveNet Lightning and Thunder pass 1/4, squat only); push-up and dip scored near side only; provisional, one person; see phases/01-infrastructure/01-POSE-MODEL-DECISION.md | ✓ Good |
 

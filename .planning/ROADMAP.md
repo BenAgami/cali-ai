@@ -18,8 +18,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 3: Manual Workout Builder** - Browse exercises, create and edit named workouts, start workout sessions (completed 2026-06-19)
 - [x] **Phase 4: AI Workout Generation** - Goal-to-workout via Claude Sonnet, catalog-validated structured output (completed 2026-11-04)
 - [x] **Phase 5: AI Form Analysis** - Camera open during set; on-device keypoints auto-submitted when set ends; form band + coaching feedback (completed 2026-11-12)
-- [x] **Phase 5.2: Fix PR review findings** (INSERTED, runs before 5.1) - Verify and fix the 28 Phase 5 PR review findings; repair the PR-fix commits (completed 2026-12-13)
-- [ ] **Phase 5.1: Training Data & Labeling** (INSERTED) - Consent, retention, form labels, spot-check tool; foundation for training an own model
+- [x] **Phase 5.2: Fix PR review findings** (INSERTED) - Verify and fix the 28 Phase 5 PR review findings; repair the PR-fix commits (completed 2026-12-13)
 - [ ] **Phase 6: Real-Time Form Cues** (DEFERRED — future milestone, not in v1) - Live audio/visual coaching cues from on-device pose estimation
 - [ ] **Phase 7: Progress Tracking** - Session history, per-exercise form score trends, overall form arc over time
 
@@ -149,28 +148,13 @@ Plans:
 - [x] 05-17-PLAN.md — Rubric calibration on the 16 clips with the user, rubric-v1
 - [x] 05-18-PLAN.md — CI gates, docs, STATE updates, Android device UAT
 
-### Phase 5.1: Training Data & Labeling (INSERTED)
-
-**Goal**: Every analysis produces a versioned label, consented sets keep their keypoints for future training, and the owner can spot-check the rubric's scores and the template feedback — the foundation for training an in-house form model
-**Depends on**: Phase 5
-**Requirements**: DATA-01, DATA-02, DATA-03, DATA-04, DATA-05
-**Success Criteria** (what must be TRUE):
-
-1. User is asked for opt-in consent and can withdraw it; the app respects the current state
-2. Sets from non-consented users keep no raw keypoints after analysis completes
-3. Each analysis stores a label with score bucket, error tags, and the rubric, metrics and feedback template versions
-4. The owner can open a skeleton replay next to its score and record whether they agree
-5. The owner's spot-check agreement with the rubric is measured per exercise and finding, as calibration evidence for the next rubric version
-6. A consented capture stores a context snapshot (body, exercise variation, set, capture quality, outcome signals) that does not change when the profile later does
-   **Plans**: TBD
-
 ### Phase 5.2: Fix PR review findings for phase 5 (INSERTED)
 
-**Goal:** Every verified PR review finding for Phase 5 is fixed, and the PR-fix commits `e93ef19^..abae071` meet CLAUDE.md, before Phase 5.1 starts
+**Goal:** Every verified PR review finding for Phase 5 is fixed, and the PR-fix commits `e93ef19^..abae071` meet CLAUDE.md
 **Requirements**: R-01, R-02, R-03, R-04, R-05, R-06, R-07, R-08, R-09, R-10, R-11, R-12, R-13, R-14, R-15, R-16, R-17, R-18, R-19, R-20, R-21, R-22, R-23, R-24, R-25, R-26, R-27, R-28, X-01
 **Requirements source:** `.planning/phases/05-ai-form-analysis-camera-post-set/05-REVIEW-FINDINGS.md`
 **Depends on:** Phase 5
-**Executes before:** Phase 5.1 (numbered 5.2 because 5.1 was already taken)
+**Numbering:** 5.2 because 5.1 was taken by Training Data & Labeling, which was removed on 2026-12-14 (its own-model goal lapsed when form feedback stopped using an LLM; DATA-03 is met by Phase 5 storage and the other DATA requirements moved to v2)
 **Plans:** 14 plans
 
 Plans:
@@ -220,7 +204,7 @@ Plans:
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order, except 5.2 (urgent PR fixes) runs before 5.1: 1 -> 2 -> 3 -> 4 -> 5 -> 5.2 -> 5.1 -> 7 (Phase 6 is deferred)
+Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 5.2 -> 7 (Phase 6 is deferred)
 
 | Phase                        | Plans Complete | Status      | Completed  |
 | ---------------------------- | -------------- | ----------- | ---------- |
@@ -230,7 +214,6 @@ Phases execute in numeric order, except 5.2 (urgent PR fixes) runs before 5.1: 1
 | 4. AI Workout Generation     | 11/11          | Complete    | 2026-11-04 |
 | 5. Post-Set AI Form Analysis | 18/18          | Complete    | 2026-11-12 |
 | 5.2 Fix PR review findings   | 14/14          | Complete    | 2026-12-13 |
-| 5.1 Training Data & Labeling | 0/TBD          | Not started | -          |
 | 6. Real-Time Form Cues       | 0/TBD          | Deferred    | -          |
 | 7. Progress Tracking         | 0/TBD          | Not started | -          |
 

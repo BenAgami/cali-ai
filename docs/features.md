@@ -76,7 +76,10 @@ After analysis, the user receives:
 - Visual indicators (future enhancement)
 - Historical comparison
 
-## 1.4 Training Data (opt-in)
+## 1.4 Training Data (opt-in, future)
+
+Not in v1. Whether recorded sets keep their pose data after analysis is
+decided before launch. If the answer is opt-in:
 
 - Users are asked for permission to keep their anonymized pose data to
   improve the product.

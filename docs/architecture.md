@@ -92,7 +92,7 @@ composition rules).
 ## 2.4 Database (Postgres)
 
 Stores users, exercises, recorded sets, pose captures, analysis results,
-findings, form labels and training consent. See `data-model.md`.
+and findings. See `data-model.md`.
 
 ## 2.5 Object Storage (Cloudflare R2)
 
@@ -135,20 +135,19 @@ automatically.
 
 ---
 
-# 5. Training Data and Own Model
+# 5. Training Data
 
-The rubric (deterministic metrics) is the scorer at launch, and templates write the coaching text. Meanwhile:
+The rubric (deterministic metrics) scores each set, and templates write the
+coaching text. No own model is planned: it was meant to replace the LLM's
+per-set cost, and a model trained on rubric labels can only match a rubric
+that already costs nothing.
 
-- Consented sets keep their raw keypoints. Non-consented sets keep only the
-  result.
-- Planned (not built in Phase 5): each result also creates a `FormLabel` (source `RUBRIC`, score bucket, error
-  tags, versions). Other label sources (`SELF_REVIEW`, `USER_RATING`,
-  `OWN_MODEL`) can be added for the same capture.
-- The owner spot-checks a sample of sets by watching skeleton replays.
-- A model trained on these labels can only match the rubric, so the goal is to
-  cut cost, not to improve quality. Templates keep writing the coaching text.
-- Training splits by user. The new model first runs in shadow mode, unseen by
-  users, before it replaces the rubric score.
+- Each result stores its label: the score, per-rep error tags and the
+  metrics, rubric and template versions (`rawFeedback`), with the pose model
+  version on the capture.
+- Every recorded set currently keeps its raw keypoints. Retention (opt-in
+  consent or deletion after analysis) is decided before launch.
+- Past sets are not re-scored when the rubric changes.
 
 ---
 
@@ -189,5 +188,5 @@ The rubric (deterministic metrics) is the scorer at launch, and templates write 
 # 8. Open Decisions
 
 - Pricing model and the cost cap per analysis
-- Retention period and sampling of consented sets
+- Keypoint retention after analysis (opt-in consent or deletion), before launch
 - Consent wording, minimum age and legal review
