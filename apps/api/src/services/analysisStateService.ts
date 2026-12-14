@@ -23,6 +23,7 @@ import {
   type AnalysisSnapshot,
 } from "../utils/analysisProgress";
 import { getUserIdByUuid } from "../utils/getUserIdByUuid";
+import { lockUserRow } from "../utils/lockUserRow";
 import {
   isPrismaKnownRequestError,
   PrismaErrorCode,
@@ -95,17 +96,6 @@ export class AnalysisStateService {
     };
   }
 
-  /**
-   * Makes one user's requests check the daily cap one at a time, so two
-   * requests at once can't both slip past it.
-   */
-  private async lockUserQuota(
-    tx: Prisma.TransactionClient,
-    userId: number,
-  ): Promise<void> {
-    await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
-  }
-
   async findOwnedRecordedSet(
     userUuid: string,
     recordedSetId: number,
@@ -131,7 +121,7 @@ export class AnalysisStateService {
     userId: number,
   ): Promise<{ captureId: number }> {
     const captureId = await this.prisma.$transaction(async (tx) => {
-      await this.lockUserQuota(tx, userId);
+      await lockUserRow(tx, userId);
 
       const acceptedCount = await tx.poseCapture.count({
         where: { recordedSet: { userId }, createdAt: { gte: dayAgo() } },
@@ -198,7 +188,7 @@ export class AnalysisStateService {
     }
 
     await this.prisma.$transaction(async (tx) => {
-      await this.lockUserQuota(tx, userId);
+      await lockUserRow(tx, userId);
 
       const acceptedRetryCount = await tx.analysisRetry.count({
         where: { recordedSet: { userId }, createdAt: { gte: dayAgo() } },
