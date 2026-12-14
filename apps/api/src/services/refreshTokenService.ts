@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import ms from "ms";
 
-import { getPrismaClient } from "@repo/db";
+import { getPrismaClient, type Prisma } from "@repo/db";
 
 import { UnauthorizedError } from "../errors";
 import { generateRefreshToken } from "../utils/generateRefreshToken";
@@ -16,20 +16,39 @@ export class RefreshTokenService {
     return new Date(Date.now() + ms(env.jwt.refreshExpiresIn));
   }
 
-  async createRefreshToken(userId: number, familyId?: string): Promise<string> {
+  private async insertRefreshToken(
+    tx: Prisma.TransactionClient,
+    userId: number,
+    familyId: string,
+  ): Promise<string> {
     const { raw, hash } = generateRefreshToken();
-    const family = familyId ?? crypto.randomUUID();
 
-    await this.prisma.refreshToken.create({
+    await tx.refreshToken.create({
       data: {
         userId,
         tokenHash: hash,
-        familyId: family,
+        familyId,
         expiresAt: this.getExpiresAt(),
       },
     });
 
     return raw;
+  }
+
+  private async revokeFamilyAndReject(familyId: string): Promise<never> {
+    await this.prisma.refreshToken.updateMany({
+      where: { familyId },
+      data: { revokedAt: new Date() },
+    });
+    throw new UnauthorizedError("Invalid refresh token");
+  }
+
+  async createRefreshToken(userId: number, familyId?: string): Promise<string> {
+    return this.insertRefreshToken(
+      this.prisma,
+      userId,
+      familyId ?? crypto.randomUUID(),
+    );
   }
 
   async rotateRefreshToken(
@@ -46,26 +65,30 @@ export class RefreshTokenService {
     }
 
     if (tokenRecord.revokedAt) {
-      await this.prisma.refreshToken.updateMany({
-        where: { familyId: tokenRecord.familyId },
-        data: { revokedAt: new Date() },
-      });
-      throw new UnauthorizedError("Invalid refresh token");
+      return this.revokeFamilyAndReject(tokenRecord.familyId);
     }
 
     if (tokenRecord.expiresAt <= new Date()) {
       throw new UnauthorizedError("Refresh token expired");
     }
 
-    await this.prisma.refreshToken.update({
-      where: { id: tokenRecord.id },
-      data: { revokedAt: new Date() },
+    const newRefreshToken = await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.refreshToken.updateMany({
+        where: { id: tokenRecord.id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      if (count === 0) return null;
+
+      return this.insertRefreshToken(
+        tx,
+        tokenRecord.userId,
+        tokenRecord.familyId,
+      );
     });
 
-    const newRefreshToken = await this.createRefreshToken(
-      tokenRecord.userId,
-      tokenRecord.familyId,
-    );
+    if (newRefreshToken === null) {
+      return this.revokeFamilyAndReject(tokenRecord.familyId);
+    }
 
     return { userId: tokenRecord.userId, newRefreshToken };
   }

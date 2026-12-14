@@ -105,7 +105,7 @@ describe("refreshTokenService.createRefreshToken", () => {
 describe("refreshTokenService.rotateRefreshToken", () => {
   it("looks the token up by its sha256 hash", async () => {
     prisma.refreshToken.findUnique.mockResolvedValue(tokenRecord());
-    prisma.refreshToken.update.mockResolvedValue({});
+    prisma.refreshToken.updateMany.mockResolvedValue({ count: 1 });
     prisma.refreshToken.create.mockResolvedValue({});
 
     await refreshTokenService.rotateRefreshToken("incoming-raw");
@@ -122,8 +122,8 @@ describe("refreshTokenService.rotateRefreshToken", () => {
       refreshTokenService.rotateRefreshToken("nope"),
     ).rejects.toThrow(new UnauthorizedError("Invalid refresh token"));
 
-    expect(prisma.refreshToken.update).not.toHaveBeenCalled();
     expect(prisma.refreshToken.updateMany).not.toHaveBeenCalled();
+    expect(prisma.refreshToken.create).not.toHaveBeenCalled();
   });
 
   it("revokes the whole family when a revoked token is replayed", async () => {
@@ -138,11 +138,12 @@ describe("refreshTokenService.rotateRefreshToken", () => {
       refreshTokenService.rotateRefreshToken("incoming-raw"),
     ).rejects.toThrow(new UnauthorizedError("Invalid refresh token"));
 
+    expect(prisma.refreshToken.updateMany).toHaveBeenCalledTimes(1);
     expect(prisma.refreshToken.updateMany).toHaveBeenCalledWith({
       where: { familyId: "family-1" },
       data: { revokedAt: expect.any(Date) },
     });
-    expect(prisma.refreshToken.update).not.toHaveBeenCalled();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
     expect(prisma.refreshToken.create).not.toHaveBeenCalled();
   });
 
@@ -160,25 +161,60 @@ describe("refreshTokenService.rotateRefreshToken", () => {
     ).rejects.toThrow(new UnauthorizedError("Refresh token expired"));
 
     expect(prisma.refreshToken.updateMany).not.toHaveBeenCalled();
-    expect(prisma.refreshToken.update).not.toHaveBeenCalled();
+    expect(prisma.refreshToken.create).not.toHaveBeenCalled();
   });
 
-  it("revokes the presented token and issues a successor in the same family", async () => {
+  it("revokes the presented token only if still unrevoked and issues a successor in the same family", async () => {
     prisma.refreshToken.findUnique.mockResolvedValue(tokenRecord());
-    prisma.refreshToken.update.mockResolvedValue({});
+    prisma.refreshToken.updateMany.mockResolvedValue({ count: 1 });
     prisma.refreshToken.create.mockResolvedValue({});
 
     const result = await refreshTokenService.rotateRefreshToken("incoming-raw");
 
-    expect(prisma.refreshToken.update).toHaveBeenCalledWith({
-      where: { id: 7 },
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(prisma.refreshToken.updateMany).toHaveBeenCalledTimes(1);
+    expect(prisma.refreshToken.updateMany).toHaveBeenCalledWith({
+      where: { id: 7, revokedAt: null },
       data: { revokedAt: expect.any(Date) },
     });
+    expect(prisma.refreshToken.update).not.toHaveBeenCalled();
     expect(prisma.refreshToken.create.mock.calls[0][0].data.familyId).toBe(
       "family-1",
     );
     expect(result.userId).toBe(42);
     expect(result.newRefreshToken).not.toBe("incoming-raw");
+  });
+  it("treats losing a concurrent rotation as reuse and revokes the family", async () => {
+    // Read sees the token live, but another request revokes it before the
+    // conditional update runs.
+    prisma.refreshToken.findUnique.mockResolvedValue(tokenRecord());
+    prisma.refreshToken.updateMany
+      .mockResolvedValueOnce({ count: 0 })
+      .mockResolvedValueOnce({ count: 2 });
+
+    await expect(
+      refreshTokenService.rotateRefreshToken("incoming-raw"),
+    ).rejects.toThrow(new UnauthorizedError("Invalid refresh token"));
+
+    expect(prisma.refreshToken.updateMany).toHaveBeenNthCalledWith(2, {
+      where: { familyId: "family-1" },
+      data: { revokedAt: expect.any(Date) },
+    });
+    expect(prisma.refreshToken.create).not.toHaveBeenCalled();
+  });
+
+  it("propagates a failed successor insert without revoking the family", async () => {
+    // The transaction rolls the conditional revoke back, so the presented
+    // token stays usable for a retry.
+    prisma.refreshToken.findUnique.mockResolvedValue(tokenRecord());
+    prisma.refreshToken.updateMany.mockResolvedValue({ count: 1 });
+    prisma.refreshToken.create.mockRejectedValue(new Error("insert failed"));
+
+    await expect(
+      refreshTokenService.rotateRefreshToken("incoming-raw"),
+    ).rejects.toThrow("insert failed");
+
+    expect(prisma.refreshToken.updateMany).toHaveBeenCalledTimes(1);
   });
 });
 

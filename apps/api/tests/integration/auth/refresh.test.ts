@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { setTimeout } from "timers/promises";
 import type { Application } from "express";
 import { StatusCodes } from "http-status-codes";
 
@@ -18,6 +19,21 @@ import {
 describe("POST /api/auth/refresh", () => {
   let app: Application;
   let prisma: ReturnType<typeof getPrismaClient>;
+
+  const refreshBoth = (token: string) =>
+    Promise.all([refreshToken(app, token), refreshToken(app, token)]);
+
+  const waitForLockWaiters = async (expected: number) => {
+    const deadline = Date.now() + 5000;
+    while (Date.now() < deadline) {
+      const [{ waiting }] = await prisma.$queryRaw<{ waiting: number }[]>`
+        SELECT count(*)::int AS waiting FROM pg_stat_activity
+        WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+      if (waiting >= expected) return;
+      await setTimeout(20);
+    }
+    throw new Error(`Timed out waiting for ${expected} lock waiters`);
+  };
 
   beforeAll(async () => {
     ({ app, prisma } = await setupIntegrationTest());
@@ -78,6 +94,40 @@ describe("POST /api/auth/refresh", () => {
       where: { tokenHash: hash },
     });
     expect(newToken?.revokedAt).not.toBeNull();
+  });
+
+  it("should let only one of two concurrent refreshes with the same token succeed and revoke the family", async () => {
+    const dto = new RegisterUserBuilder().build();
+    const registerRes = await registerUser(app, dto);
+    const originalRefreshToken: string = registerRes.body.data.refreshToken;
+    const userId: number = registerRes.body.data.user.id;
+    const hash = crypto
+      .createHash("sha256")
+      .update(originalRefreshToken)
+      .digest("hex");
+
+    // Holding a row lock on the token forces both requests to read it as live
+    // and then queue on the revoke, so the race is hit on every run.
+    const { pendingRefreshes } = await prisma.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT id FROM refresh_tokens WHERE token_hash = ${hash} FOR UPDATE`;
+        const pending = refreshBoth(originalRefreshToken);
+        await waitForLockWaiters(2);
+        return { pendingRefreshes: pending };
+      },
+      { timeout: 10_000 },
+    );
+
+    const responses = await pendingRefreshes;
+
+    const statuses = responses.map((response) => response.status).sort();
+    expect(statuses).toEqual([StatusCodes.OK, StatusCodes.UNAUTHORIZED]);
+
+    const familyTokens = await prisma.refreshToken.findMany({
+      where: { userId },
+    });
+    expect(familyTokens).toHaveLength(2);
+    expect(familyTokens.every((token) => token.revokedAt !== null)).toBe(true);
   });
 
   it("should return 401 for an expired refresh token", async () => {
