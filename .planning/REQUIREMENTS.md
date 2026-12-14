@@ -49,16 +49,7 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Training Data
 
-- [ ] **DATA-01**: User is asked for explicit opt-in consent to keep pose data for model training; consent can be withdrawn
-- [ ] **DATA-02**: Raw keypoints are kept only for consented sets; non-consented sets keep only the result
-- [ ] **DATA-03**: Every analysis stores a label (score bucket and error tags) with the rubric, metrics and feedback template versions
-- [ ] **DATA-04**: Owner can spot-check a sample of sets by viewing a skeleton replay next to the score and record agreement
-- [ ] **DATA-05**: For consented sets, each capture stores a context snapshot taken at capture time (versioned), so later changes to the profile do not alter past records:
-  - Body and profile: height, weight, experience level, goal type
-  - Exercise: exercise code, variation or progression stage (e.g. tuck, straddle), equipment (bar, rings, parallettes), assisted yes/no, added weight
-  - Set: set number in the session, planned reps or hold time, reps or hold time detected, rest before the set, time of day
-  - Capture quality: camera view, phone orientation, fps, device model, OS and app version, pose model and version, mean keypoint confidence, share of dropped frames
-  - Outcome signals: optional perceived effort after the set, the user's rating of the feedback, whether the previous set's flagged error recurred
+- [x] **DATA-03**: Every analysis stores its label: the 0–100 score (from which a score bucket is derived), the error tags per rep, and the metrics, rubric and feedback template versions, with the pose model and version on the capture. Met by the Phase 5 storage (`AnalysisResult.formScore`, `rawFeedback`, `PoseCapture`); no separate label table
 
 ### Progress Tracking
 
@@ -92,6 +83,20 @@ Deferred to future release. Tracked but not in current roadmap.
 - **RT-02**: On-device pose estimation runs at real-time frame rate via TFLite
 - **RT-03**: Live audio or visual cue fires when a form deviation is detected
 - **RT-04**: Real-time cues are non-intrusive and do not interrupt set flow
+
+### Training Data
+
+Moved from Phase 5.1 on 2026-12-14. These served training an own model to cut LLM cost, and form feedback no longer uses an LLM. Keypoint retention (DATA-01, DATA-02) is an open decision to settle before launch; until then every recorded set keeps its keypoints.
+
+- **DATA-01**: User is asked for explicit opt-in consent to keep pose data for model training; consent can be withdrawn
+- **DATA-02**: Raw keypoints are kept only for consented sets; non-consented sets keep only the result
+- **DATA-04**: Owner can spot-check a sample of sets by viewing a skeleton replay next to the score and record agreement
+- **DATA-05**: For consented sets, each capture stores a context snapshot taken at capture time (versioned), so later changes to the profile do not alter past records:
+  - Body and profile: height, weight, experience level, goal type
+  - Exercise: exercise code, variation or progression stage (e.g. tuck, straddle), equipment (bar, rings, parallettes), assisted yes/no, added weight
+  - Set: set number in the session, planned reps or hold time, reps or hold time detected, rest before the set, time of day
+  - Capture quality: camera view, phone orientation, fps, device model, OS and app version, pose model and version, mean keypoint confidence, share of dropped frames
+  - Outcome signals: optional perceived effort after the set, the user's rating of the feedback, whether the previous set's flagged error recurred
 
 ### Social
 
@@ -148,11 +153,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | FORM-07     | Phase 5 | Complete |
 | FORM-08     | Phase 5 | Complete |
 | FORM-09     | Phase 5 | Complete |
-| DATA-01     | Phase 5.1 | Pending  |
-| DATA-02     | Phase 5.1 | Pending  |
-| DATA-03     | Phase 5.1 | Pending  |
-| DATA-04     | Phase 5.1 | Pending  |
-| DATA-05     | Phase 5.1 | Pending  |
+| DATA-03     | Phase 5   | Complete |
 | PROG-01     | Phase 7 | Pending  |
 | PROG-02     | Phase 7 | Pending  |
 | PROG-03     | Phase 7 | Pending  |
@@ -162,8 +163,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 **Coverage:**
 
-- v1 requirements: 39 total
-- Mapped to phases: 39
+- v1 requirements: 35 total
+- Mapped to phases: 35
 - Unmapped: 0 ✓
 
 ---

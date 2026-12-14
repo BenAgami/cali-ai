@@ -5,8 +5,8 @@
 This model is designed for the MVP while staying compatible with near-term growth.
 
 - Never persist video or frames; the phone sends keypoints only.
-- Keep raw keypoints only for users who consented to training use.
-- Persist structured outputs and labels, each with the versions that produced them.
+- Keypoint retention after analysis is decided before launch; until then every capture keeps its keypoints.
+- Persist structured outputs, each with the versions that produced them.
 - Support recorded set history and progress analytics.
 - Keep tables query-friendly for mobile timelines and comparisons.
 
@@ -22,8 +22,6 @@ erDiagram
     RecordedSet ||--o| PoseCapture : captures
     RecordedSet ||--o| AnalysisResult : produces
     AnalysisResult ||--o{ AnalysisFinding : contains
-    PoseCapture ||--o{ FormLabel : labeled_by
-    User ||--o{ TrainingConsent : grants
     MilestoneDefinition ||--o{ UserMilestone : unlocks
     User ||--o{ UserMilestone : earns
 
@@ -106,28 +104,6 @@ erDiagram
         string camera_view
         string device_model
         string app_version
-        boolean training_consent
-        timestamp retain_until
-        timestamp created_at
-    }
-
-    FormLabel {
-        int id PK
-        int capture_id FK
-        string source
-        string score_bucket
-        json tags
-        string model_version
-        string prompt_version
-        string rubric_version
-        timestamp created_at
-    }
-
-    TrainingConsent {
-        int id PK
-        int user_id FK
-        boolean granted
-        string policy_version
         timestamp created_at
     }
 ```
@@ -362,48 +338,16 @@ Fields:
 - `fps` NUMERIC(6,2), `frame_count` INT, `duration_sec` NUMERIC(6,2).
 - `camera_view` VARCHAR(20) NULL (example: `side`, `front`).
 - `device_model` VARCHAR(80) NULL, `app_version` VARCHAR(40) NULL.
-- `context` JSONB NULL (snapshot at capture time of body and profile values, exercise variation and equipment, set position and targets, capture quality, and outcome signals; NULL for non-consented sets).
-- `context_version` VARCHAR(40) NULL.
-- `training_consent` BOOLEAN (snapshot of the user's consent at capture time).
-- `retain_until` TIMESTAMPTZ NULL.
 - `created_at` TIMESTAMPTZ DEFAULT `now()`.
 
 Notes:
 
-- `context`, `context_version`, `training_consent` and `retain_until` are added in Phase 5.1.
-- When `training_consent` is false, the worker sets `keypoints` to NULL after
-  analysis finishes.
+- Every capture currently keeps its `keypoints`; retention (opt-in consent or
+  deletion after analysis) is decided before launch. Phase 5.1 had planned
+  `context`, `context_version`, `training_consent` and `retain_until` columns,
+  and `form_labels` and `training_consents` tables; it was removed on
+  2026-12-14 (DATA-01, DATA-02, DATA-04, DATA-05 are v2).
 - Payload size is roughly 25-60 KB per set.
-
-### 4.6b `form_labels`
-
-Purpose: judgments about a capture, from several sources, for training and
-evaluation.
-
-Fields:
-
-- `id` INT PK.
-- `capture_id` INT FK -> `pose_captures(id)` ON DELETE CASCADE.
-- `source` VARCHAR(20) (`RUBRIC`, `SELF_REVIEW`, `USER_RATING`, `OWN_MODEL`).
-- `score_bucket` VARCHAR(20) (for example `90-100`, `50-60`).
-- `tags` JSONB (error tags per rep).
-- `model_version`, `prompt_version`, `rubric_version` VARCHAR(40) NULL.
-- `created_at` TIMESTAMPTZ DEFAULT `now()`.
-
-### 4.6c `training_consents`
-
-Purpose: history of a user's consent to training use, for audit and
-withdrawal.
-
-Fields:
-
-- `id` INT PK.
-- `user_id` INT FK -> `users(id)` ON DELETE CASCADE.
-- `granted` BOOLEAN.
-- `policy_version` VARCHAR(40).
-- `created_at` TIMESTAMPTZ DEFAULT `now()`.
-
-The latest row per user is the current state.
 
 ### 4.7 `analysis_findings`
 
@@ -500,4 +444,3 @@ Indexes:
 - Keep one `analysis_results` row per recorded set in MVP (`recorded_set_id` unique).
 - Persist structured AI output (`raw_feedback`/`score_breakdown`) and findings, not media files.
 - Seed `exercises` with MVP set: `push_up`, `pull_up`, `dip`, `squat`. Static holds (for example `plank`, `front_lever`) use `STATIC_HOLD` and are added with their research-based definitions.
-- Training exports select only captures where `training_consent` is true and `keypoints` is not NULL, and split by user.

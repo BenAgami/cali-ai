@@ -6,7 +6,7 @@ status: complete
 stopped_at: Completed 05.2-14-PLAN.md (Phase 05.2 complete)
 last_updated: "2026-12-14T00:00:00.000Z"
 progress:
-  total_phases: 12
+  total_phases: 11
   completed_phases: 6
   total_plans: 53
   completed_plans: 53
@@ -19,12 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-21)
 
 **Core value:** Users can record themselves doing calisthenics exercises and get actionable AI feedback on their form — what they did well and what to fix.
-**Current focus:** Phase 5.1 — Training Data & Labeling (not started)
+**Current focus:** Phase 7 — Progress Tracking (not started)
 
 ## Current Position
 
 Phase: 05.2 (fix-pr-review-findings-for-phase-5) — COMPLETE and merged with Phase 5 in PR #53, released as `v0.5.0` (2026-12-13). Follow-up fixes (#54, #55, #58–#63, #65) released as `v0.5.1` (2026-12-14).
-Next: Phase 5.1 (Training Data & Labeling), starting with its open decisions (retention period and sampling, consent wording, minimum age and legal review).
+Next: Phase 7 (Progress Tracking). Phase 5.1 (Training Data & Labeling) was removed on 2026-12-14; see Roadmap Evolution.
 Plan: 14 of 14
 
 ## Performance Metrics
@@ -148,6 +148,7 @@ Recent decisions affecting current work:
 
 - Phase 8 added: Designing the user UI and UX
 - Phase 5.2 inserted after Phase 5: Fix PR review findings for phase 5 (URGENT). Runs before Phase 5.1; numbered 5.2 because 5.1 (Training Data & Labeling) already existed. Requirements: `.planning/phases/05-ai-form-analysis-camera-post-set/05-REVIEW-FINDINGS.md`
+- Phase 5.1 (Training Data & Labeling) removed (2026-12-14). It was inserted to train an own model that would replace the LLM's per-set cost; since form feedback stopped using an LLM (2026-11-23), a model trained on rubric labels could only match a rubric that costs nothing. DATA-03 is met by the Phase 5 storage; DATA-01, DATA-02, DATA-04 and DATA-05 moved to v2. Past sets are not re-scored when the rubric changes.
 
 ### Pending Todos
 
@@ -156,7 +157,7 @@ Recent decisions affecting current work:
 ### Blockers/Concerns
 
 - INFRA-05 (gate passed 2026-10-22, plan 01-03): the Android dev build runs the MoveNet pose pass in a vision-camera frame processor (user-verified; device, keypoint count and mean score not reported), and the EAS iOS `development-simulator` build compiles. iOS runtime verification remains an accepted, deferred risk (no Mac or Apple developer account).
-- Open decisions: pricing model and per-analysis cost cap; keypoint payload format; retention period and sampling; consent wording, minimum age and legal review; rubrics for the four core exercises: RESOLVED (`05-RUBRICS.md`, calibrated against user clips as `rubric-v1`, see `05-CALIBRATION.md`). Advanced skills are post-MVP (EXCOV-01).
+- Open decisions: pricing model and per-analysis cost cap; keypoint payload format; keypoint retention before launch (every recorded set keeps its keypoints until decided: opt-in consent per DATA-01/DATA-02, or deletion after analysis), with its consent wording, minimum age and legal review; rubrics for the four core exercises: RESOLVED (`05-RUBRICS.md`, calibrated against user clips as `rubric-v1`, see `05-CALIBRATION.md`). Advanced skills are post-MVP (EXCOV-01).
 - RESOLVED (plan 01-04, roadmap criterion 6, 2026-11-08): pose model is BlazePose Full (33 points), passing 4/4 exercises vs 1/4 for MoveNet Lightning and Thunder; see `phases/01-infrastructure/01-POSE-MODEL-DECISION.md`. Phase 5 must integrate BlazePose on device (no official fast-tflite recipe) and recheck low light (pull-up has no dim take).
 - RESOLVED (plan 05-10/05-16, 2026-11-10): the `withTimeout` cancellation concern. Workout generation (`AbortController` deadline) passes an abort signal that cancels the SDK request (form-analysis feedback did too until it stopped calling the LLM on 2026-11-23); `withTimeout` is kept only for the enqueue timeout, and its unused `code` parameter and `TimeoutCode` type were removed. Guarded idempotent writes remain.
 - Pose runtime (decided plan 05-01, 2026-11-09): MediaPipe PoseLandmarker via `react-native-mediapipe-posedetection` 0.4.0 (GPU, about 30 fps on a Galaxy S25+), not custom fast-tflite BlazePose; see `phases/05-ai-form-analysis-camera-post-set/05-POSE-RUNTIME-DECISION.md`. Squat near-side chain 88% (marginal) and pull-up facing camera / dim light are unverified until device UAT. iOS runtime remains an accepted, deferred risk (no Mac or Apple developer account).
@@ -169,5 +170,5 @@ Recent decisions affecting current work:
 ## Session Continuity
 
 Last session: 2026-12-14
-Stopped at: Released `v0.5.1`; Phase 5.1 not started
+Stopped at: Phase 5.1 removed; Phase 7 not started
 Resume file: None

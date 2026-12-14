@@ -19,8 +19,8 @@ last_mapped_at: 2026-12-13
 
 - Issue: No job deletes expired or revoked `RefreshToken` rows. `PoseCapture.keypoints` (Bytes) is kept for every recorded set. The only deletes are for findings, workout exercises and workout runs.
 - Files: `packages/database/prisma/models/refresh-token.prisma`, `packages/database/prisma/models/pose-capture.prisma`, `apps/api/src/workers/reaperProcessor.ts` (the reaper fails stuck runs and deletes abandoned `PENDING` sets with no capture, but purges nothing else)
-- Impact: Unbounded table growth. Pose data is retained indefinitely, which matters for the privacy notice that users accept through `/users/me/ai-consent`.
-- Fix approach: Add a maintenance job next to `processReapJob` that deletes expired refresh tokens and applies a retention window to pose captures.
+- Impact: Unbounded table growth. Pose data is retained indefinitely, and recording a set no longer passes the AI consent gate, so the only notice that mentions stored keypoints is the one shown for workout generation. After analysis nothing reads the keypoints; only the first run and a retry of a failed set (`restartRun`) do.
+- Fix approach: Add a maintenance job next to `processReapJob` that deletes expired refresh tokens. Keypoint retention is an open decision to settle before launch (2026-12-14, when Phase 5.1 was removed): either opt-in consent (DATA-01, DATA-02, now v2) or deletion after analysis, keeping a failed set's keypoints for its retry window.
 
 **No account deletion endpoint:**
 
