@@ -351,6 +351,24 @@ export class AnalysisStateService {
     return reaped;
   }
 
+  /**
+   * Deletes recorded sets still PENDING with no capture after the pending
+   * timeout: the client never uploaded one, so they hold no data.
+   */
+  async deleteAbandonedPending(now: Date = new Date()): Promise<number> {
+    const cutoff = new Date(now.getTime() - env.analysis.pendingTimeoutMs);
+
+    const { count } = await this.prisma.recordedSet.deleteMany({
+      where: {
+        processingStatus: ProcessingStatus.PENDING,
+        createdAt: { lt: cutoff },
+        poseCapture: { is: null },
+      },
+    });
+
+    return count;
+  }
+
   async getCaptureForJob(
     recordedSetId: number,
     captureId: number,

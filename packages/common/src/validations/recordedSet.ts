@@ -17,6 +17,7 @@ export const createRecordedSetSchema = z
     workoutPlanId: z.number().int().positive().optional(),
     setNumber: z.number().int().min(1).max(50).optional(),
     workoutRunId: z.number().int().positive().optional(),
+    clientRequestId: z.uuid().optional(),
   })
   .refine(
     (value) =>
@@ -47,6 +48,7 @@ export const recordedSetResponseSchema = z.object({
   setNumber: z.number().int().nullable(),
   notes: z.string().nullable(),
   performedAt: z.string(),
+  clientRequestId: z.string().nullable(),
   processingStartedAt: z.string().nullable(),
   processingFinishedAt: z.string().nullable(),
   failureReason: z.string().nullable(),

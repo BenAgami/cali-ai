@@ -303,6 +303,46 @@ describe("recorded set processing status transitions", () => {
     );
   });
 
+  it("deletes only abandoned PENDING sets without a capture", async () => {
+    const abandoned = await createRecordedSet();
+    const fresh = await createRecordedSet();
+    const captured = await createRecordedSet();
+    await service.startRunWithCapture(
+      captured.id,
+      captureFixture(),
+      "job-captured",
+      userId,
+    );
+    const failedWithoutCapture = await prisma.recordedSet.create({
+      data: { userId, exerciseId, processingStatus: ProcessingStatus.FAILED },
+    });
+
+    const now = Date.now();
+    const old = new Date(now - 2 * 60 * 60_000);
+    await prisma.recordedSet.updateMany({
+      where: {
+        id: { in: [abandoned.id, captured.id, failedWithoutCapture.id] },
+      },
+      data: { createdAt: old },
+    });
+
+    const deleted = await service.deleteAbandonedPending(new Date(now));
+
+    expect(deleted).toBe(1);
+    expect(
+      await prisma.recordedSet.findUnique({ where: { id: abandoned.id } }),
+    ).toBeNull();
+    expect((await reload(fresh.id)).processingStatus).toBe(
+      ProcessingStatus.PENDING,
+    );
+    expect((await reload(captured.id)).processingStatus).toBe(
+      ProcessingStatus.PROCESSING,
+    );
+    expect((await reload(failedWithoutCapture.id)).processingStatus).toBe(
+      ProcessingStatus.FAILED,
+    );
+  });
+
   it("restarts a failed run that still has its capture", async () => {
     const recordedSet = await createRecordedSet();
     await service.startRunWithCapture(

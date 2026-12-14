@@ -6,6 +6,7 @@ import workoutPlanService from "../../../src/services/workoutPlanService";
 import {
   asPrismaClient,
   createPrismaMock,
+  prismaError,
   type PrismaMock,
 } from "../helpers/prismaMock";
 
@@ -22,6 +23,12 @@ const { RecordedSetService } =
   await import("../../../src/services/recordedSetService");
 
 const USER_UUID = "uuid-1";
+const CLIENT_REQUEST_ID = "0195f3a2-7c41-4b8e-9d2a-3f6b1c0e8a47";
+const EXERCISE_INCLUDE = {
+  exercise: {
+    select: { code: true, displayName: true, exerciseType: true },
+  },
+};
 const baseDto = { exerciseCode: "push_up" } as const;
 
 const rows = (count: number) =>
@@ -279,6 +286,83 @@ describe("RecordedSetService.createRecordedSet", () => {
     await recordedSetService.createRecordedSet(USER_UUID, baseDto);
 
     expect(createData().performedAt).toBeUndefined();
+  });
+
+  it("stores the clientRequestId, or null when omitted, and reports a new row", async () => {
+    givenUserAndExercise();
+
+    await expect(
+      recordedSetService.createRecordedSet(USER_UUID, {
+        ...baseDto,
+        clientRequestId: CLIENT_REQUEST_ID,
+      }),
+    ).resolves.toEqual({ recordedSet: { id: 1 }, isCreated: true });
+    expect(createData().clientRequestId).toBe(CLIENT_REQUEST_ID);
+
+    prisma.recordedSet.create.mockClear();
+    await recordedSetService.createRecordedSet(USER_UUID, baseDto);
+    expect(createData().clientRequestId).toBeNull();
+  });
+
+  it("returns the existing recorded set when the clientRequestId was already used", async () => {
+    givenUserAndExercise();
+    prisma.recordedSet.create.mockRejectedValue(prismaError("P2002"));
+    prisma.recordedSet.findUnique.mockResolvedValue({ id: 9 });
+
+    await expect(
+      recordedSetService.createRecordedSet(USER_UUID, {
+        ...baseDto,
+        clientRequestId: CLIENT_REQUEST_ID,
+      }),
+    ).resolves.toEqual({ recordedSet: { id: 9 }, isCreated: false });
+    expect(prisma.recordedSet.findUnique).toHaveBeenCalledWith({
+      where: {
+        userId_clientRequestId: {
+          userId: 42,
+          clientRequestId: CLIENT_REQUEST_ID,
+        },
+      },
+      include: EXERCISE_INCLUDE,
+    });
+  });
+
+  it("rethrows a unique violation when no clientRequestId was sent", async () => {
+    givenUserAndExercise();
+    const error = prismaError("P2002");
+    prisma.recordedSet.create.mockRejectedValue(error);
+
+    await expect(
+      recordedSetService.createRecordedSet(USER_UUID, baseDto),
+    ).rejects.toBe(error);
+    expect(prisma.recordedSet.findUnique).not.toHaveBeenCalled();
+  });
+
+  it("rethrows a non-unique error even with a clientRequestId", async () => {
+    givenUserAndExercise();
+    const error = prismaError("P2003");
+    prisma.recordedSet.create.mockRejectedValue(error);
+
+    await expect(
+      recordedSetService.createRecordedSet(USER_UUID, {
+        ...baseDto,
+        clientRequestId: CLIENT_REQUEST_ID,
+      }),
+    ).rejects.toBe(error);
+    expect(prisma.recordedSet.findUnique).not.toHaveBeenCalled();
+  });
+
+  it("rethrows the unique violation when the conflicting row is gone", async () => {
+    givenUserAndExercise();
+    const error = prismaError("P2002");
+    prisma.recordedSet.create.mockRejectedValue(error);
+    prisma.recordedSet.findUnique.mockResolvedValue(null);
+
+    await expect(
+      recordedSetService.createRecordedSet(USER_UUID, {
+        ...baseDto,
+        clientRequestId: CLIENT_REQUEST_ID,
+      }),
+    ).rejects.toBe(error);
   });
 });
 

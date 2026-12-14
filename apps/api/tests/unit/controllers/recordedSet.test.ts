@@ -59,7 +59,8 @@ describe("createRecordedSet", () => {
 
   it("responds 201 with the standard success envelope", async () => {
     vi.mocked(recordedSetService.createRecordedSet).mockResolvedValue({
-      id: 1,
+      recordedSet: { id: 1 },
+      isCreated: true,
     } as never);
 
     const { res, body } = await runCreateRecordedSet(USER);
@@ -68,6 +69,23 @@ describe("createRecordedSet", () => {
     expect(body).toMatchObject({
       success: true,
       message: "Recorded set created successfully",
+      data: { id: 1 },
+    });
+  });
+
+  it("responds 200 with the existing recorded set on a repeated clientRequestId", async () => {
+    vi.mocked(recordedSetService.createRecordedSet).mockResolvedValue({
+      recordedSet: { id: 1 },
+      isCreated: false,
+    } as never);
+
+    const { res, body } = await runCreateRecordedSet(USER);
+
+    expect(res.status).toHaveBeenCalledWith(StatusCodes.OK);
+    expect(body).toMatchObject({
+      success: true,
+      message: "Recorded set already exists",
+      data: { id: 1 },
     });
   });
 });

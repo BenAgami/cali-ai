@@ -15,7 +15,8 @@ type ListRecordedSetsQuery = {
 };
 
 /**
- * Create recorded set
+ * Create recorded set, or return the one already created with the same
+ * `clientRequestId`.
  * @route POST /api/recorded-sets
  */
 export const createRecordedSet = async (req: Request, res: Response) => {
@@ -23,14 +24,16 @@ export const createRecordedSet = async (req: Request, res: Response) => {
   if (!userUuid) return;
 
   const data = req.body as CreateRecordedSetValues;
-  const recordedSet = await recordedSetService.createRecordedSet(
+  const { recordedSet, isCreated } = await recordedSetService.createRecordedSet(
     userUuid,
     data,
   );
 
-  res.status(StatusCodes.CREATED).json({
+  res.status(isCreated ? StatusCodes.CREATED : StatusCodes.OK).json({
     success: true,
-    message: "Recorded set created successfully",
+    message: isCreated
+      ? "Recorded set created successfully"
+      : "Recorded set already exists",
     data: recordedSet,
   });
 };

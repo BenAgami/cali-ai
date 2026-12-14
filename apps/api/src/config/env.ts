@@ -48,6 +48,11 @@ export const envSchema = z
       .int()
       .min(1000)
       .default(15000),
+    ANALYSIS_PENDING_TIMEOUT_MS: z.coerce
+      .number()
+      .int()
+      .min(60000)
+      .default(3600000),
     ANTHROPIC_API_KEY: z.string().min(1).optional(),
     LLM_MODEL_PRIMARY: z.string().min(1).default("claude-sonnet-5-5"),
     LLM_MODEL_FALLBACK: z.string().min(1).default("claude-sonnet-5-5"),
@@ -139,6 +144,7 @@ export const env = {
     backoffDelayMs: parsedData.ANALYSIS_BACKOFF_DELAY_MS,
     stuckTimeoutMs: parsedData.ANALYSIS_STUCK_TIMEOUT_MS,
     reaperIntervalMs: parsedData.ANALYSIS_REAPER_INTERVAL_MS,
+    pendingTimeoutMs: parsedData.ANALYSIS_PENDING_TIMEOUT_MS,
   },
   llm: {
     apiKey: parsedData.ANTHROPIC_API_KEY,

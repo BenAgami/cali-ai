@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Constants from "expo-constants";
+import { randomUUID } from "expo-crypto";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import {
   useCameraDevice,
@@ -118,6 +119,9 @@ const toUploadErrorCode = (error: unknown): UploadErrorCode => {
   return "UPLOAD_FAILED";
 };
 
+const isNotFoundError = (error: unknown): boolean =>
+  error instanceof ApiError && error.status === Number(StatusCodes.NOT_FOUND);
+
 const createRecordedSetForSet = async (input: CreateRecordedSetValues) => {
   try {
     return await recordedSetsApi.create(input);
@@ -209,6 +213,7 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
   );
   const payloadRef = useRef<PoseCapturePayload | null>(null);
   const recordedSetIdRef = useRef<number | null>(null);
+  const clientRequestIdRef = useRef<string | null>(null);
   const recordingStartedAtRef = useRef(0);
 
   const onFrame = useCallback((frame: PoseFrame) => {
@@ -321,17 +326,28 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
     if (!payload) return;
     setUploadErrorCode(null);
     setStage("uploading");
-    try {
-      recordedSetIdRef.current ??= (
+    const createSet = async () =>
+      (
         await createRecordedSetForSet({
           exerciseCode,
           workoutPlanId: workoutPlanId ?? undefined,
           workoutRunId: workoutRunId ?? undefined,
           setNumber: setNumber ?? undefined,
+          clientRequestId: clientRequestIdRef.current ?? undefined,
         })
       ).id;
+    try {
+      const savedId = recordedSetIdRef.current;
+      recordedSetIdRef.current = savedId ?? (await createSet());
+      const accepted = await submitOrRestart(
+        recordedSetIdRef.current,
+        payload,
+      ).catch(async (error: unknown) => {
+        if (savedId === null || !isNotFoundError(error)) throw error;
+        recordedSetIdRef.current = await createSet();
+        return submitOrRestart(recordedSetIdRef.current, payload);
+      });
       const recordedSetId = recordedSetIdRef.current;
-      const accepted = await submitOrRestart(recordedSetId, payload);
       track({
         recordedSetId,
         jobId: accepted.jobId,
@@ -351,6 +367,9 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
       setStage("submitted");
       onSubmittedRef.current();
     } catch (error) {
+      if (isNotFoundError(error)) {
+        recordedSetIdRef.current = null;
+      }
       setUploadErrorCode(toUploadErrorCode(error));
       setStage("uploadError");
     }
@@ -376,6 +395,7 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
         setStage("setup");
         return;
       }
+      clientRequestIdRef.current = randomUUID();
       payloadRef.current = buildPoseCapturePayload(frames, {
         poseModelName: poseInfo?.poseModelName ?? POSE_MODEL_NAME,
         poseModelVersion: poseInfo?.poseModelVersion ?? "unknown",
@@ -427,6 +447,7 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
   const discard = useCallback(() => {
     payloadRef.current = null;
     recordedSetIdRef.current = null;
+    clientRequestIdRef.current = null;
     bufferRef.current = [];
     isRecordingRef.current = false;
     setUploadErrorCode(null);

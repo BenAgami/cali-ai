@@ -1,6 +1,9 @@
 import { createFakeJob } from "../helpers/bullmqJob";
 
-const mockState = vi.hoisted(() => ({ reapStuck: vi.fn() }));
+const mockState = vi.hoisted(() => ({
+  reapStuck: vi.fn(),
+  deleteAbandonedPending: vi.fn(),
+}));
 const mockChild = vi.hoisted(() => ({
   info: vi.fn(),
   warn: vi.fn(),
@@ -29,6 +32,7 @@ afterEach(() => {
 describe("processReapJob", () => {
   it("reaps with the current time and the child logger, warning on hits", async () => {
     mockState.reapStuck.mockResolvedValue([4, 5]);
+    mockState.deleteAbandonedPending.mockResolvedValue(0);
 
     const result = await processReapJob(createFakeJob({ id: "r1", data: {} }));
 
@@ -37,19 +41,37 @@ describe("processReapJob", () => {
       new Date("2026-01-01T00:00:00Z"),
       mockChild,
     );
-    expect(result).toEqual({ reaped: 2 });
+    expect(result).toEqual({ reaped: 2, deletedPending: 0 });
     expect(mockChild.warn).toHaveBeenCalledWith(
       { recordedSetIds: [4, 5] },
       expect.any(String),
     );
   });
 
-  it("stays quiet when nothing is stuck", async () => {
+  it("deletes abandoned pending sets at the same time, logging the count", async () => {
     mockState.reapStuck.mockResolvedValue([]);
+    mockState.deleteAbandonedPending.mockResolvedValue(3);
+
+    const result = await processReapJob(createFakeJob({ id: "r3", data: {} }));
+
+    expect(mockState.deleteAbandonedPending).toHaveBeenCalledWith(
+      new Date("2026-01-01T00:00:00Z"),
+    );
+    expect(result).toEqual({ reaped: 0, deletedPending: 3 });
+    expect(mockChild.info).toHaveBeenCalledWith(
+      { count: 3 },
+      expect.any(String),
+    );
+  });
+
+  it("stays quiet when nothing is stuck or abandoned", async () => {
+    mockState.reapStuck.mockResolvedValue([]);
+    mockState.deleteAbandonedPending.mockResolvedValue(0);
 
     const result = await processReapJob(createFakeJob({ id: "r2", data: {} }));
 
-    expect(result).toEqual({ reaped: 0 });
+    expect(result).toEqual({ reaped: 0, deletedPending: 0 });
     expect(mockChild.warn).not.toHaveBeenCalled();
+    expect(mockChild.info).not.toHaveBeenCalled();
   });
 });

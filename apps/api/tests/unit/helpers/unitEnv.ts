@@ -13,6 +13,7 @@ export const unitEnv = {
   ANALYSIS_BACKOFF_DELAY_MS: "2000",
   ANALYSIS_STUCK_TIMEOUT_MS: "150000",
   ANALYSIS_REAPER_INTERVAL_MS: "15000",
+  ANALYSIS_PENDING_TIMEOUT_MS: "3600000",
   ANTHROPIC_API_KEY: "unit-anthropic-key-not-real",
   LLM_MODEL_PRIMARY: "claude-sonnet-5-5",
   LLM_MODEL_FALLBACK: "claude-sonnet-5-5",
