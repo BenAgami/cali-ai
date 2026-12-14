@@ -18,7 +18,4 @@ config.resolver.nodeModulesPaths = [
 // 3. Force Metro to resolve (sub)dependencies only from the `nodeModulesPaths`
 config.resolver.disableHierarchicalLookup = true;
 
-// Required for react-native-fast-tflite to load .tflite model files
-config.resolver.assetExts.push("tflite");
-
 module.exports = config;
