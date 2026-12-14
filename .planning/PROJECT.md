@@ -46,7 +46,7 @@ Users can record themselves doing calisthenics exercises and get actionable AI f
 
 - **Tech Stack:** TypeScript monorepo, React Native / Expo for mobile, Express + PostgreSQL for backend — no stack changes
 - **Platform:** Mobile-first (iOS + Android via Expo); web is out of scope for v1
-- **AI models:** Default to Claude API for workout generation. Form feedback is composed from reviewed templates, with no LLM call (2026-11-23: an LLM call cost about $0.0067 per set, up to about 20% of a $15/month subscription for a user at the daily cap, and failed analyses whose metrics were already computed). Pose estimation runs on-device (MoveNet via react-native-fast-tflite); the server receives keypoints, never video.
+- **AI models:** Default to Claude API for workout generation. Form feedback is composed from reviewed templates, with no LLM call (2026-11-23: an LLM call cost about $0.0067 per set, up to about 20% of a $15/month subscription for a user at the daily cap, and failed analyses whose metrics were already computed). Pose estimation runs on-device (BlazePose Full via MediaPipe PoseLandmarker, `react-native-mediapipe-posedetection`); the server receives keypoints, never video.
 - **Existing patterns:** Follow established conventions — plain async controllers (Express 5, no asyncWrapper), validateSchema middleware, @repo/db for all DB access, @repo/common for shared schemas
 
 ## Key Decisions

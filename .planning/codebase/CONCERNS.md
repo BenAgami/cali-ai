@@ -45,10 +45,10 @@ last_mapped_at: 2026-12-13
 
 **Lint escape hatches in the native app:**
 
-- Issue: `usePoseCheck.ts` uses `require` for the TFLite model with two disabled lint rules. `useWorkoutPlanExecution.ts` disables `react-hooks/exhaustive-deps`. `apps/native/src` has four `console.*` calls.
-- Files: `apps/native/src/hooks/usePoseCheck.ts` (line 13), `apps/native/src/hooks/useWorkoutPlanExecution.ts` (line 54)
+- Issue: `useWorkoutPlanExecution.ts` disables `react-hooks/exhaustive-deps`. `apps/native/src` has four `console.*` calls.
+- Files: `apps/native/src/hooks/useWorkoutPlanExecution.ts` (line 54)
 - Impact: Stale-closure bugs in the execution hook would go unnoticed by the linter.
-- Fix approach: Replace the require with a typed asset import and list the missing dependencies (or wrap them in refs) in the execution hook.
+- Fix approach: List the missing dependencies (or wrap them in refs) in the execution hook.
 
 **Environment example drift:**
 
@@ -221,7 +221,7 @@ last_mapped_at: 2026-12-13
 - Impact: Workout generation returns `UNAVAILABLE` with no fallback if both IDs are retired.
 - Migration plan: Pin model IDs per environment, and verify each ID against the current Anthropic model list before release.
 
-**`react-native-vision-camera` and `react-native-fast-tflite`:**
+**`react-native-vision-camera`, `react-native-worklets-core` and `react-native-mediapipe-posedetection`:**
 
 - Risk: Native modules that require a custom dev build (see `apps/native/app.json` and the EAS config). Upgrades are coupled to Expo SDK upgrades.
 - Impact: Camera and pose detection break on any SDK bump that is not matched by the native module versions.
@@ -244,7 +244,7 @@ last_mapped_at: 2026-12-13
 **Native app has no tests:**
 
 - What's not tested: No test files exist under `apps/native`. Pose capture, token refresh in `apps/native/src/api/client.ts` and the execution hook are unverified by automation.
-- Files: `apps/native/src/api/client.ts`, `apps/native/src/hooks/usePoseCheck.ts`, `apps/native/src/hooks/useWorkoutPlanExecution.ts`
+- Files: `apps/native/src/api/client.ts`, `apps/native/src/pose/useMediaPipePose.ts`, `apps/native/src/hooks/useWorkoutPlanExecution.ts`
 - Risk: Refresh and 401/403 handling regressions reach users unnoticed.
 - Priority: High
 

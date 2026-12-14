@@ -152,7 +152,7 @@ Recent decisions affecting current work:
 
 ### Pending Todos
 
-- Remove MoveNet dev tooling (native): unused since BlazePose; needs an EAS rebuild. See `todos/pending/2026-11-15-remove-movenet-dev-tooling.md`.
+None.
 
 ### Blockers/Concerns
 
@@ -165,10 +165,16 @@ Recent decisions affecting current work:
 - Open (2026-11-23, follow-ups of the template switch): (1) RESOLVED 2026-11-23: recording a set has no prerequisites any more (no AI consent, goal or body metrics); the worker reads the fitness level from the job context and an unset level gets the beginner wording, while AI generation keeps the full gate; (2) `FORM_ANALYSIS_DAILY_CAP` and `FORM_ANALYSIS_DAILY_RETRY_CAP` now bound compute only; (3) the `WRITING_FEEDBACK` stage and the `LLM_TIMEOUT` failure reason stay for stored rows and clients.
 - Resolved (2026-12-13, from the 05.2 device UAT; see `phases/05.2-fix-pr-review-findings-for-phase-5/05.2-HUMAN-UAT.md` Gaps): G-02 RESOLVED 2026-12-13, any access-token verification failure now returns 401, so the app refreshes or signs the user out; G-01 RESOLVED 2026-12-13 (`fix/orphaned-pending-sets`): the app sends a per-recording `clientRequestId` that makes `POST /api/recorded-sets` idempotent, and the reaper deletes `PENDING` sets with no capture after `ANALYSIS_PENDING_TIMEOUT_MS` (default 1 hour).
 - Redis instance: BullMQ requires Redis. Local and CI use Redis 7; production hosting (Upstash or managed Redis) is still unconfirmed.
-- `expo-doctor` passes 16/18. The two remaining failures are accepted for now: the Metro config's manual monorepo overrides (`watchFolders`, `disableHierarchicalLookup`) may be redundant under SDK 54 but need testing before removal, and `react-native-fast-tflite` is flagged untested on the New Architecture — the dev-build gate is what verifies it.
+- RESOLVED (2026-12-14, quick task 261214-pte): `expo-doctor` passes 18/18. Its two accepted failures are gone: the manual Metro monorepo overrides were removed (Expo's automatic monorepo config replaces them), and `react-native-fast-tflite` was uninstalled with the rest of the MoveNet tooling.
+
+### Quick Tasks Completed
+
+| # | Description | Date | Commit | Directory |
+|---|-------------|------|--------|-----------|
+| 261214-pte | Remove unused MoveNet pose tooling and Metro overrides (Expo upgrade PR 1) | 2026-12-14 | 0ab700e | [261214-pte-remove-unused-movenet-pose-tooling-and-m](./quick/261214-pte-remove-unused-movenet-pose-tooling-and-m/) |
 
 ## Session Continuity
 
 Last session: 2026-12-14
-Stopped at: Phase 5.1 removed; Phase 7 not started
+Stopped at: Quick task 261214-pte (remove MoveNet tooling and Metro overrides, Expo upgrade PR 1); Phase 7 not started
 Resume file: None

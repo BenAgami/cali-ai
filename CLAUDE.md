@@ -66,7 +66,7 @@ What Phase 1 is building:
 - **BullMQ job queue** (Redis-backed): worker computes metrics from the keypoints and composes the feedback off the request thread
 - **SSE endpoint**: `GET /api/recorded-sets/:id/status` streams job progress events to the client
 - **State machine**: `RecordedSet.processingStatus` transitions PENDING → PROCESSING → COMPLETED | FAILED; stuck PROCESSING jobs auto-fail after 3 minutes
-- **Custom Expo dev build**: `react-native-vision-camera` + `react-native-fast-tflite` configured in `apps/native`
+- **Custom Expo dev build**: `react-native-vision-camera` + `react-native-worklets-core` + `react-native-mediapipe-posedetection` (MediaPipe PoseLandmarker, BlazePose Full) configured in `apps/native`
 
 ## Database
 
