@@ -15,10 +15,10 @@ cali-ai/
 │   │   ├── src/              # Production source (tsup entry: src/index.ts)
 │   │   ├── tests/            # Vitest: unit/ and integration/ (never under src/)
 │   │   └── scripts/          # Offline evals and calibration (tsx)
-│   └── native/               # React Native + Expo SDK 54 (Expo Router)
+│   └── native/               # React Native + Expo SDK 55 (Expo Router)
 │       ├── app/              # File-based routes (screens)
 │       ├── src/              # Non-route app code (@src alias)
-│       ├── assets/models/    # On-device pose models (.tflite, .task)
+│       ├── assets/models/    # On-device pose model (.task)
 │       └── .expo-shared/     # Expo shared asset metadata
 ├── packages/
 │   ├── common/               # @repo/common: Zod schemas and shared constants
@@ -323,7 +323,7 @@ cali-ai/
 
 **`apps/native/assets/models/`:**
 
-- Purpose: bundled pose models (`movenet_singlepose_lightning_int8.tflite`, `pose_landmarker_full.task`).
+- Purpose: bundled pose model (`pose_landmarker_full.task`).
 - Generated: No. Committed: Yes.
 
 **`patches/`:**

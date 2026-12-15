@@ -189,7 +189,7 @@ Plans:
 **Plans:** 2 plans
 
 Plans:
-- [ ] 05.3-01-PLAN.md — Upgrade the dependencies, remove newArchEnabled, run the automated gates, update the docs
+- [x] 05.3-01-PLAN.md — Upgrade the dependencies, remove newArchEnabled, run the automated gates, update the docs
 - [ ] 05.3-02-PLAN.md — EAS builds, device test, verification record
 
 ### Phase 6: Real-Time Form Cues (DEFERRED)
@@ -233,7 +233,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 5.2 -> 5.3 -> 7 (Phase
 | 4. AI Workout Generation     | 11/11          | Complete    | 2026-11-04 |
 | 5. Post-Set AI Form Analysis | 18/18          | Complete    | 2026-11-12 |
 | 5.2 Fix PR review findings   | 14/14          | Complete    | 2026-12-13 |
-| 5.3 Expo SDK 54 → 55         | 0/2            | In progress | -          |
+| 5.3 Expo SDK 54 → 55         | 1/2            | In progress | -          |
 | 6. Real-Time Form Cues       | 0/TBD          | Deferred    | -          |
 | 7. Progress Tracking         | 0/TBD          | Not started | -          |
 

@@ -36,8 +36,8 @@ Users can record themselves doing calisthenics exercises and get actionable AI f
 
 ## Context
 
-- **Monorepo:** Turborepo with `apps/api` (Express 5), `apps/native` (React Native / Expo SDK 54), `apps/web` (Next.js placeholder), shared `packages/` for DB, common schemas, and UI components
-- **Mobile:** React Native with Expo SDK 54 as a custom EAS dev build (expo-dev-client), expo-router file-based navigation; auth state is wired up through AuthContext
+- **Monorepo:** Turborepo with `apps/api` (Express 5), `apps/native` (React Native / Expo SDK 55), `apps/web` (Next.js placeholder), shared `packages/` for DB, common schemas, and UI components
+- **Mobile:** React Native with Expo SDK 55 as a custom EAS dev build (expo-dev-client), expo-router file-based navigation; auth state is wired up through AuthContext
 - **Backend:** Three-tier REST API (Routes → Controllers → Services), PostgreSQL via Prisma 7, stateless JWT auth, Zod validation at boundary
 - **AI integration:** The form analysis pipeline (on-device keypoints → server metrics → template feedback) is the primary new technical surface; see docs/architecture.md
 - **Exercise model:** Exercises are already seeded and served via API; active/inactive flag in place

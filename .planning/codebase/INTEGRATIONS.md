@@ -24,8 +24,8 @@ last_mapped_at: 2026-12-13
 
 **Form pose estimation (on device, no server call):**
 
-- MediaPipe pose landmarker (`react-native-mediapipe-posedetection`) and TFLite MoveNet model (`react-native-fast-tflite`) run on the phone.
-- Models bundled in `apps/native/assets/models/` (`pose_landmarker_full.task`, `movenet_singlepose_lightning_int8.tflite`). Pose code in `apps/native/src/pose/`.
+- MediaPipe pose landmarker (`react-native-mediapipe-posedetection`) runs on the phone.
+- Model bundled in `apps/native/assets/models/` (`pose_landmarker_full.task`). Pose code in `apps/native/src/pose/`.
 - Only keypoints are sent to the API (`POST /api/recorded-sets/:id/capture`); no video upload is part of the Phase 1 capture flow.
 
 **Speech (on device):**
