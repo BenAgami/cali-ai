@@ -175,6 +175,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-12-14
-Stopped at: Quick task 261214-pte (remove MoveNet tooling and Metro overrides, Expo upgrade PR 1); Phase 7 not started
+Last session: 2026-12-15
+Stopped at: Quick task 261214-pte (remove MoveNet tooling and Metro overrides, Expo upgrade PR 1) shipped as PR #71, device-verified, not merged; Phase 7 not started
 Resume file: None
