@@ -173,9 +173,10 @@ None.
 |---|-------------|------|--------|-----------|
 | 261214-pte | Remove unused MoveNet pose tooling and Metro overrides (Expo upgrade PR 1) | 2026-12-14 | 0ab700e | [261214-pte-remove-unused-movenet-pose-tooling-and-m](./quick/261214-pte-remove-unused-movenet-pose-tooling-and-m/) |
 | 261215-e3f | Make the native API layer independent of the fetch implementation (Expo upgrade PR 2) | 2026-12-15 | 68866ee | [261215-e3f-make-the-native-api-layer-independent-of](./quick/261215-e3f-make-the-native-api-layer-independent-of/) |
+| 261215-f1g | Make the request timeout cover the response body (Expo upgrade PR 3; device check pending) | 2026-12-15 | d303d56 | [261215-f1g-keep-the-request-timeout-running-until-t](./quick/261215-f1g-keep-the-request-timeout-running-until-t/) |
 
 ## Session Continuity
 
 Last session: 2026-12-15
-Stopped at: Quick task 261215-e3f (fetch-independent native API layer, Expo upgrade PR 2) shipped as PR #72, device-verified, not merged, stacked on PR #71. PR #71 (Expo upgrade PR 1) is device-verified, not merged; Phase 7 not started
+Stopped at: Quick task 261215-f1g (request timeout covers the response body, Expo upgrade PR 3) is code complete on `chore/request-timeout-body`, stacked on PR #72; device check pending. PR #72 (Expo upgrade PR 2) is device-verified, not merged. PR #71 (Expo upgrade PR 1) is merged. Phase 7 not started
 Resume file: None
