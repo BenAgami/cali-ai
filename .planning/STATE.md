@@ -23,7 +23,7 @@ See: .planning/PROJECT.md (updated 2026-03-21)
 
 ## Current Position
 
-Phase: 05.3 (expo-sdk-54-55) — COMPLETE and device-verified on `chore/expo-sdk-55`, not merged. The Expo upgrade path is 54 → 55 → 57 → 58.
+Phase: 05.3 (expo-sdk-54-55) — COMPLETE and device-verified, shipped as PR #74 from `chore/expo-sdk-55`, not merged. The Expo upgrade path is 54 → 55 → 57 → 58.
 Previous: 05.2 (fix-pr-review-findings-for-phase-5) — COMPLETE and merged with Phase 5 in PR #53, released as `v0.5.0` (2026-12-13). Follow-up fixes (#54, #55, #58–#63, #65) released as `v0.5.1` (2026-12-14).
 Next: the SDK 57 stop of the Expo upgrade, then Phase 7 (Progress Tracking). Phase 5.1 (Training Data & Labeling) was removed on 2026-12-14; see Roadmap Evolution.
 Plan: 2 of 2
@@ -181,5 +181,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-12-15
-Stopped at: Quick task 261215-f1g (request timeout covers the response body, Expo upgrade PR 3) merged as PR #73, like #71 and #72 (Expo upgrade PRs 1 and 2). Phase 5.3 (PR 4) is complete and device-verified, not merged; Phase 7 not started
+Stopped at: Quick task 261215-f1g (request timeout covers the response body, Expo upgrade PR 3) merged as PR #73, like #71 and #72 (Expo upgrade PRs 1 and 2). Phase 5.3 (PR 4) shipped as PR #74, device-verified, not merged; Phase 7 not started
 Resume file: None
