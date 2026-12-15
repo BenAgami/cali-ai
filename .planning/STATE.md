@@ -172,10 +172,10 @@ None.
 | # | Description | Date | Commit | Directory |
 |---|-------------|------|--------|-----------|
 | 261214-pte | Remove unused MoveNet pose tooling and Metro overrides (Expo upgrade PR 1) | 2026-12-14 | 0ab700e | [261214-pte-remove-unused-movenet-pose-tooling-and-m](./quick/261214-pte-remove-unused-movenet-pose-tooling-and-m/) |
-| 261215-e3f | Make the native API layer independent of the fetch implementation (Expo upgrade PR 2; device check pending) | 2026-12-15 | 68866ee | [261215-e3f-make-the-native-api-layer-independent-of](./quick/261215-e3f-make-the-native-api-layer-independent-of/) |
+| 261215-e3f | Make the native API layer independent of the fetch implementation (Expo upgrade PR 2) | 2026-12-15 | 68866ee | [261215-e3f-make-the-native-api-layer-independent-of](./quick/261215-e3f-make-the-native-api-layer-independent-of/) |
 
 ## Session Continuity
 
 Last session: 2026-12-15
-Stopped at: Quick task 261215-e3f (fetch-independent native API layer, Expo upgrade PR 2) is code complete on `chore/fetch-agnostic-api`, stacked on PR #71; device check pending. PR #71 (Expo upgrade PR 1) is device-verified, not merged; Phase 7 not started
+Stopped at: Quick task 261215-e3f (fetch-independent native API layer, Expo upgrade PR 2) is device-verified on `chore/fetch-agnostic-api`, stacked on PR #71. PR #71 (Expo upgrade PR 1) is device-verified, not merged; Phase 7 not started
 Resume file: None

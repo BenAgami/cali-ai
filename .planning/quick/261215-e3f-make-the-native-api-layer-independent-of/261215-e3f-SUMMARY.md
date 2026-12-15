@@ -1,14 +1,12 @@
 ---
 quick_id: 261215-e3f
-status: incomplete
+status: complete
 commits:
   - 67bfc14 fix(native): detect request timeouts from the abort signal
   - 68866ee fix(native): upload the avatar as file bytes
 ---
 
 # Quick Task 261215-e3f Summary
-
-Code complete; waiting for the device check (avatar upload, airplane-mode retry upload).
 
 ## Changed
 
@@ -23,10 +21,10 @@ Code complete; waiting for the device check (avatar upload, airplane-mode retry 
 - `apps/native`: `expo-doctor` 18/18; `expo prebuild --clean` (Android) passes; `expo export` bundles iOS, Android and web.
 - Gzip body, in Node: a 444 KB `fflate` output decompresses to the original JSON after Expo's real `normalizeBodyInitAsync`, and after a `base64-js` round trip (the encoder React Native uses). Expo keeps the `application/gzip` header.
 - Expo's `normalizeBodyInitAsync` rejects the old `{ uri, type, name }` body with `TypeError: Unsupported BodyInit type`.
+- Device (user-verified 2026-12-15, SDK 54): avatar upload and airplane-mode retry upload pass.
 
 ## Not verified
 
-- Device: avatar upload and airplane-mode retry upload.
 - The timeout branch at runtime: airplane mode takes the network-error branch.
 - The app running on `expo/fetch`; it becomes the global at the SDK 57 stop.
 - iOS.
