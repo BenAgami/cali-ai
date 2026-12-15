@@ -193,12 +193,6 @@ last_mapped_at: 2026-12-13
 - Why fragile: `EXPO_PUBLIC_API_BASE_URL` is read at module load and throws if missing, so any screen importing the client crashes at startup with no screen-level message.
 - Safe modification: Validate the variable in one place at app start and show an error screen.
 
-**Request timeout covers only the headers under `expo/fetch`:**
-
-- Files: `apps/native/src/api/client.ts` (`sendRequest`, `parseJson`)
-- Why fragile: `sendRequest` clears its timer once `fetch` resolves. React Native's `fetch` resolves after the whole body arrives; `expo/fetch`, the global from SDK 56, resolves at the headers. A connection that stalls during the body would then have no timeout, and a body read error shows "Unexpected response format." instead of the network message.
-- Safe modification: Before the SDK 57 stop, keep the timer running until the body is read.
-
 ## Scaling Limits
 
 **Daily analysis and generation caps:**
