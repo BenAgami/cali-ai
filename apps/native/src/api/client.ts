@@ -69,8 +69,8 @@ const sendRequest = async (
       headers,
       signal: controller.signal,
     });
-  } catch (err) {
-    if (err instanceof DOMException && err.name === "AbortError") {
+  } catch {
+    if (controller.signal.aborted) {
       throw new ApiError(0, "Request timed out. Please try again.");
     }
     throw new ApiError(0, "Network error. Please check your connection.");
