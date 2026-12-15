@@ -225,6 +225,7 @@ last_mapped_at: 2026-12-13
 
 - Risk: Native modules that require a custom dev build (see `apps/native/app.json` and the EAS config). Upgrades are coupled to Expo SDK upgrades.
 - Impact: Camera and pose detection break on any SDK bump that is not matched by the native module versions.
+- Status: Verified on Expo SDK 55 / React Native 0.83 (2026-12-15). `react-native-worklets-core` 1.6.3 has unreleased packaging fixes for React Native 0.83 (PRs #270 and #273); the `development` build is not affected, and a `preview` build has not been tried.
 - Migration plan: Upgrade through the `upgrading-expo` flow and rebuild the dev client before testing pose capture.
 
 ## Missing Critical Features

@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: complete
-stopped_at: Completed 05.2-14-PLAN.md (Phase 05.2 complete)
-last_updated: "2026-12-14T00:00:00.000Z"
+stopped_at: Completed 05.3-02-PLAN.md (Phase 05.3 complete)
+last_updated: "2026-12-15T00:00:00.000Z"
 progress:
-  total_phases: 11
-  completed_phases: 6
-  total_plans: 53
-  completed_plans: 53
+  total_phases: 12
+  completed_phases: 7
+  total_plans: 55
+  completed_plans: 55
 ---
 
 # Project State
@@ -19,13 +19,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-21)
 
 **Core value:** Users can record themselves doing calisthenics exercises and get actionable AI feedback on their form — what they did well and what to fix.
-**Current focus:** Phase 7 — Progress Tracking (not started)
+**Current focus:** Phase 5.3 — Expo SDK 54 → 55 (Expo upgrade PR 4)
 
 ## Current Position
 
-Phase: 05.2 (fix-pr-review-findings-for-phase-5) — COMPLETE and merged with Phase 5 in PR #53, released as `v0.5.0` (2026-12-13). Follow-up fixes (#54, #55, #58–#63, #65) released as `v0.5.1` (2026-12-14).
-Next: Phase 7 (Progress Tracking). Phase 5.1 (Training Data & Labeling) was removed on 2026-12-14; see Roadmap Evolution.
-Plan: 14 of 14
+Phase: 05.3 (expo-sdk-54-55) — COMPLETE and device-verified, shipped as PR #74 from `chore/expo-sdk-55`, not merged. The Expo upgrade path is 54 → 55 → 57 → 58.
+Previous: 05.2 (fix-pr-review-findings-for-phase-5) — COMPLETE and merged with Phase 5 in PR #53, released as `v0.5.0` (2026-12-13). Follow-up fixes (#54, #55, #58–#63, #65) released as `v0.5.1` (2026-12-14).
+Next: the SDK 57 stop of the Expo upgrade, then Phase 7 (Progress Tracking). Phase 5.1 (Training Data & Labeling) was removed on 2026-12-14; see Roadmap Evolution.
+Plan: 2 of 2
 
 ## Performance Metrics
 
@@ -143,12 +144,14 @@ Recent decisions affecting current work:
 - [Phase 05.2]: R-05: result write and COMPLETED flip commit in one transaction via completeRunWithResult
 - [Phase 05, 2026-11-23]: Form feedback no longer uses an LLM. `metrics/composeFeedback.ts` words the selected findings from reviewed rubric text (detail variants, beginner cues, linked pairs), links related findings (pair, same reps, last-third fatigue) and compares with the user's previous scored set of the same exercise and rubric version. Results store `templateVersion` (`feedback-templates-v1`); `aiModelName` is null. `feedbackService`, the form prompt, `BANNED_PATTERNS` at runtime (now a unit test over the template text), `forbiddenTopics` and `ANALYSIS_LLM_TIMEOUT_MS` were removed. Reason: about $0.0067 per set (up to about 20% of a $15/month subscription at the daily cap), and an LLM failure failed analyses whose metrics were already computed.
 - [Phase 05.2]: PR review fixes: OUT_OF_FRAME reachable (device no longer clamps x/y); recorded sets paginated ({ items, page }); result and COMPLETED written in one transaction; form-feedback prompt v2 omits degree features.
+- [Phase 05.3]: Expo SDK 55 (RN 0.83.10) runs with mediapipe-posedetection 0.4.0, vision-camera 4.7.3, worklets-core 1.6.3 and draggable-flatlist 4.0.3 unchanged; both EAS builds and the device smoke set passed on a POCOPHONE F1
 
 ### Roadmap Evolution
 
 - Phase 8 added: Designing the user UI and UX
 - Phase 5.2 inserted after Phase 5: Fix PR review findings for phase 5 (URGENT). Runs before Phase 5.1; numbered 5.2 because 5.1 (Training Data & Labeling) already existed. Requirements: `.planning/phases/05-ai-form-analysis-camera-post-set/05-REVIEW-FINDINGS.md`
 - Phase 5.1 (Training Data & Labeling) removed (2026-12-14). It was inserted to train an own model that would replace the LLM's per-set cost; since form feedback stopped using an LLM (2026-11-23), a model trained on rubric labels could only match a rubric that costs nothing. DATA-03 is met by the Phase 5 storage; DATA-01, DATA-02, DATA-04 and DATA-05 moved to v2. Past sets are not re-scored when the rubric changes.
+- Phase 5.3 inserted after Phase 5.2: Expo SDK 54 → 55 (Expo upgrade PR 4). Not urgent work; it is inserted because it runs before Phase 7.
 
 ### Pending Todos
 
@@ -178,5 +181,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-12-15
-Stopped at: Quick task 261215-f1g (request timeout covers the response body, Expo upgrade PR 3) shipped as PR #73, device-verified, not merged. PRs #71 and #72 (Expo upgrade PRs 1 and 2) are merged. Phase 7 not started
+Stopped at: Quick task 261215-f1g (request timeout covers the response body, Expo upgrade PR 3) merged as PR #73, like #71 and #72 (Expo upgrade PRs 1 and 2). Phase 5.3 (PR 4) shipped as PR #74, device-verified, not merged; Phase 7 not started
 Resume file: None
