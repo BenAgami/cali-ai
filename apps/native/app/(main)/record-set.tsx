@@ -401,7 +401,7 @@ const styles = StyleSheet.create({
     backgroundColor: RECORD_RED,
   },
   countdown: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: "center",
     justifyContent: "center",
     gap: 16,
