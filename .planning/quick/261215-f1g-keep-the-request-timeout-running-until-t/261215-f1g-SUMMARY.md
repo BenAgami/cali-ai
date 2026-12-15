@@ -1,14 +1,12 @@
 ---
 quick_id: 261215-f1g
-status: incomplete
+status: complete
 commits:
   - d303d56 fix(native): cover the response body with the request timeout
   - 9af7f79 fix(native): keep a response that arrived while the app was in the background
 ---
 
 # Quick Task 261215-f1g Summary
-
-Code complete; waiting for the device check of the grace period.
 
 ## Changed
 
@@ -24,9 +22,9 @@ Code complete; waiting for the device check of the grace period.
 - Root: `yarn build`, `yarn format:check`, `yarn knip`, `yarn deps:lint`, `yarn lint`, `yarn check-types` and `yarn test` (97 files, 1163 tests; replayed from the Turborepo cache, since nothing they cover changed) pass.
 - `apps/native`: `expo-doctor` 18/18; `expo prebuild --clean` (Android) passes; `expo export` bundles iOS, Android and web.
 - Device (user-verified 2026-12-15, SDK 54, before the grace period was added): with Postgres paused the Pipeline check shows "Request timed out. Please try again.", and it recovers once unpaused; deleting a workout (204) and recording a set pass.
+- Device (user-verified 2026-12-15, SDK 54, with the grace period): a workout generation survives leaving the app until after the timeout, and the timeout message still appears with Postgres paused.
 
 ## Not verified
 
-- Device: the timeout message with the grace period, and returning from the background after the timeout.
 - The app running on `expo/fetch`; it becomes the global at the SDK 57 stop. On Android a connection dropped during the body can still resolve with truncated text there, which shows "Unexpected response format.".
 - iOS.

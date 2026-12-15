@@ -178,5 +178,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-12-15
-Stopped at: Quick task 261215-f1g (request timeout covers the response body, Expo upgrade PR 3) is open as PR #73; the background-return fix from code review still needs a device check. PRs #71 and #72 (Expo upgrade PRs 1 and 2) are merged. Phase 7 not started
+Stopped at: Quick task 261215-f1g (request timeout covers the response body, Expo upgrade PR 3) shipped as PR #73, device-verified, not merged. PRs #71 and #72 (Expo upgrade PRs 1 and 2) are merged. Phase 7 not started
 Resume file: None
