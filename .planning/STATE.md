@@ -2,13 +2,13 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: complete
-stopped_at: Completed 05.2-14-PLAN.md (Phase 05.2 complete)
-last_updated: "2026-12-14T00:00:00.000Z"
+status: in_progress
+stopped_at: Phase 05.3 planned (Expo SDK 54 to 55)
+last_updated: "2026-12-15T00:00:00.000Z"
 progress:
-  total_phases: 11
+  total_phases: 12
   completed_phases: 6
-  total_plans: 53
+  total_plans: 55
   completed_plans: 53
 ---
 
@@ -19,13 +19,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-21)
 
 **Core value:** Users can record themselves doing calisthenics exercises and get actionable AI feedback on their form — what they did well and what to fix.
-**Current focus:** Phase 7 — Progress Tracking (not started)
+**Current focus:** Phase 5.3 — Expo SDK 54 → 55 (Expo upgrade PR 4)
 
 ## Current Position
 
-Phase: 05.2 (fix-pr-review-findings-for-phase-5) — COMPLETE and merged with Phase 5 in PR #53, released as `v0.5.0` (2026-12-13). Follow-up fixes (#54, #55, #58–#63, #65) released as `v0.5.1` (2026-12-14).
-Next: Phase 7 (Progress Tracking). Phase 5.1 (Training Data & Labeling) was removed on 2026-12-14; see Roadmap Evolution.
-Plan: 14 of 14
+Phase: 05.3 (expo-sdk-54-55) — IN PROGRESS on `chore/expo-sdk-55`. The Expo upgrade path is 54 → 55 → 57 → 58.
+Previous: 05.2 (fix-pr-review-findings-for-phase-5) — COMPLETE and merged with Phase 5 in PR #53, released as `v0.5.0` (2026-12-13). Follow-up fixes (#54, #55, #58–#63, #65) released as `v0.5.1` (2026-12-14).
+Next: Phase 7 (Progress Tracking), after the Expo upgrade. Phase 5.1 (Training Data & Labeling) was removed on 2026-12-14; see Roadmap Evolution.
+Plan: 0 of 2
 
 ## Performance Metrics
 
@@ -149,6 +150,7 @@ Recent decisions affecting current work:
 - Phase 8 added: Designing the user UI and UX
 - Phase 5.2 inserted after Phase 5: Fix PR review findings for phase 5 (URGENT). Runs before Phase 5.1; numbered 5.2 because 5.1 (Training Data & Labeling) already existed. Requirements: `.planning/phases/05-ai-form-analysis-camera-post-set/05-REVIEW-FINDINGS.md`
 - Phase 5.1 (Training Data & Labeling) removed (2026-12-14). It was inserted to train an own model that would replace the LLM's per-set cost; since form feedback stopped using an LLM (2026-11-23), a model trained on rubric labels could only match a rubric that costs nothing. DATA-03 is met by the Phase 5 storage; DATA-01, DATA-02, DATA-04 and DATA-05 moved to v2. Past sets are not re-scored when the rubric changes.
+- Phase 5.3 inserted after Phase 5.2: Expo SDK 54 → 55 (Expo upgrade PR 4). Not urgent work; it is inserted because it runs before Phase 7.
 
 ### Pending Todos
 
@@ -178,5 +180,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-12-15
-Stopped at: Quick task 261215-f1g (request timeout covers the response body, Expo upgrade PR 3) shipped as PR #73, device-verified, not merged. PRs #71 and #72 (Expo upgrade PRs 1 and 2) are merged. Phase 7 not started
+Stopped at: Quick task 261215-f1g (request timeout covers the response body, Expo upgrade PR 3) merged as PR #73, like #71 and #72 (Expo upgrade PRs 1 and 2). Phase 5.3 (PR 4) is planned; Phase 7 not started
 Resume file: None

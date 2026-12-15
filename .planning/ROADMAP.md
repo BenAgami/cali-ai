@@ -19,6 +19,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 4: AI Workout Generation** - Goal-to-workout via Claude Sonnet, catalog-validated structured output (completed 2026-11-04)
 - [x] **Phase 5: AI Form Analysis** - Camera open during set; on-device keypoints auto-submitted when set ends; form band + coaching feedback (completed 2026-11-12)
 - [x] **Phase 5.2: Fix PR review findings** (INSERTED) - Verify and fix the 28 Phase 5 PR review findings; repair the PR-fix commits (completed 2026-12-13)
+- [ ] **Phase 5.3: Expo SDK 54 → 55** (INSERTED) - Move the app to Expo SDK 55 / React Native 0.83 (Expo upgrade PR 4)
 - [ ] **Phase 6: Real-Time Form Cues** (DEFERRED — future milestone, not in v1) - Live audio/visual coaching cues from on-device pose estimation
 - [ ] **Phase 7: Progress Tracking** - Session history, per-exercise form score trends, overall form arc over time
 
@@ -173,6 +174,24 @@ Plans:
 - [x] 05.2-13-PLAN.md — Atomic result + COMPLETED write (R-05) and worker uses assertAiPrerequisites (R-17)
 - [x] 05.2-14-PLAN.md — Document the common test layout (R-28), final gates and device UAT
 
+### Phase 5.3: Expo SDK 54 → 55 (INSERTED)
+
+**Goal:** `apps/native` runs on Expo SDK 55 (React Native 0.83) with no change in app behaviour
+**Requirements**: INFRA-05 (the custom dev build must keep working)
+**Depends on:** Phase 5.2
+**Success Criteria** (what must be TRUE):
+
+1. Every automated gate passes on SDK 55, including `expo-doctor`, `expo prebuild` and `expo export`
+2. The EAS Android development build succeeds with the pose libraries at their current versions
+3. The smoke set and drag-to-reorder work on the device
+4. The EAS iOS simulator build compiles
+
+**Plans:** 2 plans
+
+Plans:
+- [ ] 05.3-01-PLAN.md — Upgrade the dependencies, remove newArchEnabled, run the automated gates, update the docs
+- [ ] 05.3-02-PLAN.md — EAS builds, device test, verification record
+
 ### Phase 6: Real-Time Form Cues (DEFERRED)
 
 **Status**: Deferred to a future milestone. Kept here for reference; skipped in execution order and not counted in v1.
@@ -204,7 +223,7 @@ Plans:
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 5.2 -> 7 (Phase 6 is deferred)
+Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 5.2 -> 5.3 -> 7 (Phase 6 is deferred)
 
 | Phase                        | Plans Complete | Status      | Completed  |
 | ---------------------------- | -------------- | ----------- | ---------- |
@@ -214,6 +233,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 5.2 -> 7 (Phase 6 is d
 | 4. AI Workout Generation     | 11/11          | Complete    | 2026-11-04 |
 | 5. Post-Set AI Form Analysis | 18/18          | Complete    | 2026-11-12 |
 | 5.2 Fix PR review findings   | 14/14          | Complete    | 2026-12-13 |
+| 5.3 Expo SDK 54 → 55         | 0/2            | In progress | -          |
 | 6. Real-Time Form Cues       | 0/TBD          | Deferred    | -          |
 | 7. Progress Tracking         | 0/TBD          | Not started | -          |
 
