@@ -12,6 +12,11 @@ export const buildApiUrl = (path: string): string => `${API_BASE}${path}`;
 
 const TIMEOUT_MS = 10_000;
 
+// Android holds JS timers while the app is in the background, so on return an
+// overdue timeout fires together with a response that has already arrived. The
+// grace period lets that response finish.
+const TIMEOUT_GRACE_MS = 1_000;
+
 const FALLBACK_MESSAGES: Partial<Record<number, string>> = {
   [StatusCode.BAD_REQUEST]: "Invalid request.",
   [StatusCode.UNAUTHORIZED]: "Session expired. Please log in again.",
@@ -89,8 +94,10 @@ const sendRequest = async (
   // body read can resolve with truncated text instead of rejecting.
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
-      reject(new ApiError(0, "Request timed out. Please try again."));
-      controller.abort();
+      timer = setTimeout(() => {
+        reject(new ApiError(0, "Request timed out. Please try again."));
+        controller.abort();
+      }, TIMEOUT_GRACE_MS);
     }, timeoutMs);
   });
 
