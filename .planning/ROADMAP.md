@@ -208,7 +208,7 @@ Plans:
 **Plans:** 2 plans
 
 Plans:
-- [ ] 05.4-01-PLAN.md — Upgrade the dependencies, replace absoluteFillObject, run the automated gates, update the docs
+- [x] 05.4-01-PLAN.md — Upgrade the dependencies, replace absoluteFillObject, run the automated gates, update the docs
 - [ ] 05.4-02-PLAN.md — EAS builds, device test, verification record
 
 ### Phase 6: Real-Time Form Cues (DEFERRED)
@@ -253,7 +253,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 5.2 -> 5.3 -> 5.4 -> 7
 | 5. Post-Set AI Form Analysis | 18/18          | Complete    | 2026-11-12 |
 | 5.2 Fix PR review findings   | 14/14          | Complete    | 2026-12-13 |
 | 5.3 Expo SDK 54 → 55         | 2/2            | Complete    | 2026-12-15 |
-| 5.4 Expo SDK 55 → 57         | 0/2            | In progress | -          |
+| 5.4 Expo SDK 55 → 57         | 1/2            | In progress | -          |
 | 6. Real-Time Form Cues       | 0/TBD          | Deferred    | -          |
 | 7. Progress Tracking         | 0/TBD          | Not started | -          |
 
