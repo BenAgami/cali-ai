@@ -1,6 +1,6 @@
 ---
 quick_id: 261214-pte
-status: complete (device verification pending)
+status: complete
 commits:
   - 8bd61b8 chore(native): remove unused MoveNet pose-check tooling
   - 0ab700e chore(native): drop manual Metro monorepo overrides
@@ -21,6 +21,8 @@ commits:
 - `apps/native`: `expo-doctor` 18/18; `expo prebuild --clean` (Android) passes and copies only `pose_landmarker_full.task`; `expo export` bundles iOS, Android and web.
 - Metro: Expo 54's default config watches the workspace root and resolves from both `node_modules` folders; no nested `react` or `react-native` copy exists for hierarchical lookup to pick up.
 
+- Device (user-verified 2026-12-15, POCOPHONE F1, EAS `development` Android build, Metro started with `--clear`): Settings has no "Pose check" and the Pipeline and BlazePose checks open; push-up in landscape rotated left and rotated right and a back-camera portrait squat track and record; the results open from the banner and from the deep link.
+
 ## Not verified
 
-- EAS dev build and the device smoke set (native modules were removed, so a new dev build is required).
+- iOS: the `development-simulator` compile check was not run, and iOS runtime stays an accepted, deferred risk.
