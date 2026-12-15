@@ -178,5 +178,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-12-15
-Stopped at: Quick task 261215-f1g (request timeout covers the response body, Expo upgrade PR 3) is device-verified on `chore/request-timeout-body`, stacked on PR #72. PR #72 (Expo upgrade PR 2) is device-verified, not merged. PR #71 (Expo upgrade PR 1) is merged. Phase 7 not started
+Stopped at: Quick task 261215-f1g (request timeout covers the response body, Expo upgrade PR 3) shipped as PR #73, device-verified, not merged, stacked on PR #72. PR #72 (Expo upgrade PR 2) is device-verified, not merged. PR #71 (Expo upgrade PR 1) is merged. Phase 7 not started
 Resume file: None
