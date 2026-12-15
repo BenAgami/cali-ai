@@ -69,14 +69,6 @@ const Settings: React.FC = () => {
                   <Pressable
                     style={styles.devRow}
                     onPress={() => {
-                      router.push("/dev-pose-check");
-                    }}
-                  >
-                    <Text style={{ color: colors.text }}>Pose check</Text>
-                  </Pressable>
-                  <Pressable
-                    style={styles.devRow}
-                    onPress={() => {
                       router.push("/dev-pipeline-check");
                     }}
                   >

@@ -47,12 +47,6 @@
         }
       ],
       [
-        "react-native-fast-tflite",
-        {
-          "enableAndroidGpuLibraries": false
-        }
-      ],
-      [
         "react-native-mediapipe-posedetection",
         {
           "assetsPaths": ["./assets/models/"]
