@@ -2,8 +2,8 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: verifying
-stopped_at: Completed 05.4-02-PLAN.md; Phase 5.4 device-verified and open as PR #75
+status: ready_to_plan
+stopped_at: Completed 05.4-02-PLAN.md; Phase 5.4 device-verified and merged in PR #75
 last_updated: "2026-12-16T00:00:00.000Z"
 progress:
   total_phases: 13
@@ -23,10 +23,10 @@ See: .planning/PROJECT.md (updated 2026-03-21)
 
 ## Current Position
 
-Phase: 05.4 (expo-sdk-55-57) — COMPLETE and device-verified (2026-12-16); open as PR #75, not merged yet. The Expo upgrade path is 54 → 55 → 57 → 58; the SDK 58 step is blocked, see Blockers/Concerns.
+Phase: 05.4 (expo-sdk-55-57) — COMPLETE, device-verified and merged in PR #75 (2026-12-16). Not released: `v0.6.0` waits for a tested `preview` build, see `codebase/CONCERNS.md`. The Expo upgrade path is 54 → 55 → 57 → 58; the SDK 58 step is blocked, see Blockers/Concerns.
 Previous: 05.3 (expo-sdk-54-55) — COMPLETE, device-verified and merged in PR #74 (2026-12-15).
 Before that: 05.2 (fix-pr-review-findings-for-phase-5) — COMPLETE and merged with Phase 5 in PR #53, released as `v0.5.0` (2026-12-13). Follow-up fixes (#54, #55, #58–#63, #65) released as `v0.5.1` (2026-12-14).
-Next: decide how to handle the SDK 58 step, then Phase 7 (Progress Tracking). Phase 5.1 (Training Data & Labeling) was removed on 2026-12-14; see Roadmap Evolution.
+Next: Phase 7 (Progress Tracking). The SDK 58 step waits for a fix in the camera libraries; check again before each new phase. Phase 5.1 (Training Data & Labeling) was removed on 2026-12-14; see Roadmap Evolution.
 Plan: 2 of 2 (complete)
 
 ## Performance Metrics
@@ -187,5 +187,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-12-16
-Stopped at: Quick task 261215-f1g (request timeout covers the response body, Expo upgrade PR 3) merged as PR #73, like #71 and #72 (Expo upgrade PRs 1 and 2). Phase 5.3 (PR 4) merged as PR #74, device-verified. Phase 5.4 (PR 5) complete and device-verified, open as PR #75; Phase 7 not started
+Stopped at: Quick task 261215-f1g (request timeout covers the response body, Expo upgrade PR 3) merged as PR #73, like #71 and #72 (Expo upgrade PRs 1 and 2). Phase 5.3 (PR 4) merged as PR #74, device-verified. Phase 5.4 (PR 5) merged as PR #75, device-verified; Phase 7 not started
 Resume file: None
