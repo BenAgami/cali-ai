@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: executing
-stopped_at: Completed 05.4-01-PLAN.md; waiting for the EAS builds and device test
-last_updated: "2026-12-15T00:00:00.000Z"
+status: verifying
+stopped_at: Completed 05.4-02-PLAN.md; Phase 5.4 device-verified, pull request not opened yet
+last_updated: "2026-12-16T00:00:00.000Z"
 progress:
   total_phases: 13
-  completed_phases: 7
+  completed_phases: 8
   total_plans: 57
-  completed_plans: 56
+  completed_plans: 57
 ---
 
 # Project State
@@ -23,11 +23,11 @@ See: .planning/PROJECT.md (updated 2026-03-21)
 
 ## Current Position
 
-Phase: 05.4 (expo-sdk-55-57) — IN PROGRESS on `chore/expo-sdk-57`. The Expo upgrade path is 54 → 55 → 57 → 58; the SDK 58 step is blocked, see Blockers/Concerns.
+Phase: 05.4 (expo-sdk-55-57) — COMPLETE and device-verified on `chore/expo-sdk-57` (2026-12-16), not merged yet. The Expo upgrade path is 54 → 55 → 57 → 58; the SDK 58 step is blocked, see Blockers/Concerns.
 Previous: 05.3 (expo-sdk-54-55) — COMPLETE, device-verified and merged in PR #74 (2026-12-15).
 Before that: 05.2 (fix-pr-review-findings-for-phase-5) — COMPLETE and merged with Phase 5 in PR #53, released as `v0.5.0` (2026-12-13). Follow-up fixes (#54, #55, #58–#63, #65) released as `v0.5.1` (2026-12-14).
 Next: decide how to handle the SDK 58 step, then Phase 7 (Progress Tracking). Phase 5.1 (Training Data & Labeling) was removed on 2026-12-14; see Roadmap Evolution.
-Plan: 2 of 2 (waiting for the EAS builds and device test)
+Plan: 2 of 2 (complete)
 
 ## Performance Metrics
 
@@ -146,6 +146,7 @@ Recent decisions affecting current work:
 - [Phase 05, 2026-11-23]: Form feedback no longer uses an LLM. `metrics/composeFeedback.ts` words the selected findings from reviewed rubric text (detail variants, beginner cues, linked pairs), links related findings (pair, same reps, last-third fatigue) and compares with the user's previous scored set of the same exercise and rubric version. Results store `templateVersion` (`feedback-templates-v1`); `aiModelName` is null. `feedbackService`, the form prompt, `BANNED_PATTERNS` at runtime (now a unit test over the template text), `forbiddenTopics` and `ANALYSIS_LLM_TIMEOUT_MS` were removed. Reason: about $0.0067 per set (up to about 20% of a $15/month subscription at the daily cap), and an LLM failure failed analyses whose metrics were already computed.
 - [Phase 05.2]: PR review fixes: OUT_OF_FRAME reachable (device no longer clamps x/y); recorded sets paginated ({ items, page }); result and COMPLETED written in one transaction; form-feedback prompt v2 omits degree features.
 - [Phase 05.3]: Expo SDK 55 (RN 0.83.10) runs with mediapipe-posedetection 0.4.0, vision-camera 4.7.3, worklets-core 1.6.3 and draggable-flatlist 4.0.3 unchanged; both EAS builds and the device smoke set passed on a POCOPHONE F1
+- [Phase 05.4]: Expo SDK 57 (RN 0.86.3) runs with the same four native libraries unchanged; both EAS builds and every planned device test passed on a POCOPHONE F1. The splash settings moved into the `expo-splash-screen` plugin
 
 ### Roadmap Evolution
 
@@ -173,6 +174,7 @@ None.
 - RESOLVED (2026-12-14, quick task 261214-pte): `expo-doctor` passes 18/18. Its two accepted failures are gone: the manual Metro monorepo overrides were removed (Expo's automatic monorepo config replaces them), and `react-native-fast-tflite` was uninstalled with the rest of the MoveNet tooling.
 
 - Expo SDK 58 is blocked (checked 2026-12-15): it uses React Native 0.88.2, which removed `RCTCxxBridge`. worklets-core 1.6.3 does not compile on iOS there (margelo/react-native-worklets-core#283, no released fix), and vision-camera 4.7.3 uses the same class. vision-camera 5 drops worklets-core, which mediapipe-posedetection 0.4.0 needs. SDK 57 is not affected.
+- Expo developer tools button (2026-12-16): once, taps stopped working in the `development` build. The user attributed it to the floating button; the exact cause was not found. Confirm that a `preview` build is not affected before the release; see `phases/05.4-expo-sdk-55-57/05.4-VERIFICATION.md`.
 
 ### Quick Tasks Completed
 
@@ -184,6 +186,6 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-12-15
-Stopped at: Quick task 261215-f1g (request timeout covers the response body, Expo upgrade PR 3) merged as PR #73, like #71 and #72 (Expo upgrade PRs 1 and 2). Phase 5.3 (PR 4) merged as PR #74, device-verified. Phase 5.4 (PR 5) upgraded and passing the local checks, waiting for the EAS builds and device test; Phase 7 not started
+Last session: 2026-12-16
+Stopped at: Quick task 261215-f1g (request timeout covers the response body, Expo upgrade PR 3) merged as PR #73, like #71 and #72 (Expo upgrade PRs 1 and 2). Phase 5.3 (PR 4) merged as PR #74, device-verified. Phase 5.4 (PR 5) complete and device-verified, pull request not opened yet; Phase 7 not started
 Resume file: None
