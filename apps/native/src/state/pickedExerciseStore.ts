@@ -18,3 +18,7 @@ export const consumePickedExercise = (): PickedExercise | undefined => {
   pending = undefined;
   return value;
 };
+
+export const clearPickedExercise = (): void => {
+  pending = undefined;
+};

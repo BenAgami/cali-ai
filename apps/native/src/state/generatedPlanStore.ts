@@ -13,3 +13,7 @@ export const consumeGeneratedPlan = ():
   pending = undefined;
   return value;
 };
+
+export const clearGeneratedPlan = (): void => {
+  pending = undefined;
+};
