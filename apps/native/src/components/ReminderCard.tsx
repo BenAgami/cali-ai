@@ -1,5 +1,13 @@
 import React, { useState } from "react";
-import { View, Text, Pressable, StyleSheet, Platform } from "react-native";
+import {
+  Alert,
+  Linking,
+  View,
+  Text,
+  Pressable,
+  StyleSheet,
+  Platform,
+} from "react-native";
 import type { DateTimePickerEvent } from "@react-native-community/datetimepicker";
 
 import { useTheme } from "@src/context/ThemeContext";
@@ -17,6 +25,17 @@ const formatTime = (hour: number, minute: number): string => {
 const formatDays = (daysOfWeek: DayOfWeek[]): string => {
   const names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   return daysOfWeek.map((d) => names[d - 1]).join(", ");
+};
+
+const showNotificationsOffAlert = () => {
+  Alert.alert(
+    "Notifications are off",
+    "Turn on notifications in Settings to get workout reminders.",
+    [
+      { text: "Not now", style: "cancel" },
+      { text: "Open Settings", onPress: () => void Linking.openSettings() },
+    ],
+  );
 };
 
 type Props = { userUuid: string; username: string };
@@ -54,11 +73,15 @@ const ReminderCard: React.FC<Props> = ({ userUuid, username }) => {
 
   const handleSave = async () => {
     if (selectedDays.length === 0) return;
-    await scheduleReminder(
+    const isScheduled = await scheduleReminder(
       pickerDate.getHours(),
       pickerDate.getMinutes(),
       selectedDays,
     );
+    if (!isScheduled) {
+      showNotificationsOffAlert();
+      return;
+    }
     setIsExpanded(false);
   };
 
