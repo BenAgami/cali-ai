@@ -15,7 +15,7 @@ cali-ai/
 │   │   ├── src/              # Production source (tsup entry: src/index.ts)
 │   │   ├── tests/            # Vitest: unit/ and integration/ (never under src/)
 │   │   └── scripts/          # Offline evals and calibration (tsx)
-│   └── native/               # React Native + Expo SDK 55 (Expo Router)
+│   └── native/               # React Native + Expo SDK 57 (Expo Router)
 │       ├── app/              # File-based routes (screens)
 │       ├── src/              # Non-route app code (@src alias)
 │       ├── assets/models/    # On-device pose model (.task)

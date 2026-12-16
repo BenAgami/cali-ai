@@ -25,7 +25,7 @@ last_mapped_at: 2026-12-13
 
 - Node.js >=24 (declared in root `package.json` `engines`; CI uses `NODE_VERSION: "24"` in `.github/workflows/ci.yml`; EAS builds pin `node` `24.19.0` in `apps/native/eas.json`)
 - Target for API bundle: `node24` (`apps/api/tsup.config.ts`)
-- React Native runtime via Expo SDK 55 on the New Architecture (the only one React Native 0.83 supports)
+- React Native runtime via Expo SDK 57 on the New Architecture (the only one React Native 0.86 supports)
 
 **Package Manager:**
 
@@ -49,13 +49,13 @@ last_mapped_at: 2026-12-13
 
 **Core (Native - `apps/native`):**
 
-- Expo SDK ~55.0.32 (`expo` in `apps/native/package.json`)
-- Expo Router ~55.0.18 - File-based routing; root `apps/native/app/_layout.tsx`
-- React 19.2.0 and React Native 0.83.10
+- Expo SDK ~57.0.34 (`expo` in `apps/native/package.json`)
+- Expo Router ~57.0.32 - File-based routing; root `apps/native/app/_layout.tsx`
+- React 19.2.3 and React Native 0.86.3
 - `@tanstack/react-query` ^5.96.2 - Server state; provider in `apps/native/app/_layout.tsx`
 - `react-hook-form` ^7.66.0 with `@hookform/resolvers` ^5.2.2 - Forms
-- `react-native-reanimated` 4.2.1 with `react-native-worklets` 0.7.4 and `react-native-worklets-core` ^1.6.3 - Animation/worklets; Babel plugin `react-native-worklets-core/plugin` in `apps/native/babel.config.js`
-- `react-native-gesture-handler` ~2.30.0, `react-native-safe-area-context` ~5.6.0, `react-native-screens` ~4.23.0
+- `react-native-reanimated` 4.5.1 with `react-native-worklets` 0.10.1 and `react-native-worklets-core` ^1.6.3 - Animation/worklets; Babel plugin `react-native-worklets-core/plugin` in `apps/native/babel.config.js`
+- `react-native-gesture-handler` ~2.32.0, `react-native-safe-area-context` ~5.7.0, `react-native-screens` ~4.26.0
 - `react-native-web` ^0.21.0 - Web target (`expo start --web`)
 
 **Shared UI:**
@@ -89,14 +89,14 @@ last_mapped_at: 2026-12-13
 - `react-native-vision-camera` ^4.7.3 - Camera for recording sets (permission text in `apps/native/app.json`)
 - `react-native-mediapipe-posedetection` 0.4.0 (patched) - MediaPipe pose detection; models in `apps/native/assets/models/` (`pose_landmarker_full.task`)
 - `react-native-worklets-core` ^1.6.3 - Frame processing
-- `expo-dev-client` ~55.0.41 - Custom dev build (required for camera/ML native modules)
-- `expo-secure-store` ~55.0.18 - Token storage (`apps/native/src/api/tokenStore.ts`)
+- `expo-dev-client` ~57.0.22 - Custom dev build (required for camera/ML native modules)
+- `expo-secure-store` ~57.0.4 - Token storage (`apps/native/src/api/tokenStore.ts`)
 - `@react-native-async-storage/async-storage` 2.2.0
-- `expo-image-picker` ~55.0.24, `expo-image-manipulator` ~55.0.21 - Avatar selection and resizing
-- `expo-notifications` ~55.0.27 - Local workout reminders (`apps/native/src/hooks/useNotificationReminder.ts`)
-- `expo-speech` ~55.0.18 - Spoken coaching
-- `expo-keep-awake` ~55.0.8, `expo-screen-orientation` ~55.0.20, `expo-linking` ~55.0.17, `expo-constants` ~55.0.17, `expo-system-ui` ~55.0.22, `expo-linear-gradient` ~55.0.18, `expo-status-bar` ~55.0.6
-- `@react-native-community/datetimepicker` 8.6.0 - Date inputs
+- `expo-image-picker` ~57.0.22, `expo-image-manipulator` ~57.0.23 - Avatar selection and resizing
+- `expo-notifications` ~57.0.26 - Local workout reminders (`apps/native/src/hooks/useNotificationReminder.ts`)
+- `expo-speech` ~57.0.3 - Spoken coaching
+- `expo-keep-awake` ~57.0.2, `expo-screen-orientation` ~57.0.3, `expo-linking` ~57.0.14, `expo-constants` ~57.0.25, `expo-system-ui` ~57.0.4, `expo-linear-gradient` ~57.0.2, `expo-status-bar` ~57.0.1, `expo-splash-screen` ~57.0.12
+- `@react-native-community/datetimepicker` 9.1.0 - Date inputs
 - `react-native-draggable-flatlist` ^4.0.3 - Reordering lists
 - `fflate` ^0.8.2 - Gzip of request bodies (`apps/native/src/api/client.ts`)
 - `react-native-sse` ^1.2.1 - Server-Sent Events client (`apps/native/src/hooks/useAnalysisStatus.ts`)
