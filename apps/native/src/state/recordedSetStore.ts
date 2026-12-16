@@ -18,3 +18,7 @@ export const consumeRecordedSetDone = (key: RecordedSetKey): boolean => {
   if (isMatch) pending = undefined;
   return isMatch;
 };
+
+export const clearRecordedSetDone = (): void => {
+  pending = undefined;
+};

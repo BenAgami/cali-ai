@@ -8,7 +8,7 @@ import { GENERIC_ERROR_MESSAGE } from "@src/constants/messages";
 import type { RegisterValues } from "@repo/common";
 
 export const useRegister = () => {
-  const { setToken } = useAuth();
+  const { startSession } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const { returnTo } = useLocalSearchParams<{ returnTo?: string }>();
 
@@ -16,7 +16,7 @@ export const useRegister = () => {
     setError(null);
     try {
       const result = await authApi.register(data);
-      await setToken(result.token, result.refreshToken);
+      await startSession(result);
       const destination = returnTo?.startsWith("/") ? returnTo : "/";
       router.replace({
         pathname: "/onboarding-body-metrics",

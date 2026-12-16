@@ -1,5 +1,6 @@
 import StatusCode from "http-status-codes";
 import { gzipSync, strToU8 } from "fflate";
+import { authTokensSchema, type AuthTokens } from "@repo/common";
 
 import { tokenStore } from "./tokenStore";
 import { ApiError } from "./errors";
@@ -129,58 +130,79 @@ const parseResponse = <T>(res: ApiResponse): T => {
   return json.data as T;
 };
 
-const refreshTokens = async (): Promise<boolean> => {
+type RefreshOutcome = "refreshed" | "rejected";
+
+const refreshTokens = async (sessionId: number): Promise<RefreshOutcome> => {
   const refreshToken = await tokenStore.getRefreshToken();
-  if (!refreshToken) return false;
+  if (!refreshToken) return "rejected";
 
-  try {
-    const refreshRes = await sendRequest(
-      "/api/auth/refresh",
-      { method: "POST", body: JSON.stringify({ refreshToken }) },
-      false,
-    );
-    if (!refreshRes.isOk) return false;
-
-    const refreshJson = JSON.parse(refreshRes.body) as Record<string, unknown>;
-    const data = refreshJson?.data as Record<string, unknown> | undefined;
-    if (typeof data?.token !== "string") return false;
-
-    await tokenStore.setTokens(
-      data.token,
-      typeof data.refreshToken === "string" ? data.refreshToken : undefined,
-    );
-    return true;
-  } catch {
-    return false;
+  const res = await sendRequest(
+    "/api/auth/refresh",
+    { method: "POST", body: JSON.stringify({ refreshToken }) },
+    false,
+  );
+  if (
+    res.status === StatusCode.UNAUTHORIZED ||
+    res.status === StatusCode.BAD_REQUEST
+  ) {
+    return "rejected";
   }
+
+  let tokens: AuthTokens;
+  try {
+    tokens = authTokensSchema.parse(parseResponse<unknown>(res));
+  } catch {
+    throw new ApiError(0, GENERIC_ERROR_MESSAGE);
+  }
+  await tokenStore.saveRefreshedTokens(sessionId, tokens);
+  return "refreshed";
 };
 
-let inFlightRefresh: Promise<boolean> | null = null;
+let inFlightRefresh: {
+  sessionId: number;
+  outcome: Promise<RefreshOutcome>;
+} | null = null;
 
-const refreshTokensOnce = (): Promise<boolean> => {
-  inFlightRefresh ??= refreshTokens().finally(() => {
-    inFlightRefresh = null;
-  });
-  return inFlightRefresh;
+const refreshTokensOnce = (sessionId: number): Promise<RefreshOutcome> => {
+  if (inFlightRefresh?.sessionId === sessionId) return inFlightRefresh.outcome;
+
+  const refresh = {
+    sessionId,
+    outcome: refreshTokens(sessionId).finally(() => {
+      if (inFlightRefresh === refresh) inFlightRefresh = null;
+    }),
+  };
+  inFlightRefresh = refresh;
+  return refresh.outcome;
+};
+
+const createUnauthorizedError = () =>
+  new ApiError(
+    StatusCode.UNAUTHORIZED,
+    resolveMessage(StatusCode.UNAUTHORIZED),
+  );
+
+const assertSessionIsCurrent = (sessionId: number) => {
+  if (sessionId !== tokenStore.getSessionId()) throw createUnauthorizedError();
 };
 
 const tryRefreshAndRetry = async <T>(
   path: string,
   init: RequestInit,
+  sessionId: number,
   timeoutMs?: number,
 ): Promise<T> => {
-  const isRefreshed = await refreshTokensOnce();
-  if (isRefreshed) {
+  assertSessionIsCurrent(sessionId);
+  const outcome = await refreshTokensOnce(sessionId);
+  assertSessionIsCurrent(sessionId);
+
+  if (outcome === "refreshed") {
     const retryRes = await sendRequest(path, init, true, timeoutMs);
     return parseResponse<T>(retryRes);
   }
 
-  await tokenStore.clearTokens();
   onUnauthenticated?.();
-  throw new ApiError(
-    StatusCode.UNAUTHORIZED,
-    resolveMessage(StatusCode.UNAUTHORIZED),
-  );
+  throw createUnauthorizedError();
 };
 
 type RequestOptions = { timeoutMs?: number };
@@ -190,9 +212,10 @@ const request = async <T>(
   init: RequestInit,
   options?: RequestOptions,
 ): Promise<T> => {
+  const sessionId = tokenStore.getSessionId();
   const res = await sendRequest(path, init, true, options?.timeoutMs);
   if (res.status === StatusCode.UNAUTHORIZED) {
-    return tryRefreshAndRetry<T>(path, init, options?.timeoutMs);
+    return tryRefreshAndRetry<T>(path, init, sessionId, options?.timeoutMs);
   }
   return parseResponse<T>(res);
 };

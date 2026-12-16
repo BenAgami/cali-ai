@@ -1,10 +1,16 @@
 import React from "react";
-import { Stack } from "expo-router";
+import { Redirect, Stack } from "expo-router";
 
 import AnalysisToast from "@src/components/formAnalysis/AnalysisToast";
 import { AnalysisTrackerProvider } from "@src/context/AnalysisTrackerContext";
+import { useAuth } from "@src/context/AuthContext";
 
 const MainLayout: React.FC = () => {
+  const { token, isLoading } = useAuth();
+
+  if (isLoading) return null;
+  if (!token) return <Redirect href="/(auth)/login" />;
+
   return (
     <AnalysisTrackerProvider>
       <Stack screenOptions={{ headerShown: false }}>

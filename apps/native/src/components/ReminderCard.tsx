@@ -19,12 +19,12 @@ const formatDays = (daysOfWeek: DayOfWeek[]): string => {
   return daysOfWeek.map((d) => names[d - 1]).join(", ");
 };
 
-type Props = { username: string };
+type Props = { userUuid: string; username: string };
 
-const ReminderCard: React.FC<Props> = ({ username }) => {
+const ReminderCard: React.FC<Props> = ({ userUuid, username }) => {
   const { colors } = useTheme();
   const { reminderConfig, isLoading, scheduleReminder, cancelReminder } =
-    useNotificationReminder();
+    useNotificationReminder({ uuid: userUuid, username });
 
   const [isExpanded, setIsExpanded] = useState(false);
   const [pickerDate, setPickerDate] = useState(() => {
@@ -55,7 +55,6 @@ const ReminderCard: React.FC<Props> = ({ username }) => {
   const handleSave = async () => {
     if (selectedDays.length === 0) return;
     await scheduleReminder(
-      username,
       pickerDate.getHours(),
       pickerDate.getMinutes(),
       selectedDays,

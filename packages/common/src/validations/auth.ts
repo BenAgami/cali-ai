@@ -49,3 +49,14 @@ export const logoutSchema = z.object({
   refreshToken: refreshTokenField,
 });
 export type LogoutValues = z.infer<typeof logoutSchema>;
+
+export const authTokensSchema = z.object({
+  token: z.string(),
+  refreshToken: z.string(),
+});
+export type AuthTokens = z.infer<typeof authTokensSchema>;
+
+export const authSessionSchema = authTokensSchema.extend({
+  user: z.object({ uuid: z.uuid() }),
+});
+export type AuthSession = z.infer<typeof authSessionSchema>;

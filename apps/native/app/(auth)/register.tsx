@@ -84,16 +84,6 @@ const RegistrationScreen: React.FC = () => {
             bounces={false}
             showsVerticalScrollIndicator={false}
           >
-            <Pressable
-              onPress={() => router.push("/")}
-              style={({ pressed }) => [
-                styles.navigateHomeButton,
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text style={styles.navigateHomeButtonText}>{"←"}</Text>
-            </Pressable>
-
             <AuthImageHeader
               image={saturnImage}
               overlay={
@@ -160,20 +150,8 @@ const RegistrationScreen: React.FC = () => {
 export default RegistrationScreen;
 
 const styles = StyleSheet.create({
-  navigateHomeButton: {
-    position: "absolute",
-    top: 36,
-    left: 24,
-    padding: 10,
-    zIndex: 10,
-  },
   pressed: {
     opacity: 0.8,
-  },
-  navigateHomeButtonText: {
-    color: baseColors.grayDark,
-    fontSize: 26,
-    fontWeight: "bold",
   },
   imageOverlay: {
     position: "absolute",

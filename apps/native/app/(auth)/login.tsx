@@ -79,15 +79,6 @@ const SignInScreen: React.FC = () => {
             bounces={false}
             showsVerticalScrollIndicator={false}
           >
-            <Pressable
-              onPress={() => router.push("/")}
-              style={({ pressed }) => [
-                styles.backButton,
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text style={styles.backButtonText}>{"←"}</Text>
-            </Pressable>
             <AuthImageHeader
               image={marsImage}
               overlay={
@@ -161,20 +152,8 @@ const SignInScreen: React.FC = () => {
 export default SignInScreen;
 
 const styles = StyleSheet.create({
-  backButton: {
-    position: "absolute",
-    top: 36,
-    left: 24,
-    padding: 10,
-    zIndex: 10,
-  },
   pressed: {
     opacity: 0.8,
-  },
-  backButtonText: {
-    color: "#767577",
-    fontSize: 26,
-    fontWeight: "bold",
   },
   imageOverlay: {
     position: "absolute",
