@@ -48,8 +48,6 @@ export const cancelOrphanedReminders = async (): Promise<void> => {
   }
 };
 
-// Reminders are the only notifications the app schedules. The keys are removed
-// last, so a failed cancellation can still be retried.
 export const cancelReminders = async (): Promise<void> => {
   await Notifications.cancelAllScheduledNotificationsAsync();
   await AsyncStorage.removeItem(REMINDER_IDS_KEY);
@@ -63,7 +61,6 @@ export const cancelRemindersOfOtherUsers = async (
   if (config?.ownerUuid !== userUuid) await cancelReminders();
 };
 
-/** Returns false if the user didn't allow notifications. */
 export const scheduleReminders = async (
   username: string,
   config: OwnedReminderConfig,

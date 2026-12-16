@@ -25,7 +25,7 @@ const formatTime = (hour: number, minute: number): string => {
   return `${displayHour}:${minute.toString().padStart(2, "0")} ${period}`;
 };
 
-type Props = {
+type ReminderPickerProps = {
   pickerDate: Date;
   isPickerVisible: boolean;
   selectedDays: DayOfWeek[];
@@ -36,7 +36,7 @@ type Props = {
   onCancel: () => void;
 };
 
-const ReminderPicker: React.FC<Props> = ({
+const ReminderPicker: React.FC<ReminderPickerProps> = ({
   pickerDate,
   isPickerVisible,
   selectedDays,

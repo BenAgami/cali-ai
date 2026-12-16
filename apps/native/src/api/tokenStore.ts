@@ -4,11 +4,8 @@ import type { AuthTokens } from "@repo/common";
 const ACCESS_TOKEN_KEY = "cali_access_token";
 const REFRESH_TOKEN_KEY = "cali_refresh_token";
 
-// Changes whenever a session starts or ends, so late results can be recognised.
 let currentSessionId = 0;
 
-// The two tokens are stored separately. Writes run one at a time, so a sign-out
-// can't land between them and leave one behind.
 let lastWrite: Promise<void> = Promise.resolve();
 
 const enqueueWrite = (write: () => Promise<void>): Promise<void> => {
@@ -32,7 +29,6 @@ export const tokenStore = {
     return enqueueWrite(() => writeTokens(tokens));
   },
 
-  /** Does nothing if the session has ended since the refresh started. */
   saveRefreshedTokens: (sessionId: number, tokens: AuthTokens): Promise<void> =>
     enqueueWrite(async () => {
       if (sessionId === currentSessionId) await writeTokens(tokens);

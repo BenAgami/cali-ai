@@ -89,8 +89,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
     [],
   );
 
-  // Reminders outlive an expired session: someone who hasn't opened the app for
-  // a week is who they are for.
   useEffect(() => {
     registerUnauthenticatedHandler(() => {
       void endSession({ shouldCancelReminders: false });

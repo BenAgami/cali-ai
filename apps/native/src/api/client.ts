@@ -132,9 +132,6 @@ const parseResponse = <T>(res: ApiResponse): T => {
 
 type RefreshOutcome = "refreshed" | "rejected";
 
-// Only a missing or refused refresh token is "rejected". Any other failure
-// throws with status 0, so that callers don't mistake the refresh's status for
-// the status of their own request.
 const refreshTokens = async (sessionId: number): Promise<RefreshOutcome> => {
   const refreshToken = await tokenStore.getRefreshToken();
   if (!refreshToken) return "rejected";
@@ -185,8 +182,6 @@ const createUnauthorizedError = () =>
     resolveMessage(StatusCode.UNAUTHORIZED),
   );
 
-// A request that outlives its session must not refresh, retry or sign anyone
-// out: a retry would be sent with the next user's token.
 const assertSessionIsCurrent = (sessionId: number) => {
   if (sessionId !== tokenStore.getSessionId()) throw createUnauthorizedError();
 };
