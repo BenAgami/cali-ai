@@ -77,15 +77,13 @@ export const scheduleReminders = async (
           title: "Cali AI",
           body: `Hey ${username}, time for your workout!`,
           sound: "default",
-          ...(Platform.OS === "android" && {
-            channelId: WORKOUT_REMINDER_CHANNEL_ID,
-          }),
         },
         trigger: {
           type: Notifications.SchedulableTriggerInputTypes.WEEKLY,
           weekday,
           hour: config.hour,
           minute: config.minute,
+          channelId: WORKOUT_REMINDER_CHANNEL_ID,
         },
       }),
     ),
