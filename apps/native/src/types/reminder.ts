@@ -12,4 +12,6 @@ export type ReminderConfig = {
   hour: number;
   minute: number;
   daysOfWeek: DayOfWeek[];
+  /** Missing in configs saved before reminders had an owner. */
+  ownerUuid?: string;
 };
