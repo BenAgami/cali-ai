@@ -5,6 +5,8 @@ import { z } from "zod";
 import {
   loginSchema,
   registerSchema,
+  authSessionSchema,
+  authTokensSchema,
   refreshTokenSchema,
   logoutSchema,
   updateProfileSchema,
@@ -177,28 +179,17 @@ const LoginUser = z.object({
 
 export const RegisterResponse = registry.register(
   "RegisterResponse",
-  z.object({
-    user: RegisterUser,
-    token: z.string(),
-    refreshToken: z.string(),
-  }),
+  authSessionSchema.extend({ user: RegisterUser }),
 );
 
 export const LoginResponse = registry.register(
   "LoginResponse",
-  z.object({
-    user: LoginUser,
-    token: z.string(),
-    refreshToken: z.string(),
-  }),
+  authSessionSchema.extend({ user: LoginUser }),
 );
 
 export const RefreshTokenResponse = registry.register(
   "RefreshTokenResponse",
-  z.object({
-    token: z.string(),
-    refreshToken: z.string(),
-  }),
+  authTokensSchema,
 );
 
 // ── User responses ────────────────────────────────────────────────────────────
