@@ -20,21 +20,26 @@ const readJson = async <T>(key: string): Promise<T | null> => {
   }
 };
 
+const createReminderChannel = async (): Promise<boolean> => {
+  const channel = await Notifications.setNotificationChannelAsync(
+    WORKOUT_REMINDER_CHANNEL_ID,
+    {
+      name: "Workout Reminders",
+      importance: Notifications.AndroidImportance.MAX,
+      enableVibrate: true,
+    },
+  );
+  return channel?.importance !== Notifications.AndroidImportance.NONE;
+};
+
 const requestPermissions = async (): Promise<boolean> => {
-  if (Platform.OS === "android") {
-    await Notifications.setNotificationChannelAsync(
-      WORKOUT_REMINDER_CHANNEL_ID,
-      {
-        name: "Workout Reminders",
-        importance: Notifications.AndroidImportance.MAX,
-      },
-    );
-  }
+  const isChannelEnabled =
+    Platform.OS !== "android" || (await createReminderChannel());
 
   const { status } = await Notifications.requestPermissionsAsync({
     ios: { allowAlert: true, allowBadge: true, allowSound: true },
   });
-  return status === Notifications.PermissionStatus.GRANTED;
+  return isChannelEnabled && status === Notifications.PermissionStatus.GRANTED;
 };
 
 export const getReminderConfig = () =>
