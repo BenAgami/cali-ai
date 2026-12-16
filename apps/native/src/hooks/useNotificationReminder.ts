@@ -46,7 +46,6 @@ export const useNotificationReminder = () => {
         {
           name: "Workout Reminders",
           importance: Notifications.AndroidImportance.MAX,
-          sound: "default",
         },
       );
     }
