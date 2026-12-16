@@ -39,13 +39,13 @@ last_mapped_at: 2026-12-13
 **Duplicated hard-coded route strings in the native client:**
 
 - Issue: `apps/native/src/api/client.ts` hard-codes `"/api/auth/refresh"` while `apps/native/src/constants/routes.ts` is the route table.
-- Files: `apps/native/src/api/client.ts` (line 106), `apps/native/src/constants/routes.ts`
+- Files: `apps/native/src/api/client.ts` (line 143), `apps/native/src/constants/routes.ts`
 - Impact: A route rename would break refresh silently.
 - Fix approach: Import the refresh path from `constants/routes.ts`.
 
 **Lint escape hatches in the native app:**
 
-- Issue: `useWorkoutPlanExecution.ts` disables `react-hooks/exhaustive-deps`. `apps/native/src` has four `console.*` calls.
+- Issue: `useWorkoutPlanExecution.ts` disables `react-hooks/exhaustive-deps`. `apps/native/src` has five `console.*` calls.
 - Files: `apps/native/src/hooks/useWorkoutPlanExecution.ts` (line 54)
 - Impact: Stale-closure bugs in the execution hook would go unnoticed by the linter.
 - Fix approach: List the missing dependencies (or wrap them in refs) in the execution hook.
