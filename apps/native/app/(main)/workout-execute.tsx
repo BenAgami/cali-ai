@@ -59,7 +59,7 @@ const WorkoutPlanExecuteScreen: React.FC = () => {
   const { colors } = useTheme();
   const params = useLocalSearchParams<ExecuteParams>();
   const id = parsePositiveIntParam(params.id) ?? undefined;
-  const { data: workoutPlan, isLoading, error } = useWorkoutPlanDetail(id);
+  const { data: workoutPlan, isLoading } = useWorkoutPlanDetail(id);
   const execution = useWorkoutPlanExecution(workoutPlan);
   const runId = parsePositiveIntParam(params.runId);
   const completeMutation = useCompleteWorkoutRun();
@@ -114,7 +114,7 @@ const WorkoutPlanExecuteScreen: React.FC = () => {
     );
   };
 
-  if (isLoading || !workoutPlan) {
+  if (isLoading) {
     return (
       <SafeAreaView
         style={[styles.safeArea, { backgroundColor: colors.background }]}
@@ -128,7 +128,7 @@ const WorkoutPlanExecuteScreen: React.FC = () => {
     );
   }
 
-  if (error) {
+  if (!workoutPlan) {
     return (
       <SafeAreaView
         style={[styles.safeArea, { backgroundColor: colors.background }]}

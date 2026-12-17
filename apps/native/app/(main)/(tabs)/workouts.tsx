@@ -64,15 +64,15 @@ const WorkoutsTab: React.FC = () => {
         />
       )}
 
-      {error && !isLoading && (
+      {error && !data && (
         <Text style={[styles.errorText, { color: "#E57373" }]}>
           Failed to load workouts.
         </Text>
       )}
 
-      {!isLoading && !error && (
+      {data && (
         <FlatList
-          data={data?.items ?? []}
+          data={data.items}
           keyExtractor={(item) => String(item.id)}
           renderItem={({ item }) => (
             <WorkoutPlanCard workoutPlan={item} onPress={handleCardPress} />
