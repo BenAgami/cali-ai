@@ -29,6 +29,7 @@ import {
   recordedSetListItemSchema,
   bodyMetricInputSchema,
   aiConsentSchema,
+  deleteAccountSchema,
   saveBodyMetricResponseSchema,
   generateWorkoutPlanSchema,
   workoutGenerationPreviewSchema,
@@ -77,6 +78,10 @@ export const UpsertGoalBody = registry.register(
 export const BodyMetricBody = registry.register(
   "BodyMetricBody",
   bodyMetricInputSchema,
+);
+export const DeleteAccountBody = registry.register(
+  "DeleteAccountBody",
+  deleteAccountSchema,
 );
 export const AiConsentBody = registry.register(
   "AiConsentBody",

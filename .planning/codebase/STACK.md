@@ -109,7 +109,7 @@ last_mapped_at: 2026-12-13
 - `@aws-sdk/client-s3` ^3.1019.0 and `@aws-sdk/s3-request-presigner` ^3.1019.0 - S3-compatible client pointed at Cloudflare R2 (`apps/api/src/lib/r2.ts`)
 - `@smithy/node-http-handler` ^4.5.0 - Timeouts and keep-alive agent for the R2 client
 - `ioredis` ^5.10.1 - Redis client for BullMQ and pub/sub (`apps/api/src/lib/redis.ts`)
-- `bullmq` ^5.71.1 - Queues `form-analysis` and `analysis-maintenance` (`apps/api/src/lib/queue.ts`)
+- `bullmq` ^5.71.1 - Queues `form-analysis`, `analysis-maintenance` and `account-cleanup` (`apps/api/src/lib/queue.ts`)
 - `jsonwebtoken` ^9.0.3 - JWT auth (`apps/api/src/middlewares/auth/authentication.ts`)
 - `bcrypt` ^5.1.1 - Password hashing (native addon; requires build tooling on install)
 - `helmet` ^8.1.0, `cors` ^2.8.5, `express-rate-limit` ^8.5.2 - Security middleware (`apps/api/src/app.ts`, `apps/api/src/middlewares/authRateLimiter.ts`)

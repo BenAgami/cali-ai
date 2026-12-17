@@ -4,6 +4,7 @@ export const baseColors = {
   grayLight: "#F2F2F7",
   grayDark: "#767577",
   blue: "#007AFF",
+  red: "#D32F2F",
 };
 
 export const themes = {

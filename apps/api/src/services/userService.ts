@@ -14,6 +14,7 @@ import {
   PrismaErrorCode,
   isPrismaKnownRequestError,
 } from "../utils/prismaErrorCodes";
+import { avatarKeyPrefix } from "../utils/avatarKeyPrefix";
 import { normalizeString } from "../utils/normalizeString";
 
 import { r2Client } from "../lib/r2";
@@ -22,6 +23,15 @@ import { env } from "../config/env";
 export class UserService {
   private get prisma() {
     return getPrismaClient();
+  }
+
+  async isExistingUser(uuid: string): Promise<boolean> {
+    const user = await this.prisma.user.findUnique({
+      where: { uuid },
+      select: { id: true },
+    });
+
+    return user !== null;
   }
 
   async getUserByUuid(uuid: string) {
@@ -131,7 +141,7 @@ export class UserService {
   }
 
   async getAvatarUploadUrl(userUuid: string) {
-    const key = `avatars/${userUuid}/${Date.now()}.jpg`;
+    const key = `${avatarKeyPrefix(userUuid)}${Date.now()}.jpg`;
 
     const command = new PutObjectCommand({
       Bucket: env.r2.bucketName,

@@ -117,7 +117,7 @@ Shared contracts live in `packages/common` (`@repo/common`, Zod schemas). The Pr
 **Shared contracts:**
 
 - Purpose: one definition of every shape crossing the API boundary.
-- Location: `packages/common/src/validations/` (`recordedSet.ts`, `workoutPlan.ts`, `poseCapture.ts`, `formAnalysis.ts`, `analysis.ts`, `auth.ts`, `user.ts`, `bodyMetric.ts`, `exercise.ts`, `pagination.ts`, `apiErrors.ts`, and more), plus `packages/common/src/constants/messages.ts`.
+- Location: `packages/common/src/validations/` (`recordedSet.ts`, `workoutPlan.ts`, `poseCapture.ts`, `formAnalysis.ts`, `analysis.ts`, `auth.ts`, `user.ts`, `bodyMetric.ts`, `exercise.ts`, `pagination.ts`, and more), plus `packages/common/src/constants/` (`apiErrors.ts`, `messages.ts`).
 - Depends on: `zod`.
 - Used by: `apps/api` and `apps/native`.
 
@@ -235,7 +235,7 @@ Shared contracts live in `packages/common` (`@repo/common`, Zod schemas). The Pr
 **Worker registry:**
 
 - Location: `apps/api/src/workers/index.ts`
-- Queues: `form-analysis` (`processAnalysisJob`, concurrency 5, job `analyze-capture`) and `analysis-maintenance` (`processReapJob`, concurrency 1, repeatable `reap-stuck-analyses`).
+- Queues: `form-analysis` (`processAnalysisJob`, concurrency 5, job `analyze-capture`), `analysis-maintenance` (`processReapJob`, concurrency 1, repeatable `reap-stuck-analyses`) and `account-cleanup` (`processAccountCleanupJob`, concurrency 1, job `delete-user-files`, delayed 15 minutes; deletes a deleted user's R2 files).
 
 **Mobile app root:**
 

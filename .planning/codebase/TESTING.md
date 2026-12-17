@@ -371,7 +371,7 @@ it.for<[string, () => Promise<unknown>]>([
 **Schema Tests (`apps/api/tests/unit/common/`):**
 
 - These test the real `@repo/common` schemas. They cover `formAnalysis.test.ts`, `formSetEnd.test.ts`, `formSetup.test.ts`, `poseCapture.test.ts`.
-- Coverage: test files are named after the validation module they cover. 4 of the 15 modules have one (`formAnalysis`, `formSetEnd`, `formSetup`, `poseCapture`); the rest (`aiPrerequisites`, `analysis`, `apiErrors`, `auth`, `bodyMetric`, `exercise`, `pagination`, `recordedSet`, `user`, `workoutGeneration`, `workoutPlan`) are exercised through the integration suite's request validation. Add a unit file only for logic integration can't reach (refinements, transforms).
+- Coverage: test files are named after the validation module they cover. 5 of the 14 modules have one (`formAnalysis`, `formSetEnd`, `formSetup`, `poseCapture`, `user`); the rest (`aiPrerequisites`, `analysis`, `auth`, `bodyMetric`, `exercise`, `pagination`, `recordedSet`, `workoutGeneration`, `workoutPlan`) are exercised through the integration suite's request validation. Add a unit file only for logic integration can't reach (refinements, transforms).
 
 **Unit Test Coverage Map (what exists vs. source):**
 

@@ -54,6 +54,29 @@ const Settings: React.FC = () => {
               </View>
             </View>
 
+            <View style={styles.section}>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>
+                Account
+              </Text>
+
+              <View
+                style={[
+                  styles.sectionBody,
+                  { backgroundColor: colors.background },
+                ]}
+              >
+                <Pressable
+                  style={styles.linkRow}
+                  onPress={() => {
+                    router.push("/delete-account");
+                  }}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.deleteText}>Delete account</Text>
+                </Pressable>
+              </View>
+            </View>
+
             {__DEV__ ? (
               <View style={styles.section}>
                 <Text style={[styles.sectionTitle, { color: colors.text }]}>
@@ -67,7 +90,7 @@ const Settings: React.FC = () => {
                   ]}
                 >
                   <Pressable
-                    style={styles.devRow}
+                    style={styles.linkRow}
                     onPress={() => {
                       router.push("/dev-pipeline-check");
                     }}
@@ -75,7 +98,7 @@ const Settings: React.FC = () => {
                     <Text style={{ color: colors.text }}>Pipeline check</Text>
                   </Pressable>
                   <Pressable
-                    style={styles.devRow}
+                    style={styles.linkRow}
                     onPress={() => {
                       router.push("/dev-blazepose-check");
                     }}
@@ -123,10 +146,11 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderColor: "#5f5f5f",
   },
-  devRow: {
+  linkRow: {
     paddingVertical: 16,
     paddingHorizontal: 24,
   },
+  deleteText: { color: baseColors.red },
   rowFirst: {
     borderTopWidth: 0,
   },

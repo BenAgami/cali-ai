@@ -237,7 +237,7 @@ cali-ai/
 
 **Identifiers:**
 
-- Queue names: kebab-case strings (`form-analysis`, `analysis-maintenance`). Job names: kebab-case (`analyze-capture`, `reap-stuck-analyses`).
+- Queue names: kebab-case strings (`form-analysis`, `analysis-maintenance`, `account-cleanup`). Job names: kebab-case (`analyze-capture`, `reap-stuck-analyses`, `delete-user-files`).
 - Redis channels: `analysis:recorded-set:{id}`.
 - API paths: kebab-case plural (`/api/workout-plans`, `/api/recorded-sets`).
 - Booleans: prefix `is`, `has`, `can`, or `should`.

@@ -37,6 +37,11 @@ export const upsertGoalSchema = z.object({
 });
 export type UpsertGoalValues = z.infer<typeof upsertGoalSchema>;
 
+export const deleteAccountSchema = z.object({
+  password: z.string().min(1, "Password is required"),
+});
+export type DeleteAccountValues = z.infer<typeof deleteAccountSchema>;
+
 export const goalSchema = z.object({
   goalType: z.enum(GOAL_TYPES),
   title: z.string(),

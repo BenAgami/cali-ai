@@ -3,6 +3,7 @@ import { File } from "expo-file-system";
 import {
   AI_CONSENT_VERSION,
   type BodyMetricInput,
+  type DeleteAccountValues,
   type SaveBodyMetricResponse,
   type UserProfile,
   type UpdateProfileValues,
@@ -11,6 +12,8 @@ import {
 
 import { apiClient } from "../client";
 import { USER_ROUTES } from "@src/constants/routes";
+
+const DELETE_ACCOUNT_TIMEOUT_MS = 30_000;
 
 export const userApi = {
   getMe: (): Promise<UserProfile> => apiClient.get<UserProfile>(USER_ROUTES.me),
@@ -44,4 +47,9 @@ export const userApi = {
 
   acceptAiConsent: (): Promise<void> =>
     apiClient.post(USER_ROUTES.aiConsent, { version: AI_CONSENT_VERSION }),
+
+  deleteAccount: (data: DeleteAccountValues): Promise<void> =>
+    apiClient.post(USER_ROUTES.deletion, data, {
+      timeoutMs: DELETE_ACCOUNT_TIMEOUT_MS,
+    }),
 };

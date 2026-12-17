@@ -7,6 +7,7 @@ import {
   UpsertGoalBody,
   BodyMetricBody,
   AiConsentBody,
+  DeleteAccountBody,
   SaveBodyMetricResponse,
   AiConsentResponse,
   UserProfileResponse,
@@ -130,6 +131,29 @@ registry.registerPath({
     400: errorResponse("Validation error"),
     401: errorResponse("Unauthorized"),
     500: errorResponse("Internal server error"),
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/users/me/deletion",
+  tags: ["Users"],
+  summary: "Permanently delete the current user's account and data",
+  security: [bearerAuth],
+  request: {
+    body: {
+      required: true,
+      content: { "application/json": { schema: DeleteAccountBody } },
+    },
+  },
+  responses: {
+    204: { description: "Account deleted" },
+    400: errorResponse("Validation error"),
+    401: errorResponse("Unauthorized"),
+    403: errorResponse("Incorrect password"),
+    429: errorResponse("Too many attempts"),
+    500: errorResponse("Internal server error"),
+    503: errorResponse("Cleanup queue unavailable; nothing was deleted"),
   },
 });
 

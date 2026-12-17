@@ -29,7 +29,7 @@ last_mapped_at: 2026-12-13
 
 **Variables:**
 
-- `camelCase` for locals; `SCREAMING_SNAKE_CASE` for module-level constants: `ANALYSIS_COMPUTE_MARGIN_MS` in `apps/api/src/config/env.ts`, `TIMEOUT_MS` in `apps/native/src/api/client.ts`, `API_ERROR_CODES` in `packages/common/src/validations/apiErrors.ts`.
+- `camelCase` for locals; `SCREAMING_SNAKE_CASE` for module-level constants: `ANALYSIS_COMPUTE_MARGIN_MS` in `apps/api/src/config/env.ts`, `TIMEOUT_MS` in `apps/native/src/api/client.ts`, `API_ERROR_CODES` in `packages/common/src/constants/apiErrors.ts`.
 - Constant objects and tuples use `as const`: `API_ERROR_CODES`, `EXERCISE_TYPES = ["DYNAMIC", "STATIC_HOLD"] as const` in `packages/common/src/validations/exercise.ts`.
 - Unused parameters and variables are prefixed with `_` (`_next` in `apps/api/src/middlewares/errorHandler.ts`, `_req` in `apps/api/src/routes/health.ts`). The lint config ignores `^_` names.
 - TanStack Query keys are built per feature in `apps/native/src/api/keys.ts` (`workoutPlanKeys`, `analysisKeys`, `exerciseKeys`), with `as const` tuples.
@@ -104,7 +104,7 @@ last_mapped_at: 2026-12-13
 **Strategy (API):**
 
 - Throw typed errors from `apps/api/src/errors/`, never build responses by hand from services or controllers. Pick the class that matches the status: `NotFoundError`, `BadRequestError`, `ConflictError`, `UnauthorizedError`, `ForbiddenError`, `TooManyRequestsError`, `PayloadTooLargeError`, `PreconditionRequiredError`, `ServiceUnavailableError`, `InternalError`.
-- Typed errors take `(message, code?)`. Pass a `code` from `API_ERROR_CODES` (`packages/common/src/validations/apiErrors.ts`) when a client needs to branch on it:
+- Typed errors take `(message, code?)`. Pass a `code` from `API_ERROR_CODES` (`packages/common/src/constants/apiErrors.ts`) when a client needs to branch on it:
   ```typescript
   throw new ConflictError(ANALYSIS_ALREADY_STARTED_MESSAGE);
   ```
