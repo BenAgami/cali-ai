@@ -22,13 +22,6 @@ last_mapped_at: 2026-12-13
 - Impact: Unbounded table growth. Pose data is retained indefinitely, and recording a set no longer passes the AI consent gate, so the only notice that mentions stored keypoints is the one shown for workout generation. After analysis nothing reads the keypoints; only the first run and a retry of a failed set (`restartRun`) do.
 - Fix approach: Add a maintenance job next to `processReapJob` that deletes expired refresh tokens. Keypoint retention is an open decision to settle before launch (2026-12-14, when Phase 5.1 was removed): either opt-in consent (DATA-01, DATA-02, now v2) or deletion after analysis, keeping a failed set's keypoints for its retry window.
 
-**No account deletion endpoint:**
-
-- Issue: `apps/api/src/routes/user.ts` exposes read, update, goals, body metrics and consent, but no `DELETE` route for the user or their data.
-- Files: `apps/api/src/routes/user.ts`, `apps/api/src/controllers/user.ts`
-- Impact: Users cannot erase their biometric and body-metric data from inside the app.
-- Fix approach: Add an authenticated delete that cascades (the schema already cascades from `User`), and clear tokens and captures.
-
 **Logging rule violations:**
 
 - Issue: `apps/api/src/config/env.ts` calls `console.error` on startup validation failure. CLAUDE.md forbids console logging in `apps/api/src`. Separately, `packages/database/src/prisma.ts` calls `console.log` on disconnect (outside the rule's scope, but it bypasses the structured logger).
@@ -231,10 +224,15 @@ last_mapped_at: 2026-12-13
 
 ## Missing Critical Features
 
-**No account data export or deletion:**
+**No account data export:**
 
-- Problem: Neither a delete nor an export route exists for user data, including biometric pose captures.
-- Blocks: Privacy-notice commitments and store review requirements for account deletion.
+- Problem: No export route exists for user data, including biometric pose captures. Account deletion is in place (`POST /api/users/me/deletion`, #78).
+- Blocks: Privacy-notice commitments on data access.
+
+**Store requirements for account deletion are incomplete:**
+
+- Problem: There is no public web page to request deletion, no privacy policy, and the Play Console data deletion questions are unanswered.
+- Blocks: The store release (#85).
 
 **Health check covers the database only:**
 
