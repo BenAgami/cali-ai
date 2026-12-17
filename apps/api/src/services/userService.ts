@@ -24,6 +24,15 @@ export class UserService {
     return getPrismaClient();
   }
 
+  async isExistingUser(uuid: string): Promise<boolean> {
+    const user = await this.prisma.user.findUnique({
+      where: { uuid },
+      select: { id: true },
+    });
+
+    return user !== null;
+  }
+
   async getUserByUuid(uuid: string) {
     const user = await this.prisma.user.findUnique({
       where: { uuid },
