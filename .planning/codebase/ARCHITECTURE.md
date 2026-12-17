@@ -22,7 +22,7 @@ last_mapped_at: 2026-12-13
 │             API process (apps/api, Express 5, src/index.ts)         │
 │  routes/ → middlewares/ → controllers/ → services/ → Prisma         │
 │                                  │                                  │
-│   lib/progressBus.ts (Redis pub/sub)   lib/queue.ts (BullMQ enqueue)│
+│   lib/progressBus.ts (Redis pub/sub)   lib/queues/ (BullMQ enqueue) │
 └───────────────┬───────────────────────────────┬─────────────────────┘
                 │                               │
                 ▼                               ▼
@@ -87,7 +87,7 @@ Shared contracts live in `packages/common` (`@repo/common`, Zod schemas). The Pr
 - Purpose: enforce rules, orchestrate state transitions, and perform all Prisma access.
 - Location: `apps/api/src/services/`
 - Contains: `authService.ts`, `refreshTokenService.ts`, `userService.ts`, `bodyMetricService.ts`, `aiPrerequisitesService.ts`, `exerciseService.ts`, `workoutPlanService.ts`, `workoutGenerationService.ts`, `recordedSetService.ts`, `captureService.ts`, `analysisStateService.ts`, `analysisStreamService.ts`, `analysisResultQueryService.ts`, `formAnalysisResultService.ts`.
-- Depends on: `@repo/db` (`getPrismaClient()`), `lib/queue.ts`, `lib/progressBus.ts`, `lib/llm/`, `errors/`, `utils/`.
+- Depends on: `@repo/db` (`getPrismaClient()`), `lib/queues/`, `lib/progressBus.ts`, `lib/llm/`, `errors/`, `utils/`.
 - Used by: controllers and workers.
 - Pattern: services read Prisma through a lazy `private get prisma()` getter (`recordedSetService.ts`), which keeps unit tests able to rewire the client per call.
 
@@ -105,14 +105,14 @@ Shared contracts live in `packages/common` (`@repo/common`, Zod schemas). The Pr
 - Purpose: run the analysis pipeline and the stuck-job reaper off the request path.
 - Location: `apps/api/src/workers/`
 - Contains: `index.ts` (`startWorkers`, `stopWorkers`), `analysisProcessor.ts` (`processAnalysisJob`, `onAnalysisJobFailed`), `reaperProcessor.ts` (`processReapJob`).
-- Depends on: `lib/queue.ts`, `lib/redis.ts`, `metrics/`, services, `utils/captureCodec.ts`.
+- Depends on: `lib/queues/`, `lib/redis.ts`, `metrics/`, services, `utils/captureCodec.ts`.
 - Used by: `apps/api/src/index.ts`, which calls `startWorkers()` before `app.listen`.
 
 **Infrastructure libraries:**
 
 - Purpose: wrap external clients behind small modules.
 - Location: `apps/api/src/lib/`
-- Contains: `logger.ts` (pino), `redis.ts` (`redisConnection` and `createRedisConnection`), `queue.ts` (BullMQ queues and job names), `progressBus.ts` (Redis pub/sub per recorded set), `sse.ts` (`openSseStream`), `r2.ts` (Cloudflare R2 for avatars), `llm/` (Anthropic provider), `shutdown.ts`.
+- Contains: `logger.ts` (pino), `redis.ts` (`redisConnection` and `createRedisConnection`), `queues/` (one file per BullMQ queue, plus `closeQueues`), `progressBus.ts` (Redis pub/sub per recorded set), `sse.ts` (`openSseStream`), `r2.ts` (Cloudflare R2 for avatars), `llm/` (Anthropic provider), `shutdown.ts`.
 
 **Shared contracts:**
 
@@ -147,7 +147,7 @@ Shared contracts live in `packages/common` (`@repo/common`, Zod schemas). The Pr
 1. The screen `apps/native/app/(main)/record-set.tsx` drives recording. Keypoints are buffered on device (`src/pose/`), and no video is kept.
 2. The client gzips the payload (`src/api/client.ts`) and calls `POST /api/recorded-sets/:id/capture`.
 3. `routes/recordedSetAnalysis.ts` applies `authenticateToken`, `rejectOversizedBody`, `express.raw` (gzip only), `gunzipCaptureBody`, and `validateSchema(poseCapturePayloadSchema)`.
-4. `controllers/recordedSetAnalysis.ts` `submitCapture` delegates to `services/captureService.ts`, which stores a `PoseCapture`, sets the set to PROCESSING through `analysisStateService`, and enqueues `analyze-capture` on `form-analysis` (`lib/queue.ts`). It responds 202 with the job ID.
+4. `controllers/recordedSetAnalysis.ts` `submitCapture` delegates to `services/captureService.ts`, which stores a `PoseCapture`, sets the set to PROCESSING through `analysisStateService`, and enqueues `analyze-capture` on `form-analysis` (`lib/queues/`). It responds 202 with the job ID.
 5. The client opens the SSE endpoint `GET /api/recorded-sets/:id/status`. `controllers/recordedSetAnalysis.ts` `streamAnalysisStatus` checks access with `analysisStreamService.assertStreamable`, then `lib/sse.ts` streams events fed by `lib/progressBus.ts` (`subscribeToAnalysisEvents`).
 6. The worker `workers/analysisProcessor.ts` `processAnalysisJob` decodes the capture (`utils/captureCodec.ts`), runs `computeFormMetrics`, and short-circuits to camera advice if the set is `UNTRACKABLE`. Otherwise it loads the previous scored set via `analysisResultQueryService.getPreviousSet`, runs `composeFeedback`, and persists through `formAnalysisResultService`.
 7. `analysisStateService.completeRunWithResult` writes the result with a guarded, idempotent update, so a late or duplicate job cannot overwrite a finished one. The progress bus publishes the completion event, and the set reaches COMPLETED or FAILED.
@@ -205,7 +205,7 @@ Shared contracts live in `packages/common` (`@repo/common`, Zod schemas). The Pr
 **Job envelope:**
 
 - Purpose: type the data each queue carries.
-- Examples: `AnalysisJobData` (`{ recordedSetId, captureId }`) in `apps/api/src/lib/queue.ts`.
+- Examples: `AnalysisJobData` (`{ recordedSetId, captureId }`) in `apps/api/src/lib/queues/`.
 
 **Progress event:**
 
@@ -253,7 +253,7 @@ Shared contracts live in `packages/common` (`@repo/common`, Zod schemas). The Pr
 ## Architectural Constraints
 
 - **Threading:** Single Node.js event loop per process. The BullMQ analysis worker runs with concurrency 5 in the same process as the HTTP server, so heavy metrics work shares the event loop with request handling.
-- **Global state:** Module-level singletons: `provider` in `apps/api/src/lib/llm/index.ts`, `redisConnection` in `apps/api/src/lib/redis.ts`, `formAnalysisQueue` and `maintenanceQueue` in `apps/api/src/lib/queue.ts`, `subscriber` and `listeners` in `apps/api/src/lib/progressBus.ts`, `running` workers in `apps/api/src/workers/index.ts`, and the `server` handle in `apps/api/src/index.ts`. `apps/api/src/config/env.ts` parses the environment once at import time.
+- **Global state:** Module-level singletons: `provider` in `apps/api/src/lib/llm/index.ts`, `redisConnection` in `apps/api/src/lib/redis.ts`, `formAnalysisQueue` and `maintenanceQueue` in `apps/api/src/lib/queues/`, `subscriber` and `listeners` in `apps/api/src/lib/progressBus.ts`, `running` workers in `apps/api/src/workers/index.ts`, and the `server` handle in `apps/api/src/index.ts`. `apps/api/src/config/env.ts` parses the environment once at import time.
 - **Circular imports:** Not checked exhaustively. `services/recordedSetService.ts` imports `services/workoutPlanService.ts`.
 - **Pure metrics boundary:** `apps/api/src/metrics/` must stay free of I/O, Prisma, Redis and logger imports. This is verified by its unit tests under `apps/api/tests/unit/metrics/`.
 - **Env access:** all API configuration comes from `apps/api/src/config/env.ts`. The `process.env` reads in the API are confined to that file.

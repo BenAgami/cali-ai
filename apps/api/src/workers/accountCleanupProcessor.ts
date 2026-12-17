@@ -1,7 +1,7 @@
 import type { Job } from "bullmq";
 
 import { logger } from "../lib/logger";
-import type { AccountCleanupJobData } from "../lib/queue";
+import type { AccountCleanupJobData } from "../lib/queues";
 import accountDeletionService from "../services/accountDeletionService";
 import userService from "../services/userService";
 

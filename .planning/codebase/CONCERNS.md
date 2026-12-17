@@ -144,8 +144,8 @@ last_mapped_at: 2026-12-13
 
 **Module-level side effects on import:**
 
-- Files: `apps/api/src/config/env.ts` (parses `process.env` and throws on import), `apps/api/src/lib/redis.ts` (opens connections on import), `apps/api/src/lib/queue.ts` (creates queues on import), `apps/api/src/lib/llm/index.ts` (caches a provider)
-- Why fragile: Importing any module that reaches `queue.ts` or `redis.ts` opens Redis connections. Unit tests have to mock these modules to stay free of I/O.
+- Files: `apps/api/src/config/env.ts` (parses `process.env` and throws on import), `apps/api/src/lib/redis.ts` (opens connections on import), `apps/api/src/lib/queues/` (creates queues on import), `apps/api/src/lib/llm/index.ts` (caches a provider)
+- Why fragile: Importing any module that reaches `queues/` or `redis.ts` opens Redis connections. Unit tests have to mock these modules to stay free of I/O.
 - Safe modification: Keep new I/O behind factory functions or lazy getters, the same way `getPrismaClient()` is used.
 - Test coverage: Unit tests mock them, but there is no test that proves a unit test cannot reach Redis.
 
@@ -158,7 +158,7 @@ last_mapped_at: 2026-12-13
 
 **Stuck-run budget is coupled to several env values:**
 
-- Files: `apps/api/src/config/env.ts` (`ANALYSIS_COMPUTE_MARGIN_MS`, `ANALYSIS_MAX_PROCESSING_MS`, cross-field `superRefine`), `apps/api/src/lib/queue.ts`, `apps/api/src/workers/reaperProcessor.ts`
+- Files: `apps/api/src/config/env.ts` (`ANALYSIS_COMPUTE_MARGIN_MS`, `ANALYSIS_MAX_PROCESSING_MS`, cross-field `superRefine`), `apps/api/src/lib/queues/`, `apps/api/src/workers/reaperProcessor.ts`
 - Why fragile: `ANALYSIS_STUCK_TIMEOUT_MS` must exceed the retry budget, and the reaper interval adds to it. Raising `ANALYSIS_MAX_ATTEMPTS` without re-checking the budget fails startup.
 - Safe modification: Change the constants and the `superRefine` checks together, and update `apps/api/.env.example`.
 

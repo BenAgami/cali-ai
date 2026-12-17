@@ -42,7 +42,7 @@ last_mapped_at: 2026-12-13
 - Express 5.1.x - HTTP server; entry `apps/api/src/index.ts`, app factory `apps/api/src/app.ts`
 - Prisma 7.x (`prisma` ^7.2.0, `@prisma/client` ^7.3.0) - ORM; generator `prisma-client` writes to `packages/database/generated/prisma`
 - `@prisma/adapter-pg` ^7.2.0 - Driver adapter; `PrismaPg` used in `packages/database/src/prisma.ts`
-- BullMQ ^5.71.1 - Redis-backed job queue and worker (`apps/api/src/lib/queue.ts`, `apps/api/src/workers/index.ts`)
+- BullMQ ^5.71.1 - Redis-backed job queue and worker (`apps/api/src/lib/queues/`, `apps/api/src/workers/index.ts`)
 - Zod ^4.3.6 - Env and request validation (`apps/api/src/config/env.ts`, `packages/common`)
 - `@asteasolutions/zod-to-openapi` ^8.5.0 - OpenAPI generation (`apps/api/src/openapi/`)
 - `@scalar/express-api-reference` ^0.10.6 - API docs UI
@@ -109,7 +109,7 @@ last_mapped_at: 2026-12-13
 - `@aws-sdk/client-s3` ^3.1019.0 and `@aws-sdk/s3-request-presigner` ^3.1019.0 - S3-compatible client pointed at Cloudflare R2 (`apps/api/src/lib/r2.ts`)
 - `@smithy/node-http-handler` ^4.5.0 - Timeouts and keep-alive agent for the R2 client
 - `ioredis` ^5.10.1 - Redis client for BullMQ and pub/sub (`apps/api/src/lib/redis.ts`)
-- `bullmq` ^5.71.1 - Queues `form-analysis`, `analysis-maintenance` and `account-cleanup` (`apps/api/src/lib/queue.ts`)
+- `bullmq` ^5.71.1 - Queues `form-analysis`, `analysis-maintenance` and `account-cleanup` (`apps/api/src/lib/queues/`)
 - `jsonwebtoken` ^9.0.3 - JWT auth (`apps/api/src/middlewares/auth/authentication.ts`)
 - `bcrypt` ^5.1.1 - Password hashing (native addon; requires build tooling on install)
 - `helmet` ^8.1.0, `cors` ^2.8.5, `express-rate-limit` ^8.5.2 - Security middleware (`apps/api/src/app.ts`, `apps/api/src/middlewares/authRateLimiter.ts`)

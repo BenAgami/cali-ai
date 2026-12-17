@@ -9,7 +9,7 @@ import {
 import type { Prisma } from "@repo/db";
 
 import { logger } from "../lib/logger";
-import type { AnalysisJobData } from "../lib/queue";
+import type { AnalysisJobData } from "../lib/queues";
 import { composeFeedback } from "../metrics/composeFeedback";
 import { computeFormMetrics } from "../metrics/computeFormMetrics";
 import { UnsupportedCaptureError } from "../metrics/preprocess";

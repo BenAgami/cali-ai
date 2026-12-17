@@ -25,7 +25,7 @@ vi.mock("@repo/db", async (importOriginal) => ({
 }));
 vi.mock("bcrypt", () => ({ default: { compare: mockCompare } }));
 vi.mock("../../../src/lib/r2", () => ({ r2Client: { send: mockSend } }));
-vi.mock("../../../src/lib/queue", () => ({
+vi.mock("../../../src/lib/queues", () => ({
   accountCleanupQueue: { add: mockAdd },
   ACCOUNT_CLEANUP_JOB_NAME: "delete-user-files",
 }));

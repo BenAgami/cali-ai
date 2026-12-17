@@ -13,7 +13,7 @@ import {
   accountCleanupQueue,
   formAnalysisQueue,
   maintenanceQueue,
-} from "../../../src/lib/queue";
+} from "../../../src/lib/queues";
 import accountDeletionService from "../../../src/services/accountDeletionService";
 import analysisStateService from "../../../src/services/analysisStateService";
 import {

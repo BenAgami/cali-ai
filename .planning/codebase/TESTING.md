@@ -39,7 +39,7 @@ yarn workspace api vitest run -t "rejects an unknown user uuid"             # Si
 
 **Coverage:**
 
-- Provider `v8`, reporters `text`, `html`, `lcov`. Coverage includes `src/**/*.ts` and excludes entry points and plumbing: `src/index.ts`, `src/app.ts`, `src/openapi/**`, `src/routes/**`, `src/types/**`, `src/lib/logger.ts`, `src/lib/queue.ts`, `src/lib/r2.ts`, `src/lib/redis.ts`.
+- Provider `v8`, reporters `text`, `html`, `lcov`. Coverage includes `src/**/*.ts` and excludes entry points and plumbing: `src/index.ts`, `src/app.ts`, `src/openapi/**`, `src/routes/**`, `src/types/**`, `src/lib/logger.ts`, `src/lib/queues/**`, `src/lib/r2.ts`, `src/lib/redis.ts`.
 - No coverage thresholds are configured. Coverage is reported only; CI does not run `test:coverage`.
 
 ## Test File Organization
@@ -192,7 +192,7 @@ describe("POST /api/workout-plans", () => {
 **Other true I/O boundaries (mocked with `vi.mock`):**
 
 - `../../../src/lib/logger` (9 test files). The mock is an object with `vi.fn()` for `info`, `warn`, `error`, `debug`, `child` (returning the same mock). Example from `apps/api/tests/unit/workers/analysisProcessor.test.ts`: `vi.mock("../../../src/lib/logger", () => ({ logger: mockLogger }));`.
-- `../../../src/lib/redis`, `../../../src/lib/queue`, `../../../src/lib/progressBus`, `../../../src/lib/sse`, `../../../src/lib/r2` (BullMQ, ioredis, pub/sub, SSE sinks, R2 client).
+- `../../../src/lib/redis`, `../../../src/lib/queues`, `../../../src/lib/progressBus`, `../../../src/lib/sse`, `../../../src/lib/r2` (BullMQ, ioredis, pub/sub, SSE sinks, R2 client).
 - `../../../src/lib/llm` and the Anthropic provider. Use the fake in `apps/api/tests/unit/helpers/fakeLlmProvider.ts` rather than the SDK:
   ```typescript
   const llm = createFakeLlmProvider({ workoutPlanSteps: [plan, new Error("boom")] });

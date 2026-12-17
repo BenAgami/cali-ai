@@ -11,7 +11,7 @@ import {
   maintenanceQueue,
   type AccountCleanupJobData,
   type AnalysisJobData,
-} from "../lib/queue";
+} from "../lib/queues";
 import { createRedisConnection } from "../lib/redis";
 import { toError } from "../utils/toError";
 import {
