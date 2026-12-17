@@ -4,12 +4,14 @@ import { StatusCodes } from "http-status-codes";
 import type {
   AiConsentValues,
   BodyMetricInput,
+  DeleteAccountValues,
   UpdateProfileValues,
   UpsertGoalValues,
 } from "@repo/common";
 
 import requireUserUuid from "../utils/requireUserUuid";
 import userService from "../services/userService";
+import accountDeletionService from "../services/accountDeletionService";
 import bodyMetricService from "../services/bodyMetricService";
 
 type GetUserProfileParams = {
@@ -143,4 +145,20 @@ export const recordMyAiConsent = async (req: Request, res: Response) => {
     message: "AI consent recorded",
     data: consent,
   });
+};
+
+/**
+ * Permanently delete the current user's account
+ * @route POST /api/users/me/deletion
+ */
+export const deleteMyAccount = async (req: Request, res: Response) => {
+  const userUuid = requireUserUuid(req, res);
+  if (!userUuid) return;
+
+  await accountDeletionService.deleteAccount(
+    userUuid,
+    req.body as DeleteAccountValues,
+  );
+
+  res.status(StatusCodes.NO_CONTENT).send();
 };

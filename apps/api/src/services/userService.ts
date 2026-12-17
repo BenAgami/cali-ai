@@ -14,6 +14,7 @@ import {
   PrismaErrorCode,
   isPrismaKnownRequestError,
 } from "../utils/prismaErrorCodes";
+import { avatarKeyPrefix } from "../utils/avatarKeyPrefix";
 import { normalizeString } from "../utils/normalizeString";
 
 import { r2Client } from "../lib/r2";
@@ -140,7 +141,7 @@ export class UserService {
   }
 
   async getAvatarUploadUrl(userUuid: string) {
-    const key = `avatars/${userUuid}/${Date.now()}.jpg`;
+    const key = `${avatarKeyPrefix(userUuid)}${Date.now()}.jpg`;
 
     const command = new PutObjectCommand({
       Bucket: env.r2.bucketName,

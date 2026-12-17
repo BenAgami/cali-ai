@@ -4,10 +4,12 @@ import z from "zod";
 import {
   aiConsentSchema,
   bodyMetricInputSchema,
+  deleteAccountSchema,
   updateProfileSchema,
   upsertGoalSchema,
 } from "@repo/common";
 
+import accountDeletionRateLimiter from "../middlewares/accountDeletionRateLimiter";
 import validateSchema from "../middlewares/validateSchema";
 import { authenticateToken } from "../middlewares/auth";
 
@@ -19,6 +21,7 @@ import {
   createMyGoal,
   saveMyBodyMetrics,
   recordMyAiConsent,
+  deleteMyAccount,
 } from "../controllers/user";
 
 const router: Router = Router();
@@ -77,6 +80,18 @@ router.post(
   authenticateToken,
   validateSchema(z.object({ body: aiConsentSchema })),
   recordMyAiConsent,
+);
+
+/**
+ * POST /me/deletion
+ * Permanently delete the current user's account (a POST because it has a body)
+ */
+router.post(
+  "/me/deletion",
+  authenticateToken,
+  accountDeletionRateLimiter,
+  validateSchema(z.object({ body: deleteAccountSchema })),
+  deleteMyAccount,
 );
 
 /**

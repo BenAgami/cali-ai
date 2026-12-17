@@ -10,6 +10,7 @@ const mockLogger = {
 };
 const mockQueueClose = vi.fn();
 const mockMaintenanceClose = vi.fn();
+const mockAccountCleanupClose = vi.fn();
 const mockStopWorkers = vi.fn();
 const mockCloseProgressBus = vi.fn();
 const mockRedisQuit = vi.fn();
@@ -19,6 +20,7 @@ vi.mock("../../../src/lib/logger", () => ({ logger: mockLogger }));
 vi.mock("../../../src/lib/queue", () => ({
   formAnalysisQueue: { close: mockQueueClose },
   maintenanceQueue: { close: mockMaintenanceClose },
+  accountCleanupQueue: { close: mockAccountCleanupClose },
 }));
 vi.mock("../../../src/workers", () => ({ stopWorkers: mockStopWorkers }));
 vi.mock("../../../src/lib/progressBus", () => ({
@@ -53,6 +55,7 @@ beforeEach(() => {
   vi.resetModules();
   mockQueueClose.mockReset().mockResolvedValue(undefined);
   mockMaintenanceClose.mockReset().mockResolvedValue(undefined);
+  mockAccountCleanupClose.mockReset().mockResolvedValue(undefined);
   mockStopWorkers.mockReset().mockResolvedValue(undefined);
   mockCloseProgressBus.mockReset().mockResolvedValue(undefined);
   mockRedisQuit.mockReset().mockResolvedValue(undefined);
@@ -103,6 +106,7 @@ describe("registerShutdownHandlers", () => {
       mockCloseProgressBus,
       mockQueueClose,
       mockMaintenanceClose,
+      mockAccountCleanupClose,
       mockRedisQuit,
       mockDisconnectPrisma,
     ].map((fn) => fn.mock.invocationCallOrder[0]);

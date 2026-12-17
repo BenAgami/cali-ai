@@ -4,14 +4,20 @@ import type IORedis from "ioredis";
 import { env } from "../config/env";
 import { logger } from "../lib/logger";
 import {
+  ACCOUNT_CLEANUP_QUEUE_NAME,
   ANALYSIS_MAINTENANCE_QUEUE_NAME,
   FORM_ANALYSIS_QUEUE_NAME,
   REAP_STUCK_JOB_NAME,
   maintenanceQueue,
+  type AccountCleanupJobData,
   type AnalysisJobData,
 } from "../lib/queue";
 import { createRedisConnection } from "../lib/redis";
 import { toError } from "../utils/toError";
+import {
+  onAccountCleanupJobFailed,
+  processAccountCleanupJob,
+} from "./accountCleanupProcessor";
 import { onAnalysisJobFailed, processAnalysisJob } from "./analysisProcessor";
 import { processReapJob } from "./reaperProcessor";
 
@@ -55,9 +61,24 @@ export const startWorkers = async (): Promise<void> => {
     logger.error({ err: error }, "Maintenance worker error"),
   );
 
+  const accountCleanupConnection = createRedisConnection();
+  const accountCleanupWorker = new Worker<AccountCleanupJobData>(
+    ACCOUNT_CLEANUP_QUEUE_NAME,
+    processAccountCleanupJob,
+    { connection: accountCleanupConnection, concurrency: 1 },
+  );
+  accountCleanupWorker.on("failed", onAccountCleanupJobFailed);
+  accountCleanupWorker.on("error", (error) =>
+    logger.error({ err: error }, "Account cleanup worker error"),
+  );
+
   running = [
     { worker: analysisWorker as Worker, connection: analysisConnection },
     { worker: maintenanceWorker, connection: maintenanceConnection },
+    {
+      worker: accountCleanupWorker as Worker,
+      connection: accountCleanupConnection,
+    },
   ];
 
   await maintenanceQueue.upsertJobScheduler(
