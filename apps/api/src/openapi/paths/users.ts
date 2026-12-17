@@ -1,5 +1,3 @@
-import { z } from "zod";
-
 import { registry } from "../registry";
 
 import {
@@ -154,25 +152,5 @@ registry.registerPath({
     429: errorResponse("Too many attempts"),
     500: errorResponse("Internal server error"),
     503: errorResponse("Cleanup queue unavailable; nothing was deleted"),
-  },
-});
-
-registry.registerPath({
-  method: "get",
-  path: "/users/{uuid}",
-  tags: ["Users"],
-  summary: "Get a user profile by UUID",
-  security: [bearerAuth],
-  request: {
-    params: z.object({
-      uuid: z.uuid().openapi({ description: "User UUID (v7)" }),
-    }),
-  },
-  responses: {
-    200: successResponse(UserProfileResponse, "User profile"),
-    400: errorResponse("Invalid UUID"),
-    401: errorResponse("Unauthorized"),
-    404: errorResponse("User not found"),
-    500: errorResponse("Internal server error"),
   },
 });

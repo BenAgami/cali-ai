@@ -14,29 +14,6 @@ import userService from "../services/userService";
 import accountDeletionService from "../services/accountDeletionService";
 import bodyMetricService from "../services/bodyMetricService";
 
-type GetUserProfileParams = {
-  uuid: string;
-};
-
-/**
- * Get user profile
- * @route GET /api/users/:uuid
- */
-export const getUserProfile = async (
-  req: Request<GetUserProfileParams>,
-  res: Response,
-) => {
-  const { uuid } = req.params;
-
-  const user = await userService.getUserByUuid(uuid);
-
-  res.status(StatusCodes.OK).json({
-    success: true,
-    message: "User profile retrieved successfully",
-    data: user,
-  });
-};
-
 /**
  * Get current authenticated user's profile
  * @route GET /api/users/me
