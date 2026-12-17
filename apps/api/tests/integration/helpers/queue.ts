@@ -1,9 +1,9 @@
 import { redisConnection } from "../../../src/lib/redis";
 import {
   accountCleanupQueue,
+  closeQueues,
   formAnalysisQueue,
-  maintenanceQueue,
-} from "../../../src/lib/queue";
+} from "../../../src/lib/queues";
 import { closeProgressBus } from "../../../src/lib/progressBus";
 
 export const resetAnalysisQueue = () =>
@@ -13,9 +13,7 @@ export const resetAccountCleanupQueue = () =>
   accountCleanupQueue.obliterate({ force: true });
 
 export const closeQueueConnections = async () => {
-  await formAnalysisQueue.close();
-  await maintenanceQueue.close();
-  await accountCleanupQueue.close();
+  await closeQueues();
   await closeProgressBus();
   await redisConnection.quit();
 };

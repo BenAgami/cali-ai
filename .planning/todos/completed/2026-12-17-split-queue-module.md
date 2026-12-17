@@ -62,8 +62,8 @@ apps/api/src/utils/
 
 ## Done when
 
-- [ ] `lib/queue.ts` is gone and nothing refers to it
-- [ ] `shutdown.ts` and the test helpers close queues only through `closeQueues()`
-- [ ] Only `enqueueJob.ts` sets the enqueue timeout
-- [ ] Lint, type checks, formatting, Knip, and the unit and integration tests pass, with no assertions changed except in the `shutdown` test
-- [ ] This file is moved to `.planning/todos/completed/`
+- [x] `lib/queue.ts` is gone and nothing refers to it
+- [x] `shutdown.ts` and the test helpers close queues only through `closeQueues()`
+- [x] Only `enqueueJob.ts` sets the enqueue timeout
+- [x] Lint, type checks, formatting, Knip, and the unit and integration tests pass, with no assertions changed except in the `shutdown` test
+- [x] This file is moved to `.planning/todos/completed/`

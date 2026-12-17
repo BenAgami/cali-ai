@@ -9,9 +9,10 @@ import { env } from "../../../src/config/env";
 import { closeProgressBus } from "../../../src/lib/progressBus";
 import {
   ANALYSIS_JOB_NAME,
+  closeQueues,
   formAnalysisQueue,
   maintenanceQueue,
-} from "../../../src/lib/queue";
+} from "../../../src/lib/queues";
 import { redisConnection } from "../../../src/lib/redis";
 import { FEEDBACK_TEMPLATE_VERSION } from "../../../src/metrics/composeFeedback";
 import analysisStateService, {
@@ -114,8 +115,7 @@ describe("analysis worker (real Redis + Postgres)", () => {
     await stopWorkers();
     await formAnalysisQueue.obliterate({ force: true });
     await maintenanceQueue.obliterate({ force: true });
-    await formAnalysisQueue.close();
-    await maintenanceQueue.close();
+    await closeQueues();
     await closeProgressBus();
     await redisConnection.quit();
     await teardownIntegrationTest(prisma);

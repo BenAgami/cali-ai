@@ -59,7 +59,7 @@ cali-ai/
 **`apps/api/src/middlewares/`:**
 
 - Purpose: request-pipeline steps.
-- Contains: `auth/` (`authentication.ts`, `authorization.ts`, `optionalAuth.ts`, `index.ts`), `authRateLimiter.ts`, `validateSchema.ts`, `rejectOversizedBody.ts`, `gunzipCaptureBody.ts`, `errorHandler.ts`.
+- Contains: `auth/` (`authentication.ts`, `authorization.ts`, `optionalAuth.ts`, `index.ts`), `rateLimiters/` (`createRateLimiter.ts`, `auth.ts`, `accountDeletion.ts`, `index.ts`), `validateSchema.ts`, `rejectOversizedBody.ts`, `gunzipCaptureBody.ts`, `errorHandler.ts`.
 
 **`apps/api/src/metrics/`:**
 
@@ -75,7 +75,7 @@ cali-ai/
 **`apps/api/src/lib/`:**
 
 - Purpose: wrappers around external clients and process-wide singletons.
-- Contains: `logger.ts`, `redis.ts`, `queue.ts`, `progressBus.ts`, `sse.ts`, `r2.ts`, `shutdown.ts`, and `llm/` (`index.ts`, `anthropicProvider.ts`, `types.ts`).
+- Contains: `logger.ts`, `redis.ts`, `progressBus.ts`, `sse.ts`, `r2.ts`, `shutdown.ts`, `queues/` (one file per BullMQ queue, plus `index.ts` with `closeQueues`), and `llm/` (`index.ts`, `anthropicProvider.ts`, `types.ts`).
 
 **`apps/api/src/config/`:**
 
@@ -270,7 +270,8 @@ cali-ai/
 
 **New background job:**
 
-- Add the queue name and job data type in `apps/api/src/lib/queue.ts`, the processor in `apps/api/src/workers/<name>Processor.ts`, and the registration in `apps/api/src/workers/index.ts`.
+- Add the queue, its names and job data type in `apps/api/src/lib/queues/<name>.ts`, re-export it from `index.ts` there and add it to `closeQueues`. Import from `lib/queues`, never from a single queue's file, and add jobs with `enqueueJob` (`apps/api/src/utils/enqueueJob.ts`).
+- Add the processor in `apps/api/src/workers/<name>Processor.ts`, and the registration in `apps/api/src/workers/index.ts`.
 
 **New environment variable:**
 

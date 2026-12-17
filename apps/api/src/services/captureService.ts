@@ -10,11 +10,11 @@ import { getPrismaClient, ProcessingStatus } from "@repo/db";
 
 import { ConflictError, ServiceUnavailableError } from "../errors";
 import { logger } from "../lib/logger";
-import { ANALYSIS_JOB_NAME, formAnalysisQueue } from "../lib/queue";
+import { ANALYSIS_JOB_NAME, formAnalysisQueue } from "../lib/queues";
 import { encodeCapture, KEYPOINTS_FORMAT } from "../utils/captureCodec";
 import { toStatusEvent } from "../utils/analysisProgress";
+import { enqueueJob } from "../utils/enqueueJob";
 import { toError } from "../utils/toError";
-import { withTimeout } from "../utils/withTimeout";
 
 import analysisStateService, {
   ANALYSIS_ALREADY_STARTED_MESSAGE,
@@ -23,8 +23,6 @@ import analysisStateService, {
 } from "./analysisStateService";
 
 type CaptureAcceptedData = z.infer<typeof captureAcceptedResponseSchema>;
-
-const ENQUEUE_TIMEOUT_MS = 5_000;
 
 const newJobId = (): string => `analysis-${randomUUID()}`;
 
@@ -130,10 +128,8 @@ export class CaptureService {
   }
 
   /**
-   * The shared `redisConnection` rejects commands at once while Redis is down,
-   * but `add` first waits for the queue's initial connection, which never
-   * settles if Redis was down at boot; the timeout bounds that wait. On failure
-   * the run is failed so the recorded set never sits in PROCESSING with no job.
+   * On failure the run is failed, so the recorded set never sits in PROCESSING
+   * with no job.
    */
   private async enqueue(
     recordedSetId: number,
@@ -141,13 +137,11 @@ export class CaptureService {
     jobId: string,
   ): Promise<void> {
     try {
-      await withTimeout(
-        formAnalysisQueue.add(
-          ANALYSIS_JOB_NAME,
-          { recordedSetId, captureId },
-          { jobId },
-        ),
-        ENQUEUE_TIMEOUT_MS,
+      await enqueueJob(
+        formAnalysisQueue,
+        ANALYSIS_JOB_NAME,
+        { recordedSetId, captureId },
+        jobId,
       );
     } catch (error) {
       logger.error(

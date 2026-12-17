@@ -17,13 +17,11 @@ import {
   UnauthorizedError,
 } from "../errors";
 import { logger } from "../lib/logger";
-import { ACCOUNT_CLEANUP_JOB_NAME, accountCleanupQueue } from "../lib/queue";
+import { ACCOUNT_CLEANUP_JOB_NAME, accountCleanupQueue } from "../lib/queues";
 import { r2Client } from "../lib/r2";
 import { avatarKeyPrefix } from "../utils/avatarKeyPrefix";
+import { enqueueJob } from "../utils/enqueueJob";
 import { toError } from "../utils/toError";
-import { withTimeout } from "../utils/withTimeout";
-
-const ENQUEUE_TIMEOUT_MS = 5_000;
 
 export class AccountDeletionService {
   private get prisma() {
@@ -100,13 +98,11 @@ export class AccountDeletionService {
    */
   private async enqueueCleanup(userUuid: string): Promise<void> {
     try {
-      await withTimeout(
-        accountCleanupQueue.add(
-          ACCOUNT_CLEANUP_JOB_NAME,
-          { userUuid },
-          { jobId: `account-cleanup-${randomUUID()}` },
-        ),
-        ENQUEUE_TIMEOUT_MS,
+      await enqueueJob(
+        accountCleanupQueue,
+        ACCOUNT_CLEANUP_JOB_NAME,
+        { userUuid },
+        `account-cleanup-${randomUUID()}`,
       );
     } catch (error) {
       logger.error(

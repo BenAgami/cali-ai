@@ -8,20 +8,14 @@ const mockLogger = {
   error: vi.fn(),
   fatal: vi.fn(),
 };
-const mockQueueClose = vi.fn();
-const mockMaintenanceClose = vi.fn();
-const mockAccountCleanupClose = vi.fn();
+const mockCloseQueues = vi.fn();
 const mockStopWorkers = vi.fn();
 const mockCloseProgressBus = vi.fn();
 const mockRedisQuit = vi.fn();
 const mockDisconnectPrisma = vi.fn();
 
 vi.mock("../../../src/lib/logger", () => ({ logger: mockLogger }));
-vi.mock("../../../src/lib/queue", () => ({
-  formAnalysisQueue: { close: mockQueueClose },
-  maintenanceQueue: { close: mockMaintenanceClose },
-  accountCleanupQueue: { close: mockAccountCleanupClose },
-}));
+vi.mock("../../../src/lib/queues", () => ({ closeQueues: mockCloseQueues }));
 vi.mock("../../../src/workers", () => ({ stopWorkers: mockStopWorkers }));
 vi.mock("../../../src/lib/progressBus", () => ({
   closeProgressBus: mockCloseProgressBus,
@@ -53,9 +47,7 @@ const registerAndCapture = async (getServer: () => Server | undefined) => {
 
 beforeEach(() => {
   vi.resetModules();
-  mockQueueClose.mockReset().mockResolvedValue(undefined);
-  mockMaintenanceClose.mockReset().mockResolvedValue(undefined);
-  mockAccountCleanupClose.mockReset().mockResolvedValue(undefined);
+  mockCloseQueues.mockReset().mockResolvedValue(undefined);
   mockStopWorkers.mockReset().mockResolvedValue(undefined);
   mockCloseProgressBus.mockReset().mockResolvedValue(undefined);
   mockRedisQuit.mockReset().mockResolvedValue(undefined);
@@ -86,7 +78,7 @@ describe("registerShutdownHandlers", () => {
     await vi.waitFor(() => expect(process.exit).toHaveBeenCalled());
 
     expect(close).toHaveBeenCalled();
-    expect(mockQueueClose).toHaveBeenCalled();
+    expect(mockCloseQueues).toHaveBeenCalled();
     expect(mockRedisQuit).toHaveBeenCalled();
     expect(mockDisconnectPrisma).toHaveBeenCalled();
     expect(process.exit).toHaveBeenCalledWith(0);
@@ -104,9 +96,7 @@ describe("registerShutdownHandlers", () => {
       close,
       mockStopWorkers,
       mockCloseProgressBus,
-      mockQueueClose,
-      mockMaintenanceClose,
-      mockAccountCleanupClose,
+      mockCloseQueues,
       mockRedisQuit,
       mockDisconnectPrisma,
     ].map((fn) => fn.mock.invocationCallOrder[0]);
@@ -136,7 +126,7 @@ describe("registerShutdownHandlers", () => {
     handlers.get("SIGTERM")?.();
     await vi.waitFor(() => expect(process.exit).toHaveBeenCalled());
 
-    expect(mockQueueClose).toHaveBeenCalled();
+    expect(mockCloseQueues).toHaveBeenCalled();
     expect(process.exit).toHaveBeenCalledWith(0);
   });
 
@@ -184,7 +174,7 @@ describe("registerShutdownHandlers", () => {
   });
 
   it("ignores a second signal while a shutdown is already in progress", async () => {
-    mockQueueClose.mockImplementation(() => new Promise(() => {}));
+    mockCloseQueues.mockImplementation(() => new Promise(() => {}));
     const handlers = await registerAndCapture(() => undefined);
 
     handlers.get("SIGINT")?.();
@@ -193,13 +183,13 @@ describe("registerShutdownHandlers", () => {
     expect(mockLogger.warn).toHaveBeenCalledWith(
       "Received SIGTERM during shutdown, ignoring",
     );
-    await vi.waitFor(() => expect(mockQueueClose).toHaveBeenCalled());
-    expect(mockQueueClose).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(mockCloseQueues).toHaveBeenCalled());
+    expect(mockCloseQueues).toHaveBeenCalledTimes(1);
   });
 
   it("force-exits with code 1 if cleanup does not finish within the timeout", async () => {
     vi.useFakeTimers();
-    mockQueueClose.mockImplementation(() => new Promise(() => {}));
+    mockCloseQueues.mockImplementation(() => new Promise(() => {}));
     const handlers = await registerAndCapture(() => undefined);
 
     handlers.get("SIGINT")?.();

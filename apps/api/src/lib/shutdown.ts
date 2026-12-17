@@ -3,11 +3,7 @@ import type { Server } from "node:http";
 import { disconnectPrisma } from "@repo/db";
 
 import { closeProgressBus } from "./progressBus";
-import {
-  accountCleanupQueue,
-  formAnalysisQueue,
-  maintenanceQueue,
-} from "./queue";
+import { closeQueues } from "./queues";
 import { redisConnection } from "./redis";
 import { logger } from "./logger";
 import { toError } from "../utils/toError";
@@ -45,9 +41,7 @@ const shutdown = async (
 
     await stopWorkers();
     await closeProgressBus();
-    await formAnalysisQueue.close();
-    await maintenanceQueue.close();
-    await accountCleanupQueue.close();
+    await closeQueues();
     await redisConnection.quit();
     await disconnectPrisma();
 

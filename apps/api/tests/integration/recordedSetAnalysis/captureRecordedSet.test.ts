@@ -6,7 +6,7 @@ import { type getPrismaClient, ProcessingStatus } from "@repo/db";
 import { API_ERROR_CODES, CAPTURE_LIMITS } from "@repo/common";
 
 import { env } from "../../../src/config/env";
-import { formAnalysisQueue } from "../../../src/lib/queue";
+import { formAnalysisQueue } from "../../../src/lib/queues";
 import { decodeCapture } from "../../../src/utils/captureCodec";
 
 import {

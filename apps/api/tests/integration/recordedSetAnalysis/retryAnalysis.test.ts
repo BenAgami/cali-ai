@@ -5,7 +5,7 @@ import { API_ERROR_CODES } from "@repo/common";
 import { type getPrismaClient, ProcessingStatus } from "@repo/db";
 
 import { env } from "../../../src/config/env";
-import { formAnalysisQueue } from "../../../src/lib/queue";
+import { formAnalysisQueue } from "../../../src/lib/queues";
 import { ONLY_FAILED_RETRYABLE_MESSAGE } from "../../../src/services/analysisStateService";
 
 import {

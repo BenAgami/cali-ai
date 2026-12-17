@@ -33,7 +33,7 @@ vi.mock(
   }),
 );
 
-vi.mock("../../../src/lib/queue", () => ({
+vi.mock("../../../src/lib/queues", () => ({
   formAnalysisQueue: { add: vi.fn() },
   ANALYSIS_JOB_NAME: "analyze-capture",
 }));
@@ -45,7 +45,7 @@ vi.mock("../../../src/lib/logger", () => ({
 const { CaptureService } = await import("../../../src/services/captureService");
 const { default: analysisStateService } =
   await import("../../../src/services/analysisStateService");
-const { formAnalysisQueue } = await import("../../../src/lib/queue");
+const { formAnalysisQueue } = await import("../../../src/lib/queues");
 const { logger } = await import("../../../src/lib/logger");
 
 const USER = "user-uuid";

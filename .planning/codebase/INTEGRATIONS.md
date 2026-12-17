@@ -78,7 +78,7 @@ last_mapped_at: 2026-12-13
 
 **BullMQ (on Redis):**
 
-- Queue names in `apps/api/src/lib/queue.ts`:
+- Queue names in `apps/api/src/lib/queues/`:
   - `form-analysis` (job `analyze-capture`, payload `{ recordedSetId, captureId }`): default attempts `ANALYSIS_MAX_ATTEMPTS` (default 3), exponential backoff from `ANALYSIS_BACKOFF_DELAY_MS` (default 2000), `removeOnComplete` count 1000, `removeOnFail` count 5000
   - `analysis-maintenance` (job `reap-stuck-analyses`): single attempt; runs the stuck-job reaper every `ANALYSIS_REAPER_INTERVAL_MS` (default 15000), marking PROCESSING jobs stuck beyond `ANALYSIS_STUCK_TIMEOUT_MS` (default 150000) as failed and deleting PENDING sets with no capture older than `ANALYSIS_PENDING_TIMEOUT_MS` (default 3600000)
   - `account-cleanup` (job `delete-user-files`): runs 15 minutes after an account deletion and removes the user's files from R2; 10 attempts with exponential backoff, failed jobs are kept
@@ -95,7 +95,7 @@ last_mapped_at: 2026-12-13
   - Access tokens: JWT signed with `JWT_SECRET` (min 32 chars), lifetime `JWT_EXPIRES_IN` (default `15m`) via `jsonwebtoken`
   - Refresh tokens: lifetime `REFRESH_TOKEN_EXPIRES_IN` (default `7d`), stored server-side in the `RefreshToken` model with reuse detection (integration-tested)
   - Middleware: `apps/api/src/middlewares/auth/authentication.ts` (`authenticateToken`; also checks that the user still exists), `optionalAuth.ts`, `authorization.ts` (role checks using `Role` from `@repo/db`)
-  - Rate limiting on auth routes: `apps/api/src/middlewares/authRateLimiter.ts` (10 requests per 15 minutes; disabled when `NODE_ENV=test`)
+  - Rate limiting on auth routes: `apps/api/src/middlewares/rateLimiters/auth.ts` (10 requests per 15 minutes; disabled when `NODE_ENV=test`)
   - Routes: `apps/api/src/routes/auth.ts`
 - Client-side: tokens stored with `expo-secure-store` in `apps/native/src/api/tokenStore.ts`. The API client (`apps/native/src/api/client.ts`) attaches `Authorization: Bearer` and calls a registered handler on unauthenticated responses.
 
