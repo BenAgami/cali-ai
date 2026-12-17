@@ -40,6 +40,6 @@ apps/api/src/middlewares/rateLimiters/
 
 ## Done when
 
-- [ ] No rate limiter is left directly in `middlewares/`
-- [ ] Lint, type checks, formatting, Knip, and the unit and integration tests pass
-- [ ] This file is moved to `.planning/todos/completed/`
+- [x] No rate limiter is left directly in `middlewares/`
+- [x] Lint, type checks, formatting, Knip, and the unit and integration tests pass
+- [x] This file is moved to `.planning/todos/completed/`

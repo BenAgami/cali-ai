@@ -9,7 +9,7 @@ import {
 } from "@repo/common";
 
 import validateSchema from "../middlewares/validateSchema";
-import authRateLimiter from "../middlewares/authRateLimiter";
+import { authRateLimiter } from "../middlewares/rateLimiters";
 
 import {
   registerUser,

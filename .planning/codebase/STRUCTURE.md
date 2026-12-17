@@ -59,7 +59,7 @@ cali-ai/
 **`apps/api/src/middlewares/`:**
 
 - Purpose: request-pipeline steps.
-- Contains: `auth/` (`authentication.ts`, `authorization.ts`, `optionalAuth.ts`, `index.ts`), `authRateLimiter.ts`, `validateSchema.ts`, `rejectOversizedBody.ts`, `gunzipCaptureBody.ts`, `errorHandler.ts`.
+- Contains: `auth/` (`authentication.ts`, `authorization.ts`, `optionalAuth.ts`, `index.ts`), `rateLimiters/` (`createRateLimiter.ts`, `auth.ts`, `accountDeletion.ts`, `index.ts`), `validateSchema.ts`, `rejectOversizedBody.ts`, `gunzipCaptureBody.ts`, `errorHandler.ts`.
 
 **`apps/api/src/metrics/`:**
 

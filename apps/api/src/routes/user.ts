@@ -9,7 +9,7 @@ import {
   upsertGoalSchema,
 } from "@repo/common";
 
-import accountDeletionRateLimiter from "../middlewares/accountDeletionRateLimiter";
+import { accountDeletionRateLimiter } from "../middlewares/rateLimiters";
 import validateSchema from "../middlewares/validateSchema";
 import { authenticateToken } from "../middlewares/auth";
 

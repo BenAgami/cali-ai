@@ -95,7 +95,7 @@ last_mapped_at: 2026-12-13
   - Access tokens: JWT signed with `JWT_SECRET` (min 32 chars), lifetime `JWT_EXPIRES_IN` (default `15m`) via `jsonwebtoken`
   - Refresh tokens: lifetime `REFRESH_TOKEN_EXPIRES_IN` (default `7d`), stored server-side in the `RefreshToken` model with reuse detection (integration-tested)
   - Middleware: `apps/api/src/middlewares/auth/authentication.ts` (`authenticateToken`; also checks that the user still exists), `optionalAuth.ts`, `authorization.ts` (role checks using `Role` from `@repo/db`)
-  - Rate limiting on auth routes: `apps/api/src/middlewares/authRateLimiter.ts` (10 requests per 15 minutes; disabled when `NODE_ENV=test`)
+  - Rate limiting on auth routes: `apps/api/src/middlewares/rateLimiters/auth.ts` (10 requests per 15 minutes; disabled when `NODE_ENV=test`)
   - Routes: `apps/api/src/routes/auth.ts`
 - Client-side: tokens stored with `expo-secure-store` in `apps/native/src/api/tokenStore.ts`. The API client (`apps/native/src/api/client.ts`) attaches `Authorization: Bearer` and calls a registered handler on unauthenticated responses.
 

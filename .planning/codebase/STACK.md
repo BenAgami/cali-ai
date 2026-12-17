@@ -112,7 +112,7 @@ last_mapped_at: 2026-12-13
 - `bullmq` ^5.71.1 - Queues `form-analysis`, `analysis-maintenance` and `account-cleanup` (`apps/api/src/lib/queues/`)
 - `jsonwebtoken` ^9.0.3 - JWT auth (`apps/api/src/middlewares/auth/authentication.ts`)
 - `bcrypt` ^5.1.1 - Password hashing (native addon; requires build tooling on install)
-- `helmet` ^8.1.0, `cors` ^2.8.5, `express-rate-limit` ^8.5.2 - Security middleware (`apps/api/src/app.ts`, `apps/api/src/middlewares/authRateLimiter.ts`)
+- `helmet` ^8.1.0, `cors` ^2.8.5, `express-rate-limit` ^8.5.2 - Security middleware (`apps/api/src/app.ts`, `apps/api/src/middlewares/rateLimiters/`)
 - `pino` ^10.3.1, `pino-http` ^11.0.0 - Structured logging (`apps/api/src/lib/logger.ts`)
 - `ms` ^2.1.3 - Duration parsing for `JWT_EXPIRES_IN` / `REFRESH_TOKEN_EXPIRES_IN`
 - `http-status-codes` ^2.3.0 - Status constants (API and native)

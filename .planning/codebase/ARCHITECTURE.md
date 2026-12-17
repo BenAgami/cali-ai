@@ -69,7 +69,7 @@ Shared contracts live in `packages/common` (`@repo/common`, Zod schemas). The Pr
 
 - Purpose: cross-cutting request handling (security headers, CORS, body limits, auth, validation, errors).
 - Location: `apps/api/src/middlewares/`
-- Contains: `auth/authentication.ts` (`authenticateToken`), `auth/authorization.ts` (role checks), `auth/optionalAuth.ts`, `authRateLimiter.ts`, `validateSchema.ts` (Zod over `{ body, query, params }`), `rejectOversizedBody.ts`, `gunzipCaptureBody.ts`, `errorHandler.ts`.
+- Contains: `auth/authentication.ts` (`authenticateToken`), `auth/authorization.ts` (role checks), `auth/optionalAuth.ts`, `rateLimiters/` (`createRateLimiter.ts`, `auth.ts`, `accountDeletion.ts`, `index.ts`), `validateSchema.ts` (Zod over `{ body, query, params }`), `rejectOversizedBody.ts`, `gunzipCaptureBody.ts`, `errorHandler.ts`.
 - Depends on: `utils/`, `errors/`, `config/env.ts`.
 - Used by: routes.
 

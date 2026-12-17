@@ -377,7 +377,7 @@ it.for<[string, () => Promise<unknown>]>([
 
 - Services: all 14 services in `apps/api/src/services/` have a unit test.
 - Controllers: `exercise`, `recordedSet`, `recordedSetAnalysis` have unit tests. `auth`, `user`, `workoutPlan` are covered only by integration tests.
-- Middlewares: `auth/` (authentication, authorization, optionalAuth), `errorHandler`, `gunzipCaptureBody`, `rejectOversizedBody`, `validateSchema` have unit tests. `authRateLimiter` has no unit test.
+- Middlewares: `auth/` (authentication, authorization, optionalAuth), `errorHandler`, `gunzipCaptureBody`, `rejectOversizedBody`, `validateSchema` have unit tests. `rateLimiters/` has no unit tests.
 - Workers: `analysisProcessor`, `reaperProcessor` have unit tests.
 
 ## Conventions to Follow

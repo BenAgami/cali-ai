@@ -64,7 +64,7 @@ last_mapped_at: 2026-12-13
 **Rate limiting is per process, IP-based and incomplete:**
 
 - Risk: `authRateLimiter` uses `express-rate-limit` with its default in-memory store. It applies only to `/auth/register` and `/auth/login`, not to `/auth/refresh` or `/auth/logout`. The app does not set `trust proxy`, so behind a load balancer every client may share one IP key.
-- Files: `apps/api/src/middlewares/authRateLimiter.ts`, `apps/api/src/routes/auth.ts`, `apps/api/src/app.ts`
+- Files: `apps/api/src/middlewares/rateLimiters/auth.ts`, `apps/api/src/routes/auth.ts`, `apps/api/src/app.ts`
 - Current mitigation: 10 requests per 15 minutes per key on register and login.
 - Recommendations: Set `trust proxy` to the real hop count, back the limiter with Redis when running more than one API instance, and add limits to refresh.
 
@@ -272,7 +272,7 @@ last_mapped_at: 2026-12-13
 **Rate limiter behavior behind a proxy:**
 
 - What's not tested: The limiter keyed by client IP, and refresh and logout are not covered by the limiter at all.
-- Files: `apps/api/src/middlewares/authRateLimiter.ts`
+- Files: `apps/api/src/middlewares/rateLimiters/auth.ts`
 - Risk: Limits may not apply as intended in production.
 - Priority: Medium
 
