@@ -215,7 +215,7 @@ export const useWorkoutPlanBuilder = (
   return {
     isEdit,
     isLoading: isEdit && detailQuery.isLoading && !seededRef.current,
-    error: detailQuery.error,
+    error: detailQuery.data ? null : detailQuery.error,
     name,
     setName,
     exercises,
