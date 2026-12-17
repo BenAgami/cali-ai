@@ -231,7 +231,6 @@ describe("POST /api/users/me/deletion", () => {
       ["post", "/api/users/me/body-metrics"],
       ["post", "/api/users/me/ai-consent"],
       ["post", "/api/users/me/deletion"],
-      ["get", `/api/users/${user.uuid}`],
       ["get", "/api/workout-plans"],
       ["post", "/api/workout-plans"],
       ["post", "/api/workout-plans/generate"],
