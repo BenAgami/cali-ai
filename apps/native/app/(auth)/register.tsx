@@ -26,7 +26,6 @@ import AuthFormFields, {
   type FieldConfig,
 } from "@src/components/AuthFormFields";
 import { useRegister } from "@src/hooks/useRegister";
-import { baseColors } from "@src/theme/colors";
 import saturnImage from "@assets/images/saturn.png";
 
 const defaultFormData: RegisterValues = {
