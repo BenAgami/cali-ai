@@ -13,6 +13,7 @@ const ANALYSIS_COMPUTE_MARGIN_MS = 15_000;
 const ANALYSIS_MAX_PROCESSING_MS = 180_000;
 /** Leaves room for the email queue's retries, which span ~2 minutes. */
 const EMAIL_CODE_MIN_TTL = "5m";
+const EMAIL_CODE_MIN_RESEND_COOLDOWN = "30s";
 
 export const envSchema = z
   .object({
@@ -117,6 +118,18 @@ export const envSchema = z
         code: "custom",
         path: ["EMAIL_CODE_TTL"],
         message: `EMAIL_CODE_TTL must be at least ${EMAIL_CODE_MIN_TTL}, so email retries finish before the code expires`,
+      });
+    }
+
+    const cooldownMs = ms(v.EMAIL_CODE_RESEND_COOLDOWN);
+    if (
+      cooldownMs < ms(EMAIL_CODE_MIN_RESEND_COOLDOWN) ||
+      cooldownMs > ms(v.EMAIL_CODE_TTL)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["EMAIL_CODE_RESEND_COOLDOWN"],
+        message: `EMAIL_CODE_RESEND_COOLDOWN must be at least ${EMAIL_CODE_MIN_RESEND_COOLDOWN} and at most EMAIL_CODE_TTL; a number without a unit means milliseconds`,
       });
     }
 

@@ -262,6 +262,19 @@ describe("email env", () => {
   it("rejects a code lifetime that email retries could outlast", () => {
     expectIssueOn("EMAIL_CODE_TTL", { EMAIL_CODE_TTL: "4m" });
   });
+
+  it.for(["60", "0", "-60s", "29s", "11m"])(
+    "rejects a resend cooldown of %s",
+    (cooldown) => {
+      expectIssueOn("EMAIL_CODE_RESEND_COOLDOWN", {
+        EMAIL_CODE_RESEND_COOLDOWN: cooldown,
+      });
+    },
+  );
+
+  it.for(["30s", "10m"])("accepts a resend cooldown of %s", (cooldown) => {
+    expect(() => parse({ EMAIL_CODE_RESEND_COOLDOWN: cooldown })).not.toThrow();
+  });
 });
 
 describe("unit project env", () => {
