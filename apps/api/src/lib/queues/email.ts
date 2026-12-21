@@ -16,8 +16,9 @@ export const emailQueue = new Queue<EmailJobData>(EMAIL_QUEUE_NAME, {
     // that env.ts allows is 5 minutes.
     attempts: 5,
     backoff: { type: "exponential", delay: 5 * 1000 },
-    // The job data can hold a plaintext code, so jobs are not kept for long.
+    // The job data can hold a plaintext code, so finished jobs are not kept.
+    // An age limit isn't enough: BullMQ only applies it when another job fails.
     removeOnComplete: true,
-    removeOnFail: { age: 60 * 60 },
+    removeOnFail: true,
   },
 });
