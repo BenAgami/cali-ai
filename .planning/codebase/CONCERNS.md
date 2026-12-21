@@ -206,6 +206,12 @@ last_mapped_at: 2026-12-13
 - Limit: Each process holds all channel subscriptions. Redis pub/sub has no delivery guarantee, so an event published during a reconnect is lost. The stream falls back to a snapshot only when it first connects.
 - Scaling path: Add a periodic snapshot refresh to the SSE stream, or use Redis Streams.
 
+**Resend free plan:**
+
+- Current capacity: 100 emails a day and 3,000 a month (checked 2026-12-21).
+- Limit: Past the cap, every send fails permanently until the quota resets. The only signal is an `error` log ("Email failed permanently"); nothing alerts on it. Once unverified users are blocked (#91), this stops new users from signing up.
+- Scaling path: Add an alert on that log line, and upgrade to Resend Pro before any launch push.
+
 ## Dependencies at Risk
 
 **Anthropic SDK model defaults:**
