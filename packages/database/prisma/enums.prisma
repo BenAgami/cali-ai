@@ -65,3 +65,9 @@ enum AnalysisOutcome {
   SCORED
   UNTRACKABLE
 }
+
+enum EmailCodePurpose {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+  ACCOUNT_DELETION
+}
