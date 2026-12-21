@@ -16,6 +16,10 @@ const REDACT_PATHS = [
   "*.refreshToken",
   "apiKey",
   "*.apiKey",
+  // Not `*.code`: that would also hide `err.code`, such as ECONNREFUSED.
+  "code",
+  "variables.code",
+  "*.variables.code",
 ];
 
 export const logger = pino({

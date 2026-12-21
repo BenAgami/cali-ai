@@ -6,11 +6,13 @@ import { logger } from "../lib/logger";
 import {
   ACCOUNT_CLEANUP_QUEUE_NAME,
   ANALYSIS_MAINTENANCE_QUEUE_NAME,
+  EMAIL_QUEUE_NAME,
   FORM_ANALYSIS_QUEUE_NAME,
   REAP_STUCK_JOB_NAME,
   maintenanceQueue,
   type AccountCleanupJobData,
   type AnalysisJobData,
+  type EmailJobData,
 } from "../lib/queues";
 import { createRedisConnection } from "../lib/redis";
 import { toError } from "../utils/toError";
@@ -19,9 +21,11 @@ import {
   processAccountCleanupJob,
 } from "./accountCleanupProcessor";
 import { onAnalysisJobFailed, processAnalysisJob } from "./analysisProcessor";
+import { onEmailJobFailed, processEmailJob } from "./emailProcessor";
 import { processReapJob } from "./reaperProcessor";
 
 const ANALYSIS_WORKER_CONCURRENCY = 5;
+const EMAIL_WORKER_CONCURRENCY = 5;
 const REAPER_SCHEDULER_ID = "reap-stuck-analyses";
 
 type RunningWorker = { worker: Worker; connection: IORedis };
@@ -72,6 +76,17 @@ export const startWorkers = async (): Promise<void> => {
     logger.error({ err: error }, "Account cleanup worker error"),
   );
 
+  const emailConnection = createRedisConnection();
+  const emailWorker = new Worker<EmailJobData>(
+    EMAIL_QUEUE_NAME,
+    processEmailJob,
+    { connection: emailConnection, concurrency: EMAIL_WORKER_CONCURRENCY },
+  );
+  emailWorker.on("failed", onEmailJobFailed);
+  emailWorker.on("error", (error) =>
+    logger.error({ err: error }, "Email worker error"),
+  );
+
   running = [
     { worker: analysisWorker as Worker, connection: analysisConnection },
     { worker: maintenanceWorker, connection: maintenanceConnection },
@@ -79,6 +94,7 @@ export const startWorkers = async (): Promise<void> => {
       worker: accountCleanupWorker as Worker,
       connection: accountCleanupConnection,
     },
+    { worker: emailWorker as Worker, connection: emailConnection },
   ];
 
   await maintenanceQueue.upsertJobScheduler(

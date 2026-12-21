@@ -28,6 +28,7 @@ export default defineConfig({
         test: {
           name: "integration",
           include: ["tests/integration/**/*.test.ts"],
+          env: { EMAIL_TRANSPORT: "fake" },
           setupFiles: ["tests/setup.ts"],
           globalSetup: ["tests/globalSetup.ts"],
           pool: "forks",

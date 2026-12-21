@@ -1,0 +1,114 @@
+import { UnrecoverableError } from "bullmq";
+
+import type { EmailJobData } from "../../../src/lib/queues";
+
+import { createFakeJob } from "../helpers/bullmqJob";
+
+const mockSend = vi.hoisted(() => vi.fn());
+const mockChild = vi.hoisted(() => ({
+  info: vi.fn(),
+  warn: vi.fn(),
+  error: vi.fn(),
+}));
+const mockLogger = vi.hoisted(() => ({ child: vi.fn() }));
+
+vi.mock("../../../src/lib/email", async () => ({
+  ...(await import("../../../src/lib/email/types")),
+  getEmailTransport: () => ({ send: mockSend }),
+}));
+vi.mock("../../../src/lib/logger", () => ({ logger: mockLogger }));
+
+import { EmailSendError } from "../../../src/lib/email/types";
+import {
+  onEmailJobFailed,
+  processEmailJob,
+} from "../../../src/workers/emailProcessor";
+
+const CODE = "012345";
+
+const makeJob = (attemptsMade = 0) =>
+  createFakeJob<EmailJobData>({
+    id: "email-1",
+    data: {
+      to: "user@example.com",
+      template: "verification-code",
+      variables: { code: CODE, expiresInMinutes: 10 },
+    },
+    attemptsMade,
+    attempts: 3,
+  });
+
+const expectCodeNeverLogged = () => {
+  const calls = [mockLogger.child, ...Object.values(mockChild)].flatMap(
+    (mock) => mock.mock.calls,
+  );
+  expect(JSON.stringify(calls)).not.toContain(CODE);
+};
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  mockLogger.child.mockReturnValue(mockChild);
+});
+
+describe("processEmailJob", () => {
+  it("sends the rendered email with the job ID as the idempotency key", async () => {
+    await processEmailJob(makeJob());
+
+    expect(mockSend).toHaveBeenCalledWith(
+      {
+        to: "user@example.com",
+        subject: "Verify your email",
+        text: expect.stringContaining(CODE) as string,
+        html: expect.stringContaining(CODE) as string,
+      },
+      { idempotencyKey: "email-1" },
+    );
+    expect(mockChild.info).toHaveBeenCalled();
+    expectCodeNeverLogged();
+  });
+
+  it("rethrows a retryable failure, so the queue retries it", async () => {
+    const error = new EmailSendError("rate limited", true);
+    mockSend.mockRejectedValue(error);
+
+    await expect(processEmailJob(makeJob())).rejects.toBe(error);
+  });
+
+  it("stops retrying on a permanent failure", async () => {
+    mockSend.mockRejectedValue(new EmailSendError("quota exceeded", false));
+
+    const attempt = processEmailJob(makeJob());
+
+    await expect(attempt).rejects.toBeInstanceOf(UnrecoverableError);
+    await expect(attempt).rejects.toThrow("quota exceeded");
+  });
+});
+
+describe("onEmailJobFailed", () => {
+  it("only warns while attempts remain", () => {
+    onEmailJobFailed(makeJob(1), new EmailSendError("rate limited", true));
+
+    expect(mockChild.warn).toHaveBeenCalled();
+    expect(mockChild.error).not.toHaveBeenCalled();
+  });
+
+  it.for([
+    ["a permanent failure on the first attempt", 1, new UnrecoverableError()],
+    ["the last attempt", 3, new EmailSendError("rate limited", true)],
+  ] as const)("logs an error after %s", ([_label, attemptsMade, error]) => {
+    onEmailJobFailed(makeJob(attemptsMade), error);
+
+    expect(mockChild.error).toHaveBeenCalledWith(
+      { err: error },
+      expect.any(String),
+    );
+    expect(mockChild.warn).not.toHaveBeenCalled();
+    expectCodeNeverLogged();
+  });
+
+  it("ignores an undefined job", () => {
+    onEmailJobFailed(undefined, new Error("x"));
+
+    expect(mockLogger.child).not.toHaveBeenCalled();
+  });
+});

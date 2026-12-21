@@ -6,6 +6,7 @@ import { unitEnv } from "../helpers/unitEnv";
 const requiredEnv = {
   DATABASE_URL: "postgresql://u:p@127.0.0.1:1/db?schema=public",
   JWT_SECRET: "a".repeat(32),
+  EMAIL_CODE_SECRET: "c".repeat(32),
   R2_ACCOUNT_ID: "account",
   R2_ACCESS_KEY_ID: "access-key",
   R2_SECRET_ACCESS_KEY: "secret-key",
@@ -208,6 +209,57 @@ describe("LLM and generation env", () => {
 
   it("rejects an unknown effort level", () => {
     expectIssueOn("LLM_EFFORT_PRIMARY", { LLM_EFFORT_PRIMARY: "extreme" });
+  });
+});
+
+describe("email env", () => {
+  const production = {
+    NODE_ENV: "production",
+    ANTHROPIC_API_KEY: "key",
+    EMAIL_TRANSPORT: "resend",
+    RESEND_API_KEY: "key",
+  };
+
+  it("applies the documented defaults and never sends real email", () => {
+    const parsed = parse();
+
+    expect(parsed.EMAIL_TRANSPORT).toBe("fake");
+    expect(parsed.RESEND_API_KEY).toBeUndefined();
+    expect(parsed.EMAIL_FROM).toBe("Cali AI <noreply@mail.cali-ai.com>");
+    expect(parsed.EMAIL_REPLY_TO).toBe("support@cali-ai.com");
+    expect(parsed.EMAIL_CODE_TTL).toBe("10m");
+    expect(parsed.EMAIL_CODE_MAX_ATTEMPTS).toBe(5);
+    expect(parsed.EMAIL_CODE_RESEND_COOLDOWN).toBe("60s");
+  });
+
+  it("accepts the resend transport with a key in production", () => {
+    expect(() => parse(production)).not.toThrow();
+  });
+
+  it("rejects the fake transport in production", () => {
+    expectIssueOn("EMAIL_TRANSPORT", {
+      ...production,
+      EMAIL_TRANSPORT: "fake",
+    });
+  });
+
+  it.for(["production", "development"])(
+    "requires RESEND_API_KEY for the resend transport in %s",
+    (nodeEnv) => {
+      expectIssueOn("RESEND_API_KEY", {
+        ...production,
+        NODE_ENV: nodeEnv,
+        RESEND_API_KEY: undefined,
+      });
+    },
+  );
+
+  it("rejects a short EMAIL_CODE_SECRET", () => {
+    expectIssueOn("EMAIL_CODE_SECRET", { EMAIL_CODE_SECRET: "too-short" });
+  });
+
+  it("rejects a code lifetime that email retries could outlast", () => {
+    expectIssueOn("EMAIL_CODE_TTL", { EMAIL_CODE_TTL: "4m" });
   });
 });
 

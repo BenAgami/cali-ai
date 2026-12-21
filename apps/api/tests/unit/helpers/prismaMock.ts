@@ -22,6 +22,7 @@ const DELEGATE_METHODS = [
 const MODELS = [
   "user",
   "refreshToken",
+  "emailCode",
   "exercise",
   "workoutPlan",
   "workoutExercise",
