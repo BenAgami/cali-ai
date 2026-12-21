@@ -21,15 +21,27 @@ const RETRYABLE_ERROR_NAMES: ReadonlySet<string> = new Set([
   "concurrent_idempotent_requests",
 ]);
 
+/**
+ * The SDK returns any JSON error body as is, without the HTTP status. A body
+ * with neither a name nor a status didn't come from Resend but from something
+ * in front of it, such as a gateway, so it is worth retrying.
+ */
 const toEmailSendError = ({
   name,
   statusCode,
   message,
-}: ErrorResponse): EmailSendError =>
-  new EmailSendError(
-    `Resend ${name} (${statusCode ?? "no response"}): ${message}`,
-    RETRYABLE_ERROR_NAMES.has(name) || (statusCode ?? 0) >= 500,
+}: Partial<ErrorResponse>): EmailSendError => {
+  const isUnrecognised = !name && !statusCode;
+  const isRetryable =
+    isUnrecognised ||
+    (name !== undefined && RETRYABLE_ERROR_NAMES.has(name)) ||
+    (statusCode ?? 0) >= 500;
+
+  return new EmailSendError(
+    `Resend ${name ?? "unknown error"} (${statusCode ?? "no status"}): ${message ?? "no message"}`,
+    isRetryable,
   );
+};
 
 type ResendTransportOptions = {
   apiKey: string;

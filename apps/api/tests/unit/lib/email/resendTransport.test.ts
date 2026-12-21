@@ -91,6 +91,17 @@ describe("ResendTransport", () => {
     expect((await catchSendError()).isRetryable).toBe(true);
   });
 
+  it.for([StatusCodes.BAD_GATEWAY, StatusCodes.SERVICE_UNAVAILABLE])(
+    "treats a %s whose JSON body has no name or status as retryable",
+    async (status) => {
+      mockFetch.mockResolvedValue(
+        Response.json({ message: "Service Unavailable" }, { status }),
+      );
+
+      expect((await catchSendError()).isRetryable).toBe(true);
+    },
+  );
+
   it.for([
     [StatusCodes.TOO_MANY_REQUESTS, "daily_quota_exceeded"],
     [StatusCodes.TOO_MANY_REQUESTS, "monthly_quota_exceeded"],
