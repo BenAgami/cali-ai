@@ -20,6 +20,8 @@ const REDACT_PATHS = [
   "code",
   "variables.code",
   "*.variables.code",
+  // ioredis attaches the rejected command, whose args hold the whole job.
+  "err.command.args",
 ];
 
 export const logger = pino({
