@@ -26,6 +26,8 @@ import { processReapJob } from "./reaperProcessor";
 
 const ANALYSIS_WORKER_CONCURRENCY = 5;
 const EMAIL_WORKER_CONCURRENCY = 5;
+/** Half of Resend's default limit, which all of the team's API keys share. */
+const EMAIL_RATE_LIMIT = { max: 5, duration: 1000 };
 const REAPER_SCHEDULER_ID = "reap-stuck-analyses";
 
 type RunningWorker = { worker: Worker; connection: IORedis };
@@ -80,7 +82,11 @@ export const startWorkers = async (): Promise<void> => {
   const emailWorker = new Worker<EmailJobData>(
     EMAIL_QUEUE_NAME,
     processEmailJob,
-    { connection: emailConnection, concurrency: EMAIL_WORKER_CONCURRENCY },
+    {
+      connection: emailConnection,
+      concurrency: EMAIL_WORKER_CONCURRENCY,
+      limiter: EMAIL_RATE_LIMIT,
+    },
   );
   emailWorker.on("failed", onEmailJobFailed);
   emailWorker.on("error", (error) =>
