@@ -46,19 +46,16 @@ const issuedCode = (): string => {
 const storedCode = (): StoredCode =>
   (prisma.emailCode.create.mock.calls.at(-1)?.[0] as { data: StoredCode }).data;
 
-/** Answers `findFirst` from the stored code, honouring its time filters. */
+/** Answers `findFirst` from the stored code, honouring its cooldown filter. */
 const stubStoredCode = () => {
   prisma.emailCode.findFirst.mockImplementation(
-    ({
-      where,
-    }: {
-      where: { createdAt?: { gt: Date }; expiresAt?: { gt: Date } };
-    }) => {
+    ({ where }: { where: { createdAt?: { gt: Date } } }) => {
       const stored = storedCode();
       const isExcluded =
-        (where.createdAt && stored.createdAt <= where.createdAt.gt) ||
-        (where.expiresAt && stored.expiresAt <= where.expiresAt.gt);
-      return Promise.resolve(isExcluded ? null : { id: 1, ...stored });
+        where.createdAt && stored.createdAt <= where.createdAt.gt;
+      return Promise.resolve(
+        isExcluded ? null : { id: 1, attempts: 0, consumedAt: null, ...stored },
+      );
     },
   );
 };
@@ -70,6 +67,7 @@ beforeEach(() => {
   vi.mocked(getPrismaClient).mockReturnValue(asPrismaClient(prisma));
   prisma.user.findUnique.mockResolvedValue({ email: "user@example.com" });
   prisma.emailCode.findFirst.mockResolvedValue(null);
+  prisma.emailCode.count.mockResolvedValue(0);
   prisma.emailCode.create.mockResolvedValue({ id: 1 });
   prisma.emailCode.updateMany.mockResolvedValue({ count: 1 });
   mockAdd.mockResolvedValue({});
@@ -92,6 +90,7 @@ describe("EmailCodeService.issueCode", () => {
       "send-email",
       {
         to: "user@example.com",
+        codeId: 1,
         template,
         variables: {
           code: expect.stringMatching(/^\d{6}$/) as string,

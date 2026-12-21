@@ -8,7 +8,7 @@ import {
 import ms from "ms";
 
 import { API_ERROR_CODES } from "@repo/common";
-import { getPrismaClient, type EmailCodePurpose } from "@repo/db";
+import { getPrismaClient, type EmailCodePurpose, type Prisma } from "@repo/db";
 
 import { env } from "../config/env";
 import {
@@ -24,6 +24,7 @@ import { lockUserRow } from "../utils/lockUserRow";
 import { toError } from "../utils/toError";
 
 const CODE_LENGTH = 6;
+const DAILY_CAP_WINDOW_MS = ms("24h");
 
 const TEMPLATE_BY_PURPOSE = {
   EMAIL_VERIFICATION: "verification-code",
@@ -57,7 +58,10 @@ export class EmailCodeService {
     return getPrismaClient();
   }
 
-  /** Emails the user a new code, which replaces any earlier one. */
+  /**
+   * Emails the user a new code, which replaces any earlier one. Earlier codes
+   * are kept for a day, so that the daily cap can count them.
+   */
   async issueCode(userId: number, purpose: EmailCodePurpose): Promise<void> {
     const code = generateCode();
 
@@ -86,7 +90,20 @@ export class EmailCodeService {
         );
       }
 
-      await tx.emailCode.deleteMany({ where: { userId, purpose } });
+      const capWindowStart = new Date(now - DAILY_CAP_WINDOW_MS);
+      const issuedLast24hCount = await tx.emailCode.count({
+        where: { userId, purpose, createdAt: { gte: capWindowStart } },
+      });
+      if (issuedLast24hCount >= env.emailCode.dailyCap) {
+        throw new TooManyRequestsError(
+          "You've asked for too many codes today. Try again tomorrow.",
+          API_ERROR_CODES.EMAIL_CODE_DAILY_LIMIT_REACHED,
+        );
+      }
+
+      await tx.emailCode.deleteMany({
+        where: { userId, purpose, createdAt: { lt: capWindowStart } },
+      });
       const { id } = await tx.emailCode.create({
         data: {
           userId,
@@ -117,16 +134,7 @@ export class EmailCodeService {
     const isAccepted = await this.prisma.$transaction(async (tx) => {
       await lockUserRow(tx, userId);
 
-      const now = new Date();
-      const activeFilter = {
-        consumedAt: null,
-        expiresAt: { gt: now },
-        attempts: { lt: env.emailCode.maxAttempts },
-      };
-      const activeCode = await tx.emailCode.findFirst({
-        where: { userId, purpose, ...activeFilter },
-        select: { id: true, codeHash: true },
-      });
+      const activeCode = await this.findActiveCode(tx, userId, purpose);
       if (!activeCode) return false;
 
       const isMatch = isSameHash(
@@ -134,8 +142,10 @@ export class EmailCodeService {
         hashCode(userId, purpose, code),
       );
       const { count } = await tx.emailCode.updateMany({
-        where: { id: activeCode.id, ...activeFilter },
-        data: isMatch ? { consumedAt: now } : { attempts: { increment: 1 } },
+        where: { id: activeCode.id, consumedAt: null },
+        data: isMatch
+          ? { consumedAt: new Date() }
+          : { attempts: { increment: 1 } },
       });
       return isMatch && count === 1;
     });
@@ -148,9 +158,52 @@ export class EmailCodeService {
     }
   }
 
+  /** Whether the code would still be accepted, so its email is worth sending. */
+  async isCodeActive(codeId: number): Promise<boolean> {
+    const code = await this.prisma.emailCode.findUnique({
+      where: { id: codeId },
+      select: { userId: true, purpose: true },
+    });
+    if (!code) return false;
+
+    const activeCode = await this.findActiveCode(
+      this.prisma,
+      code.userId,
+      code.purpose,
+    );
+    return activeCode?.id === codeId;
+  }
+
+  /** Only the newest code can be active, even if an earlier one hasn't expired. */
+  private async findActiveCode(
+    tx: Prisma.TransactionClient,
+    userId: number,
+    purpose: EmailCodePurpose,
+  ) {
+    const newestCode = await tx.emailCode.findFirst({
+      where: { userId, purpose },
+      orderBy: { id: "desc" },
+      select: {
+        id: true,
+        codeHash: true,
+        attempts: true,
+        expiresAt: true,
+        consumedAt: true,
+      },
+    });
+    if (!newestCode) return null;
+
+    const isActive =
+      newestCode.consumedAt === null &&
+      newestCode.expiresAt.getTime() > Date.now() &&
+      newestCode.attempts < env.emailCode.maxAttempts;
+    return isActive ? newestCode : null;
+  }
+
   /**
-   * Deletes the code if its email can't be queued. Otherwise the cooldown
-   * would make the user wait for an email that never comes.
+   * Deletes the code if its email can't be queued. The user can then ask again
+   * without waiting for the cooldown, and the previous code works again. If the
+   * job is queued late anyway, the worker skips it.
    */
   private async enqueueCodeEmail({
     codeId,
@@ -169,6 +222,7 @@ export class EmailCodeService {
         SEND_EMAIL_JOB_NAME,
         {
           to: email,
+          codeId,
           template: TEMPLATE_BY_PURPOSE[purpose],
           variables: {
             code,

@@ -4,6 +4,7 @@ import { EmailSendError, getEmailTransport } from "../lib/email";
 import { renderEmail } from "../lib/email/templates";
 import { logger } from "../lib/logger";
 import type { EmailJobData } from "../lib/queues";
+import emailCodeService from "../services/emailCodeService";
 
 const createJobLogger = (job: Job<EmailJobData>) =>
   logger.child({ jobId: job.id ?? "", template: job.data.template });
@@ -13,7 +14,15 @@ export const processEmailJob = async (
 ): Promise<void> => {
   if (!job.id) throw new UnrecoverableError("Email job has no ID");
 
-  const { to } = job.data;
+  const { to, codeId } = job.data;
+  if (codeId !== undefined && !(await emailCodeService.isCodeActive(codeId))) {
+    createJobLogger(job).info(
+      { codeId },
+      "Email skipped; its code is no longer active",
+    );
+    return;
+  }
+
   try {
     await getEmailTransport().send(
       { to, ...renderEmail(job.data) },

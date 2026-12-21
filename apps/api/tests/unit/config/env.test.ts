@@ -230,6 +230,7 @@ describe("email env", () => {
     expect(parsed.EMAIL_CODE_TTL).toBe("10m");
     expect(parsed.EMAIL_CODE_MAX_ATTEMPTS).toBe(5);
     expect(parsed.EMAIL_CODE_RESEND_COOLDOWN).toBe("60s");
+    expect(parsed.EMAIL_CODE_DAILY_CAP).toBe(10);
   });
 
   it("accepts the resend transport with a key in production", () => {

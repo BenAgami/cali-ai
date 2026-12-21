@@ -6,7 +6,8 @@ import { redisConnection } from "../redis";
 export const EMAIL_QUEUE_NAME = "email";
 export const SEND_EMAIL_JOB_NAME = "send-email";
 
-export type EmailJobData = { to: string } & TemplatedEmail;
+/** Emails that carry a code set `codeId`, so stale ones can be skipped. */
+export type EmailJobData = { to: string; codeId?: number } & TemplatedEmail;
 
 export const emailQueue = new Queue<EmailJobData>(EMAIL_QUEUE_NAME, {
   connection: redisConnection,

@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 
+import ms from "ms";
+
 import { API_ERROR_CODES } from "@repo/common";
 import type { EmailCodePurpose, getPrismaClient } from "@repo/db";
 
@@ -50,8 +52,19 @@ describe("emailCodeService (real Redis + Postgres)", () => {
     return variables.code;
   };
 
-  const skipCooldown = () =>
-    prisma.emailCode.updateMany({ data: { createdAt: new Date(0) } });
+  const setCodeAge = (ageMs: number) =>
+    prisma.emailCode.updateMany({
+      data: { createdAt: new Date(Date.now() - ageMs) },
+    });
+
+  const skipCooldown = () => setCodeAge(ms(env.emailCode.resendCooldown));
+
+  const newestCodeId = async () => {
+    const { id } = await prisma.emailCode.findFirstOrThrow({
+      orderBy: { id: "desc" },
+    });
+    return id;
+  };
 
   const wrongCode = (code: string) => (code === "000000" ? "000001" : "000000");
 
@@ -159,6 +172,74 @@ describe("emailCodeService (real Redis + Postgres)", () => {
 
     await expect(verify(oldCode)).rejects.toThrow();
     await expect(verify(newCode)).resolves.toBeUndefined();
+  });
+
+  it("doesn't fall back to an earlier code once the newest is used", async () => {
+    const oldCode = await issueCode();
+    await skipCooldown();
+    const newCode = await issueCode();
+    await verify(newCode);
+
+    await expect(verify(oldCode)).rejects.toThrow();
+  });
+
+  it("caps the codes issued per purpose in 24 hours", async () => {
+    for (let issued = 0; issued < env.emailCode.dailyCap; issued++) {
+      await issueCode();
+      await skipCooldown();
+    }
+
+    await expect(
+      emailCodeService.issueCode(userId, PURPOSE),
+    ).rejects.toMatchObject({
+      code: API_ERROR_CODES.EMAIL_CODE_DAILY_LIMIT_REACHED,
+    });
+    await expect(issueCode("PASSWORD_RESET")).resolves.toBeDefined();
+
+    await setCodeAge(ms("25h"));
+    await expect(issueCode()).resolves.toBeDefined();
+    expect(await prisma.emailCode.count({ where: { purpose: PURPOSE } })).toBe(
+      1,
+    );
+  });
+
+  it("keeps the previous code and its attempts when a resend can't be queued", async () => {
+    const code = await issueCode();
+    await expect(verify(wrongCode(code))).rejects.toThrow();
+    await skipCooldown();
+
+    const add = vi
+      .spyOn(emailQueue, "add")
+      .mockRejectedValueOnce(new Error("redis down"));
+    await expect(emailCodeService.issueCode(userId, PURPOSE)).rejects.toThrow();
+    add.mockRestore();
+
+    const row = await prisma.emailCode.findFirstOrThrow();
+    expect(row.attempts).toBe(1);
+    await expect(verify(code)).resolves.toBeUndefined();
+  });
+
+  it("treats a replaced, expired, used or deleted code as inactive", async () => {
+    await issueCode();
+    const replacedId = await newestCodeId();
+    expect(await emailCodeService.isCodeActive(replacedId)).toBe(true);
+
+    await skipCooldown();
+    const usedCode = await issueCode();
+    const usedId = await newestCodeId();
+    expect(await emailCodeService.isCodeActive(replacedId)).toBe(false);
+    expect(await emailCodeService.isCodeActive(usedId)).toBe(true);
+    await verify(usedCode);
+    expect(await emailCodeService.isCodeActive(usedId)).toBe(false);
+
+    await skipCooldown();
+    await issueCode();
+    const expiredId = await newestCodeId();
+    await prisma.emailCode.updateMany({ data: { expiresAt: new Date() } });
+    expect(await emailCodeService.isCodeActive(expiredId)).toBe(false);
+
+    await prisma.emailCode.deleteMany();
+    expect(await emailCodeService.isCodeActive(expiredId)).toBe(false);
   });
 
   it("keeps codes for different purposes apart", async () => {

@@ -27,7 +27,7 @@ last_mapped_at: 2026-12-13
 - Sends transactional email from `mail.cali-ai.com` through the `EmailTransport` type in `apps/api/src/lib/email/`. Only `resendTransport.ts` imports the `resend` SDK; `FakeTransport` keeps messages in memory for development and tests.
 - `EMAIL_TRANSPORT` selects the transport (default `fake`). Production requires `resend` and `RESEND_API_KEY`.
 - Templates: plain functions in `apps/api/src/lib/email/templates/`, rendered by the worker.
-- One-time codes: `apps/api/src/services/emailCodeService.ts` issues and verifies them, stored as HMAC-SHA256 hashes keyed with `EMAIL_CODE_SECRET` in `EmailCode`. No endpoint uses it yet (#91).
+- One-time codes: `apps/api/src/services/emailCodeService.ts` issues and verifies them, stored as HMAC-SHA256 hashes keyed with `EMAIL_CODE_SECRET` in `EmailCode`. Only the newest code per user and purpose works, and `EMAIL_CODE_DAILY_CAP` (default 10) limits how many are issued in 24 hours. No endpoint uses it yet (#91).
 
 **Form pose estimation (on device, no server call):**
 
@@ -89,7 +89,7 @@ last_mapped_at: 2026-12-13
   - `form-analysis` (job `analyze-capture`, payload `{ recordedSetId, captureId }`): default attempts `ANALYSIS_MAX_ATTEMPTS` (default 3), exponential backoff from `ANALYSIS_BACKOFF_DELAY_MS` (default 2000), `removeOnComplete` count 1000, `removeOnFail` count 5000
   - `analysis-maintenance` (job `reap-stuck-analyses`): single attempt; runs the stuck-job reaper every `ANALYSIS_REAPER_INTERVAL_MS` (default 15000), marking PROCESSING jobs stuck beyond `ANALYSIS_STUCK_TIMEOUT_MS` (default 150000) as failed and deleting PENDING sets with no capture older than `ANALYSIS_PENDING_TIMEOUT_MS` (default 3600000)
   - `account-cleanup` (job `delete-user-files`): runs 15 minutes after an account deletion and removes the user's files from R2; 10 attempts with exponential backoff, failed jobs are kept
-  - `email` (job `send-email`, payload `{ to, template, variables }`): 5 attempts over about 2 minutes, permanent Resend errors are not retried, the job ID is the idempotency key, and failed jobs are removed after an hour because they can hold a code
+  - `email` (job `send-email`, payload `{ to, codeId?, template, variables }`): 5 attempts over about 2 minutes, permanent Resend errors are not retried, the job ID is the idempotency key, a job whose code is no longer active is skipped, and failed jobs are removed after an hour because they can hold a code
 - Worker: `apps/api/src/workers/index.ts` (`startWorkers`). Analysis and email worker concurrency 5; maintenance and account cleanup workers concurrency 1. Processors: `apps/api/src/workers/analysisProcessor.ts`, `apps/api/src/workers/reaperProcessor.ts`.
 - Worker process: same bundle with `SERVICE_NAME=worker` (see `apps/api/.env.example`).
 - Logging in worker uses a child logger per job (see `apps/api/src/lib/logger.ts`).

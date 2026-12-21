@@ -5,6 +5,7 @@ import type { EmailJobData } from "../../../src/lib/queues";
 import { createFakeJob } from "../helpers/bullmqJob";
 
 const mockSend = vi.hoisted(() => vi.fn());
+const mockIsCodeActive = vi.hoisted(() => vi.fn());
 const mockChild = vi.hoisted(() => ({
   info: vi.fn(),
   warn: vi.fn(),
@@ -17,6 +18,9 @@ vi.mock("../../../src/lib/email", async () => ({
   getEmailTransport: () => ({ send: mockSend }),
 }));
 vi.mock("../../../src/lib/logger", () => ({ logger: mockLogger }));
+vi.mock("../../../src/services/emailCodeService", () => ({
+  default: { isCodeActive: mockIsCodeActive },
+}));
 
 import { EmailSendError } from "../../../src/lib/email/types";
 import {
@@ -31,6 +35,7 @@ const makeJob = (attemptsMade = 0) =>
     id: "email-1",
     data: {
       to: "user@example.com",
+      codeId: 1,
       template: "verification-code",
       variables: { code: CODE, expiresInMinutes: 10 },
     },
@@ -48,6 +53,7 @@ const expectCodeNeverLogged = () => {
 beforeEach(() => {
   vi.resetAllMocks();
   mockLogger.child.mockReturnValue(mockChild);
+  mockIsCodeActive.mockResolvedValue(true);
 });
 
 describe("processEmailJob", () => {
@@ -65,6 +71,34 @@ describe("processEmailJob", () => {
     );
     expect(mockChild.info).toHaveBeenCalled();
     expectCodeNeverLogged();
+  });
+
+  it("skips an email whose code is no longer active", async () => {
+    mockIsCodeActive.mockResolvedValue(false);
+
+    await processEmailJob(makeJob());
+
+    expect(mockIsCodeActive).toHaveBeenCalledWith(1);
+    expect(mockSend).not.toHaveBeenCalled();
+    expectCodeNeverLogged();
+  });
+
+  it("sends a notice without checking for a code", async () => {
+    await processEmailJob(
+      createFakeJob<EmailJobData>({
+        id: "email-2",
+        data: {
+          to: "user@example.com",
+          template: "password-changed",
+          variables: {},
+        },
+        attemptsMade: 0,
+        attempts: 3,
+      }),
+    );
+
+    expect(mockIsCodeActive).not.toHaveBeenCalled();
+    expect(mockSend).toHaveBeenCalled();
   });
 
   it("rethrows a retryable failure, so the queue retries it", async () => {

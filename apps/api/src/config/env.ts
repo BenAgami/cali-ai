@@ -82,6 +82,7 @@ export const envSchema = z
     EMAIL_CODE_TTL: durationString().default("10m" as StringValue),
     EMAIL_CODE_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(5),
     EMAIL_CODE_RESEND_COOLDOWN: durationString().default("60s" as StringValue),
+    EMAIL_CODE_DAILY_CAP: z.coerce.number().int().min(1).max(50).default(10),
   })
   .superRefine((v, ctx) => {
     if (v.NODE_ENV === "production" && !v.ANTHROPIC_API_KEY) {
@@ -214,6 +215,7 @@ export const env = {
     ttl: parsedData.EMAIL_CODE_TTL,
     maxAttempts: parsedData.EMAIL_CODE_MAX_ATTEMPTS,
     resendCooldown: parsedData.EMAIL_CODE_RESEND_COOLDOWN,
+    dailyCap: parsedData.EMAIL_CODE_DAILY_CAP,
   },
   r2: {
     accountId: parsedData.R2_ACCOUNT_ID,
