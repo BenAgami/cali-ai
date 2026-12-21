@@ -72,6 +72,14 @@ describe("POST /api/users/me/deletion", () => {
     await prisma.bodyMetric.create({
       data: { userId, heightCm: 180, weightKg: 75 },
     });
+    await prisma.emailCode.create({
+      data: {
+        userId,
+        purpose: "ACCOUNT_DELETION",
+        codeHash: "hash",
+        expiresAt: new Date(),
+      },
+    });
     const generation = await prisma.workoutGeneration.create({
       data: { userId, goalText: "Goal", promptVersion: "v1" },
     });
@@ -127,6 +135,7 @@ describe("POST /api/users/me/deletion", () => {
   const countAllRows = async () => ({
     users: await prisma.user.count(),
     refreshTokens: await prisma.refreshToken.count(),
+    emailCodes: await prisma.emailCode.count(),
     goals: await prisma.userGoal.count(),
     bodyMetrics: await prisma.bodyMetric.count(),
     generations: await prisma.workoutGeneration.count(),
