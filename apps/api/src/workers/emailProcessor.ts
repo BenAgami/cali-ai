@@ -38,10 +38,10 @@ export const processEmailJob = async (
   createJobLogger(job).info("Email sent");
 };
 
-export const onEmailJobFailed = (
+export const onEmailJobFailed = async (
   job: Job<EmailJobData> | undefined,
   error: Error,
-): void => {
+): Promise<void> => {
   if (!job) return;
 
   const log = createJobLogger(job);
@@ -54,4 +54,7 @@ export const onEmailJobFailed = (
     return;
   }
   log.error({ err: error }, "Email failed permanently");
+
+  const { codeId } = job.data;
+  if (codeId !== undefined) await emailCodeService.discardUnsentCode(codeId);
 };

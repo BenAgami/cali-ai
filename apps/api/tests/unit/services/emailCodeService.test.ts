@@ -143,7 +143,7 @@ describe("EmailCodeService.issueCode", () => {
     );
 
     expect(prisma.emailCode.deleteMany).toHaveBeenLastCalledWith({
-      where: { id: 1 },
+      where: { id: 1, consumedAt: null },
     });
     expect(JSON.stringify(mockLogger.error.mock.calls)).not.toContain(
       issuedCode(),

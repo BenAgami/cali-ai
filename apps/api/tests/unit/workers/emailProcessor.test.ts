@@ -6,6 +6,7 @@ import { createFakeJob } from "../helpers/bullmqJob";
 
 const mockSend = vi.hoisted(() => vi.fn());
 const mockIsCodeActive = vi.hoisted(() => vi.fn());
+const mockDiscardUnsentCode = vi.hoisted(() => vi.fn());
 const mockChild = vi.hoisted(() => ({
   info: vi.fn(),
   warn: vi.fn(),
@@ -19,7 +20,10 @@ vi.mock("../../../src/lib/email", async () => ({
 }));
 vi.mock("../../../src/lib/logger", () => ({ logger: mockLogger }));
 vi.mock("../../../src/services/emailCodeService", () => ({
-  default: { isCodeActive: mockIsCodeActive },
+  default: {
+    isCodeActive: mockIsCodeActive,
+    discardUnsentCode: mockDiscardUnsentCode,
+  },
 }));
 
 import { EmailSendError } from "../../../src/lib/email/types";
@@ -119,29 +123,56 @@ describe("processEmailJob", () => {
 });
 
 describe("onEmailJobFailed", () => {
-  it("only warns while attempts remain", () => {
-    onEmailJobFailed(makeJob(1), new EmailSendError("rate limited", true));
+  it("only warns and keeps the code while attempts remain", async () => {
+    await onEmailJobFailed(
+      makeJob(1),
+      new EmailSendError("rate limited", true),
+    );
 
     expect(mockChild.warn).toHaveBeenCalled();
     expect(mockChild.error).not.toHaveBeenCalled();
+    expect(mockDiscardUnsentCode).not.toHaveBeenCalled();
   });
 
   it.for([
     ["a permanent failure on the first attempt", 1, new UnrecoverableError()],
     ["the last attempt", 3, new EmailSendError("rate limited", true)],
-  ] as const)("logs an error after %s", ([_label, attemptsMade, error]) => {
-    onEmailJobFailed(makeJob(attemptsMade), error);
+  ] as const)(
+    "logs an error and discards the code after %s",
+    async ([_label, attemptsMade, error]) => {
+      await onEmailJobFailed(makeJob(attemptsMade), error);
 
-    expect(mockChild.error).toHaveBeenCalledWith(
-      { err: error },
-      expect.any(String),
+      expect(mockChild.error).toHaveBeenCalledWith(
+        { err: error },
+        expect.any(String),
+      );
+      expect(mockChild.warn).not.toHaveBeenCalled();
+      expect(mockDiscardUnsentCode).toHaveBeenCalledWith(1);
+      expectCodeNeverLogged();
+    },
+  );
+
+  it("has no code to discard for a notice", async () => {
+    await onEmailJobFailed(
+      createFakeJob<EmailJobData>({
+        id: "email-2",
+        data: {
+          to: "user@example.com",
+          template: "password-changed",
+          variables: {},
+        },
+        attemptsMade: 3,
+        attempts: 3,
+      }),
+      new EmailSendError("timeout", true),
     );
-    expect(mockChild.warn).not.toHaveBeenCalled();
-    expectCodeNeverLogged();
+
+    expect(mockChild.error).toHaveBeenCalledTimes(1);
+    expect(mockDiscardUnsentCode).not.toHaveBeenCalled();
   });
 
-  it("ignores an undefined job", () => {
-    onEmailJobFailed(undefined, new Error("x"));
+  it("ignores an undefined job", async () => {
+    await onEmailJobFailed(undefined, new Error("x"));
 
     expect(mockLogger.child).not.toHaveBeenCalled();
   });

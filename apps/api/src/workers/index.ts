@@ -88,7 +88,14 @@ export const startWorkers = async (): Promise<void> => {
       limiter: EMAIL_RATE_LIMIT,
     },
   );
-  emailWorker.on("failed", onEmailJobFailed);
+  emailWorker.on("failed", (job, error) => {
+    onEmailJobFailed(job, error).catch((handlerError: unknown) =>
+      logger.error(
+        { err: toError(handlerError), jobId: job?.id },
+        "Failed to discard the code of an unsent email",
+      ),
+    );
+  });
   emailWorker.on("error", (error) =>
     logger.error({ err: error }, "Email worker error"),
   );

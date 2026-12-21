@@ -8,6 +8,7 @@ import type { EmailCodePurpose, getPrismaClient } from "@repo/db";
 import { env } from "../../../src/config/env";
 import { getEmailTransport } from "../../../src/lib/email";
 import { FakeTransport } from "../../../src/lib/email/fakeTransport";
+import { EmailSendError } from "../../../src/lib/email/types";
 import { emailQueue, maintenanceQueue } from "../../../src/lib/queues";
 import emailCodeService from "../../../src/services/emailCodeService";
 import { startWorkers, stopWorkers } from "../../../src/workers";
@@ -281,6 +282,46 @@ describe("emailCodeService (real Redis + Postgres)", () => {
     await prisma.user.delete({ where: { id: userId } });
 
     expect(await prisma.emailCode.count()).toBe(0);
+  });
+
+  it("keeps a used code when its email is reported as unsent", async () => {
+    const oldCode = await issueCode();
+    await skipCooldown();
+    await verify(await issueCode());
+
+    await emailCodeService.discardUnsentCode(await newestCodeId());
+
+    expect(await prisma.emailCode.count()).toBe(2);
+    await expect(verify(oldCode)).rejects.toThrow();
+  });
+
+  it("discards the code when the worker can't send its email", async () => {
+    const previousCode = await issueCode();
+    await skipCooldown();
+    await issueCode();
+    const unsentId = await newestCodeId();
+    const send = vi
+      .spyOn(getEmailTransport(), "send")
+      .mockRejectedValue(new EmailSendError("quota exceeded", false));
+
+    await startWorkers();
+    try {
+      await vi.waitFor(
+        async () => {
+          expect(
+            await prisma.emailCode.findUnique({ where: { id: unsentId } }),
+          ).toBeNull();
+        },
+        { timeout: 20_000, interval: 100 },
+      );
+    } finally {
+      await stopWorkers();
+      await maintenanceQueue.obliterate({ force: true });
+      send.mockRestore();
+    }
+
+    await expect(verify(previousCode)).resolves.toBeUndefined();
+    await expect(issueCode()).resolves.toBeDefined();
   });
 
   it("delivers the code through the worker and keeps no job behind", async () => {

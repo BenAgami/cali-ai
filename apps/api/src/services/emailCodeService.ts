@@ -174,6 +174,18 @@ export class EmailCodeService {
     return activeCode?.id === codeId;
   }
 
+  /**
+   * Deletes a code whose email couldn't be sent. The user can then ask again
+   * without waiting for the cooldown or losing part of the daily cap, and the
+   * previous code works again. A used code is kept: its email did arrive, and
+   * deleting it would bring the previous code back.
+   */
+  async discardUnsentCode(codeId: number): Promise<void> {
+    await this.prisma.emailCode.deleteMany({
+      where: { id: codeId, consumedAt: null },
+    });
+  }
+
   /** Only the newest code can be active, even if an earlier one hasn't expired. */
   private async findActiveCode(
     tx: Prisma.TransactionClient,
@@ -201,9 +213,8 @@ export class EmailCodeService {
   }
 
   /**
-   * Deletes the code if its email can't be queued. The user can then ask again
-   * without waiting for the cooldown, and the previous code works again. If the
-   * job is queued late anyway, the worker skips it.
+   * Discards the code if its email can't be queued. If the job is queued late
+   * anyway, the worker skips it.
    */
   private async enqueueCodeEmail({
     codeId,
@@ -236,7 +247,7 @@ export class EmailCodeService {
         { err: toError(error), codeId, purpose },
         "Failed to enqueue code email",
       );
-      await this.prisma.emailCode.deleteMany({ where: { id: codeId } });
+      await this.discardUnsentCode(codeId);
       throw new ServiceUnavailableError(
         "We couldn't send the code, please retry shortly",
       );
