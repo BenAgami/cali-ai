@@ -166,7 +166,7 @@ that already costs nothing.
 - Synchronous `POST /api/workout-plans/generate` (no queue); returns a draft plan the client previews, then saves through the normal workout endpoint.
 - Shared gate `aiPrerequisitesService.assertAiPrerequisites` checks profile completeness, AI consent and catalog; Phase 5 reuses it for form analysis (where it now only supplies the experience level).
 - `LlmProvider` interface with `AnthropicProvider`: structured outputs, a per-request exercise-code enum (no exercise outside the catalog), `maxRetries: 0`, `AbortSignal` for timeouts (no `withTimeout`).
-- Attempt ladder: Haiku, then Haiku with validation feedback, then Sonnet.
+- Attempt ladder: the primary model, the primary again with validation feedback, then the fallback. Both default to Claude Sonnet 5.5, with higher effort on the fallback (`LLM_MODEL_*`, `LLM_EFFORT_*`).
 - Errors: 428 `PROFILE_INCOMPLETE`, 429 `DAILY_LIMIT_REACHED`, 409 `GENERATION_IN_PROGRESS`, 503 `GENERATION_FAILED` / `CATALOG_EMPTY`.
 - Daily cap via `AI_GENERATION_DAILY_CAP` (rolling 24h, counts all `workout_generations` rows).
 - Provenance: saved plans carry `ai_model` and `generation_id`.
