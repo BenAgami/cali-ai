@@ -1,0 +1,81 @@
+# native
+
+The React Native app, built with Expo SDK 57 and Expo Router. It records sets with on-device pose tracking and shows workouts, form feedback and profile.
+
+For what the app does, see [docs/features.md](../../docs/features.md). For how recording and analysis fit together, see [docs/architecture.md](../../docs/architecture.md).
+
+## Setup
+
+The app **doesn't run in Expo Go**, because the camera and pose tracking need native modules. You install a development build once, then load the JavaScript from your machine.
+
+1. Get the API running by following [its README](../api/README.md#setup). That also installs dependencies and builds the shared packages.
+2. Copy `apps/native/.env.example` to `apps/native/.env` and set `EXPO_PUBLIC_API_BASE_URL` to the API's address, without `/api` or a trailing slash:
+
+   | Running on                     | Address                                                        |
+   | ------------------------------ | -------------------------------------------------------------- |
+   | Phone on the same Wi-Fi        | `http://<your computer's local IP>:3000`                       |
+   | Android phone connected by USB | `http://localhost:3000`, after `adb reverse tcp:3000 tcp:3000` |
+   | Android emulator               | `http://10.0.2.2:3000`                                         |
+   | iOS simulator                  | `http://localhost:3000`                                        |
+
+3. Install a [development build](#development-builds) on the device.
+4. Start the dev server from the repo root with `yarn workspace native dev`, then open the app.
+
+The app throws at launch if the variable is missing. Restart the dev server after changing it.
+
+Use a real phone to record sets; pose tracking needs a camera pointed at a person. The app has only been run on Android so far; the iOS build compiles but is untested.
+
+## Development builds
+
+Run Expo and EAS commands from `apps/native`, never the repo root. EAS builds need access to the `benagami` Expo account.
+
+| Command                      | Result                                              |
+| ---------------------------- | --------------------------------------------------- |
+| `yarn eas:dev:android`       | EAS build: an APK to install on a phone or emulator |
+| `yarn eas:dev:ios-simulator` | EAS build for the iOS simulator                     |
+| `yarn android` / `yarn ios`  | Local build, using Android Studio or Xcode          |
+
+You need a **new build** after changing anything native: a package with native code, `app.json`, or the pose model in `assets/models/`. Changes to TypeScript only need a reload.
+
+`eas.json` also has `preview` and `production` profiles. They don't work yet, because the API has no public `https` address to point them at.
+
+## Layout
+
+```
+app/                screens; each file is a route
+├── (auth)/         login and register
+└── (main)/         everything behind login
+    └── (tabs)/     home, workouts and settings
+src/
+├── api/            HTTP client, endpoints, query keys, token storage
+├── components/     UI components; form feedback in formAnalysis/
+├── hooks/          screen logic; queries/ and mutations/ wrap React Query
+├── context/        auth, theme and analysis tracking
+├── state/          values passed between screens
+├── pose/           pose tracking behind one interface, `usePoseSource`
+├── notifications/  workout reminders
+├── constants/      API paths and user-facing messages
+├── theme/          colours
+├── types/          types that never cross the API
+└── utils/          small helpers
+assets/             images and the pose model
+```
+
+Import with `@src/*` and `@assets/*` instead of long relative paths.
+
+## Conventions
+
+- **Keep screens thin.** Logic goes in a hook, and the screen renders what it returns.
+- **Server data goes through React Query.** Add the call in `src/api/endpoints/`, its key in `src/api/keys.ts` and a hook in `src/hooks/queries/` or `mutations/`. The client attaches the token and refreshes it when it expires.
+- **API types come from [`@repo/common`](../../packages/common/README.md).** Don't re-declare them here.
+- **Theme colours come from `useTheme()`**, so screens work in light and dark mode.
+- **Screens under `(main)` need a login.** Its layout redirects to the login screen.
+
+## Checking your work
+
+There are no automated tests for the app. Run `yarn workspace native lint` and `yarn workspace native check-types`, then try the change on a device.
+
+In development builds, Settings has two extra screens:
+
+- **Pipeline check** sends a made-up capture through the API, so it needs no camera, and shows the analysis progress.
+- **BlazePose check** shows live pose tracking over the camera. It uses the same model as recording: MediaPipe PoseLandmarker (BlazePose Full, 33 keypoints), which runs on the phone.

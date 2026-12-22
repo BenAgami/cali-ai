@@ -12,7 +12,7 @@ PHONE                                        SERVER (BullMQ worker)
 ─────                                        ──────────────────────
 camera ─► BlazePose finds 33 body points     1. Clean the points        (preprocess.ts)
           in every frame                     2. Pick the near side      (preprocess.ts)
-       ─► setup check ("Start" button)       3. Can we score this?      (trackability.ts)
+       ─► setup check (then countdown)       3. Can we score this?      (trackability.ts)
        ─► record the set                     4. Count the reps          (segmentReps.ts)
        ─► set-end detection                  5. Measure each rep        (rubrics/*.ts)
        ─► upload the points (no video)  ──►  6. Score each rep + set   (scoring.ts)

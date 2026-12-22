@@ -110,6 +110,22 @@ Don't unit-test what the integration suite already proves end-to-end (pagination
 
 Expo Router file-based routing. Auth screens in `app/(auth)/`, main tabs in `app/(main)/(tabs)/`. Theme tokens in `src/theme/`. Runs as a custom EAS dev build (`expo-dev-client`) for the native camera + ML modules; run Expo and EAS commands from `apps/native`, never the repo root.
 
+## Documentation
+
+**Update a doc in the same branch when your change makes something it says wrong or incomplete.** Before finishing, search the docs for the names, paths, commands and behaviour you changed, and fix what is now stale. Most changes need no doc update: skip it for bug fixes, internal refactors, styling and tests that leave every documented statement true.
+
+| When this changes                                             | Check                            |
+| ------------------------------------------------------------- | -------------------------------- |
+| System components, request flow, job pipeline, infrastructure | `docs/architecture.md`           |
+| Prisma models, fields, enums or relations                     | `docs/data-model.md`             |
+| User-facing behaviour, or a feature added or removed          | `docs/features.md`               |
+| Form analysis steps, terms or the files they live in          | `docs/form-analysis-glossary.md` |
+| Product direction or scope (only when the user decides it)    | `docs/vision.md`                 |
+| A package's exports, scripts, setup, layout or rules          | that package's `README.md`       |
+| A convention, command or path described here                  | `CLAUDE.md`                      |
+
+Edit only the affected lines, and describe the current state, not the history of the change. Don't add a new doc or section for something the code already makes clear.
+
 ## Planning Docs
 
 `.planning/` (`STATE.md`, `ROADMAP.md`, `REQUIREMENTS.md`, `codebase/CONCERNS.md`) is updated automatically by GSD commands, but GSD isn't used for every change, so keep these files current yourself; don't wait for a GSD command to do it. When work done outside GSD completes a requirement or phase, changes the current position (a phase PR merges, a release is cut), or adds or resolves a blocker or concern listed there, update the affected files in the same branch — never leave them for a later pass. Verify against the code before marking anything complete.
