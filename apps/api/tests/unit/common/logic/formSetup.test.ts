@@ -1,10 +1,7 @@
 import {
   BLAZEPOSE,
-  CAPTURE_LIMITS,
-  buildPoseCapturePayload,
   evaluateSetup,
   exitEdgeOf,
-  poseCapturePayloadSchema,
   SETUP_WINDOW_FRAMES,
   type FormAnalysisExercise,
   type Keypoint,
@@ -14,7 +11,7 @@ import {
 import {
   buildSyntheticCapture,
   type SyntheticOptions,
-} from "../helpers/syntheticPose";
+} from "../../helpers/syntheticPose";
 
 const makeFrames = (
   exercise: FormAnalysisExercise,
@@ -241,78 +238,6 @@ describe("evaluateSetup", () => {
         lumaMean: 0.5,
       }).issue,
     ).toBe("WRONG_ANGLE");
-  });
-});
-
-describe("buildPoseCapturePayload", () => {
-  const meta = {
-    poseModelName: "blazepose_full",
-    poseModelVersion: "pose_landmarker_full.task@0.4.0",
-    aspectRatio: 0.75,
-    cameraView: "side" as const,
-  };
-  const keypoints = (): Keypoint[] =>
-    Array.from({ length: 33 }, () => [0.123456, 0.654321, 0.987654]);
-
-  const frameAt = (index: number, fps = 15): PoseFrame => ({
-    timestampSec: 5 + index / fps,
-    keypoints: keypoints(),
-  });
-
-  it("rebases timestamps to zero and passes the payload schema", () => {
-    const frames = Array.from({ length: 30 }, (_, index) => frameAt(index));
-    const payload = buildPoseCapturePayload(frames, meta);
-    expect(payload.frames[0]?.timestampSec).toBe(0);
-    expect(payload.fps).toBeCloseTo(15, 1);
-    expect(payload.frameCount).toBe(30);
-    expect(poseCapturePayloadSchema.safeParse(payload).success).toBe(true);
-  });
-
-  it("truncates to the frame cap", () => {
-    const frames = Array.from(
-      { length: CAPTURE_LIMITS.maxFrames + 50 },
-      (_, index) => frameAt(index, 30),
-    );
-    const payload = buildPoseCapturePayload(frames, meta);
-    expect(payload.frames).toHaveLength(CAPTURE_LIMITS.maxFrames);
-    expect(payload.frameCount).toBe(CAPTURE_LIMITS.maxFrames);
-    expect(payload.durationSec).toBeLessThanOrEqual(
-      CAPTURE_LIMITS.maxDurationSec,
-    );
-  });
-
-  it("clamps fps into the accepted range", () => {
-    const slow = Array.from({ length: 3 }, (_, index) => frameAt(index, 1));
-    expect(buildPoseCapturePayload(slow, meta).fps).toBe(CAPTURE_LIMITS.minFps);
-    const fast = Array.from({ length: 5 }, (_, index) => frameAt(index, 200));
-    expect(buildPoseCapturePayload(fast, meta).fps).toBe(CAPTURE_LIMITS.maxFps);
-  });
-
-  it("accepts a single frame", () => {
-    const payload = buildPoseCapturePayload([frameAt(0)], meta);
-    expect(poseCapturePayloadSchema.safeParse(payload).success).toBe(true);
-  });
-
-  it("quantizes coordinates", () => {
-    const payload = buildPoseCapturePayload([frameAt(0), frameAt(1)], meta);
-    expect(payload.frames[0]?.keypoints[0]).toEqual([0.123, 0.654, 0.99]);
-  });
-
-  it("includes optional device metadata only when given", () => {
-    const frames = [frameAt(0), frameAt(1)];
-    expect(buildPoseCapturePayload(frames, meta)).not.toHaveProperty(
-      "deviceModel",
-    );
-    expect(
-      buildPoseCapturePayload(frames, { ...meta, deviceModel: "SM-S926B" })
-        .deviceModel,
-    ).toBe("SM-S926B");
-  });
-
-  it("throws when no frames were captured", () => {
-    expect(() => buildPoseCapturePayload([], meta)).toThrow(
-      "No pose frames captured",
-    );
   });
 });
 

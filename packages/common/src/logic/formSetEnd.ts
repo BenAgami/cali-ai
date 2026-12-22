@@ -2,7 +2,7 @@ import {
   FORM_KEY_JOINTS,
   type FormAnalysisExercise,
   VISIBILITY_MIN,
-} from "./formAnalysis";
+} from "../constants/form";
 import type { PoseFrame } from "./formSetup";
 
 /** Seconds without a tracked body before the set counts as over. */

@@ -51,7 +51,7 @@ Shared contracts live in `packages/common` (`@repo/common`, Zod schemas). The Pr
 - Deterministic form analysis: score, band, dimensions, findings and feedback are computed in pure TypeScript (`apps/api/src/metrics/`). No LLM call exists in the analysis path.
 - The LLM is used only for AI workout-plan generation, through the provider interface in `apps/api/src/lib/llm/`.
 - Asynchronous analysis: `POST /api/recorded-sets/:id/capture` returns 202, a BullMQ job runs the metrics pipeline, and progress is streamed over SSE. Redis pub/sub bridges worker events to the HTTP process.
-- Shared Zod schemas define each boundary once: `packages/common/src/validations/` is imported by both `apps/api` and `apps/native`.
+- Shared Zod schemas define each boundary once: `packages/common/src/schemas/` is imported by both `apps/api` and `apps/native`.
 - Server-side state machine: `RecordedSet.processingStatus` moves PENDING → PROCESSING → COMPLETED | FAILED, with retries tracked separately.
 
 ## Layers
@@ -117,7 +117,7 @@ Shared contracts live in `packages/common` (`@repo/common`, Zod schemas). The Pr
 **Shared contracts:**
 
 - Purpose: one definition of every shape crossing the API boundary.
-- Location: `packages/common/src/validations/` (`recordedSet.ts`, `workoutPlan.ts`, `poseCapture.ts`, `formAnalysis.ts`, `analysis.ts`, `auth.ts`, `user.ts`, `bodyMetric.ts`, `exercise.ts`, `pagination.ts`, and more), plus `packages/common/src/constants/` (`apiErrors.ts`, `messages.ts`).
+- Location: `packages/common/src/schemas/` (`recordedSet.ts`, `workoutPlan.ts`, `poseCapture.ts`, `formAnalysis.ts`, `analysis.ts`, `auth.ts`, `user.ts`, `bodyMetric.ts`, `exercise.ts`, `pagination.ts`, and more), plus constants in `packages/common/src/constants/` (`apiErrors.ts`, `form.ts`, `messages.ts`) and pure shared functions in `packages/common/src/logic/` (`formSetup.ts`, `formSetEnd.ts`, `formFeedback.ts`, `poseCapture.ts`, `aiPrerequisites.ts`).
 - Depends on: `zod`.
 - Used by: `apps/api` and `apps/native`.
 
@@ -210,7 +210,7 @@ Shared contracts live in `packages/common` (`@repo/common`, Zod schemas). The Pr
 **Progress event:**
 
 - Purpose: one schema for progress and completion events on both the worker and the SSE stream.
-- Examples: `analysisStatusEventSchema` in `packages/common/src/validations/analysis.ts`, consumed in `apps/api/src/lib/progressBus.ts`.
+- Examples: `analysisStatusEventSchema` in `packages/common/src/schemas/analysis.ts`, consumed in `apps/api/src/lib/progressBus.ts`.
 
 ## Entry Points
 
@@ -283,7 +283,7 @@ Shared contracts live in `packages/common` (`@repo/common`, Zod schemas). The Pr
 
 **Logging:** `pino` via `apps/api/src/lib/logger.ts`, with `base` fields `service` and `env`. `pino-http` is mounted in `app.ts` and disabled under `test`. Workers log through `logger.child({ jobId, recordedSetId })`.
 
-**Validation:** Zod schemas from `packages/common/src/validations/` are applied at the boundary by `validateSchema.ts`. The client reuses the same schemas.
+**Validation:** Zod schemas from `packages/common/src/schemas/` are applied at the boundary by `validateSchema.ts`. The client reuses the same schemas.
 
 **Authentication:** JWT Bearer tokens verified in `middlewares/auth/authentication.ts`; role checks in `middlewares/auth/authorization.ts`; `optionalAuth.ts` for routes that personalize when a token is present.
 

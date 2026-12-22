@@ -1,13 +1,5 @@
-import { z } from "zod";
-
-import type { ExperienceLevel } from "./user";
-
-export const AI_CONSENT_VERSION = "2026-11-08";
-
-export const aiConsentSchema = z.object({
-  version: z.literal(AI_CONSENT_VERSION),
-});
-export type AiConsentValues = z.infer<typeof aiConsentSchema>;
+import { AI_CONSENT_VERSION } from "../schemas/aiConsent";
+import type { ExperienceLevel } from "../schemas/user";
 
 export const AI_PREREQUISITE_CODES = [
   "PROFILE_INCOMPLETE",

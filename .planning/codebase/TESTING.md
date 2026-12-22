@@ -50,7 +50,7 @@ yarn workspace api vitest run -t "rejects an unknown user uuid"             # Si
 - Unit tests mirror `apps/api/src/`:
   ```
   apps/api/tests/unit/
-  ├── common/        # tests @repo/common, mirroring packages/common/src/validations/
+  ├── common/        # tests @repo/common, mirroring packages/common/src/
   ├── config/        # env.test.ts (validates envSchema)
   ├── controllers/
   ├── errors/
@@ -370,8 +370,8 @@ it.for<[string, () => Promise<unknown>]>([
 
 **Schema Tests (`apps/api/tests/unit/common/`):**
 
-- These test the real `@repo/common` schemas. They cover `formAnalysis.test.ts`, `formSetEnd.test.ts`, `formSetup.test.ts`, `poseCapture.test.ts`.
-- Coverage: test files are named after the validation module they cover. 5 of the 14 modules have one (`formAnalysis`, `formSetEnd`, `formSetup`, `poseCapture`, `user`); the rest (`aiPrerequisites`, `analysis`, `auth`, `bodyMetric`, `exercise`, `pagination`, `recordedSet`, `workoutGeneration`, `workoutPlan`) are exercised through the integration suite's request validation. Add a unit file only for logic integration can't reach (refinements, transforms).
+- These test the real `@repo/common` schemas. They mirror the package's `schemas/`, `logic/` and `constants/` folders.
+- Coverage: test files are named after the module they cover: `schemas/{formAnalysis,poseCapture,user}`, `logic/{formFeedback,formSetEnd,formSetup,poseCapture}` and `constants/form`. The rest are exercised through the integration suite's request validation. Add a unit file only for logic integration can't reach (refinements, transforms).
 
 **Unit Test Coverage Map (what exists vs. source):**
 

@@ -111,7 +111,7 @@ cali-ai/
 
 - Purpose: all API tests. The layout mirrors `src/`.
 - Contains: `unit/` (no DB, no network; `pool: "threads"`), `integration/` (Supertest against real Postgres on `:5433`, `pool: "forks"`), `globalSetup.ts`, `setup.ts`.
-- Subdirectories under `unit/`: `utils`, `errors`, `config`, `middlewares`, `services`, `controllers`, `metrics`, `prompts`, `workers`, `lib`, `common` (tests `@repo/common`, mirroring `packages/common/src/validations/`), `helpers`.
+- Subdirectories under `unit/`: `utils`, `errors`, `config`, `middlewares`, `services`, `controllers`, `metrics`, `prompts`, `workers`, `lib`, `common` (tests `@repo/common`, mirroring `packages/common/src/`), `helpers`.
 - Subdirectories under `integration/`: `auth`, `builders`, `exercises`, `helpers` (including `db/` and `requestSender/`), `recordedSetAnalysis`, `recordedSets`, `users`, `workers`, `workoutPlans`.
 - Fixtures: `unit/metrics/fixtures/*.json.gz` (recorded pose captures) and `manifest.json`.
 
@@ -158,8 +158,8 @@ cali-ai/
 
 **`packages/common/src/`:**
 
-- Purpose: framework-agnostic Zod schemas and constants shared by API and client.
-- Contains: `index.ts` (barrel), `validations/*.ts`, `constants/messages.ts`.
+- Purpose: framework-agnostic Zod schemas, logic and constants shared by API and client.
+- Contains: `index.ts` (barrel), `schemas/*.ts` (API shapes), `logic/*.ts` (pure functions), `constants/*.ts` (fixed values).
 - Rule: no `.openapi()` calls here. OpenAPI presentation metadata goes in `apps/api/src/openapi/schemas.ts`.
 
 **`packages/database/`:**
@@ -206,7 +206,7 @@ cali-ai/
 - `apps/api/src/workers/analysisProcessor.ts`: analysis pipeline.
 - `apps/api/src/metrics/computeFormMetrics.ts`, `composeFeedback.ts`: pure form analysis.
 - `apps/api/src/metrics/rubrics/`: per-exercise rubrics.
-- `packages/common/src/validations/poseCapture.ts`, `analysis.ts`: capture and event contracts.
+- `packages/common/src/schemas/poseCapture.ts`, `analysis.ts`: capture and event contracts.
 
 **Testing:**
 
@@ -246,7 +246,7 @@ cali-ai/
 
 **New API endpoint on an existing resource:**
 
-1. Zod request schema in `packages/common/src/validations/<resource>.ts`.
+1. Zod request schema in `packages/common/src/schemas/<resource>.ts`.
 2. Route in `apps/api/src/routes/<resource>.ts` with `authenticateToken` and `validateSchema`.
 3. Controller in `apps/api/src/controllers/<resource>.ts`: one service call, then the response.
 4. Service method in `apps/api/src/services/<resource>Service.ts`. All Prisma calls go here.
@@ -265,7 +265,7 @@ cali-ai/
 
 **New form-analysis exercise:**
 
-- Add `apps/api/src/metrics/rubrics/<exercise>.ts`, register it in `apps/api/src/metrics/rubrics/index.ts`, and add the exercise code in `packages/common/src/validations/exercise.ts` if it is not already present.
+- Add `apps/api/src/metrics/rubrics/<exercise>.ts`, register it in `apps/api/src/metrics/rubrics/index.ts`, and add the exercise code in `packages/common/src/constants/form.ts` if it is not already present.
 - Any change to thresholds or wording bumps `RUBRIC_VERSION` (see `apps/api/src/metrics/rubrics/index.ts`).
 
 **New background job:**
@@ -285,7 +285,7 @@ cali-ai/
 
 **New shared type or schema:**
 
-- Put it in `packages/common/src/validations/` and export it from `packages/common/src/index.ts`. Import it from both apps. Do not redefine it in `apps/native/src/types/`.
+- Put it in `packages/common/src/schemas/` and export it from `packages/common/src/index.ts`. Import it from both apps. Do not redefine it in `apps/native/src/types/`.
 
 **New reusable UI component:**
 

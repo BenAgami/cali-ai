@@ -3,14 +3,8 @@ import {
   FORM_KEY_JOINTS,
   VISIBILITY_MIN,
   type FormAnalysisExercise,
-  type FormCameraView,
-} from "./formAnalysis";
-import {
-  CAPTURE_LIMITS,
-  quantizeCapture,
-  type Keypoint,
-  type PoseCapturePayload,
-} from "./poseCapture";
+} from "../constants/form";
+import type { Keypoint } from "../schemas/poseCapture";
 
 export const SETUP_ISSUES = [
   "NOT_DETECTED",
@@ -221,50 +215,4 @@ export const evaluateSetup = (input: {
   }
 
   return READY;
-};
-
-/** Rebases timestamps, caps the frame count and quantizes for upload. */
-export const buildPoseCapturePayload = (
-  frames: readonly PoseFrame[],
-  meta: {
-    poseModelName: string;
-    poseModelVersion: string;
-    aspectRatio: number;
-    cameraView: FormCameraView;
-    deviceModel?: string;
-    appVersion?: string;
-  },
-): PoseCapturePayload => {
-  const kept = frames.slice(0, CAPTURE_LIMITS.maxFrames);
-  const first = kept[0];
-  if (!first) throw new Error("No pose frames captured");
-
-  const rebased = kept.map((frame) => ({
-    timestampSec: Math.max(0, frame.timestampSec - first.timestampSec),
-    keypoints: frame.keypoints,
-  }));
-  const lastTimestampSec = rebased[rebased.length - 1]?.timestampSec ?? 0;
-  const rawFps =
-    lastTimestampSec > 0 ? (kept.length - 1) / lastTimestampSec : 0;
-  const fps = Math.min(
-    CAPTURE_LIMITS.maxFps,
-    Math.max(CAPTURE_LIMITS.minFps, rawFps),
-  );
-
-  return quantizeCapture({
-    version: 1,
-    poseModelName: meta.poseModelName,
-    poseModelVersion: meta.poseModelVersion,
-    fps,
-    frameCount: rebased.length,
-    durationSec: Math.min(
-      CAPTURE_LIMITS.maxDurationSec,
-      Math.max(lastTimestampSec, 0.001),
-    ),
-    cameraView: meta.cameraView,
-    aspectRatio: meta.aspectRatio,
-    ...(meta.deviceModel !== undefined && { deviceModel: meta.deviceModel }),
-    ...(meta.appVersion !== undefined && { appVersion: meta.appVersion }),
-    frames: rebased,
-  });
 };
