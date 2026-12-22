@@ -156,7 +156,7 @@ export const exitEdgeOf = (latestFrame: PoseFrame): SetupIssue | null => {
   return distance <= EXIT_EDGE_MAX_DISTANCE ? issue : null;
 };
 
-/** Pure live check that gates the Start button (05-RUBRICS section 10). */
+/** Pure live check that gates the recording countdown (05-RUBRICS section 10). */
 export const evaluateSetup = (input: {
   frames: readonly PoseFrame[];
   exerciseCode: FormAnalysisExercise;

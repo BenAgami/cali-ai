@@ -45,7 +45,7 @@ Imports go one way: `logic` → `schemas` → `constants`. A one-line guard stay
 
 | File              | Covers                                                                                                                 |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `formSetup`       | `evaluateSetup` gates the Start button on camera framing; `exitEdgeOf` names the edge the body left by                 |
+| `formSetup`       | `evaluateSetup` gates the recording countdown on camera framing; `exitEdgeOf` names the edge the body left by          |
 | `formSetEnd`      | `evaluateSetEnd` detects that a set is over, so recording stops without a tap                                          |
 | `poseCapture`     | `buildPoseCapturePayload` prepares the upload; `quantizeCapture` rounds it to save space                               |
 | `formFeedback`    | `bandFromScore` turns a score into a band; `buildUntrackableAdvice` words the advice for a set that couldn't be scored |

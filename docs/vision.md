@@ -60,7 +60,7 @@ Unlike generic fitness apps, CaliAI focuses specifically on:
 
 1. User Authentication
 2. Workout Session Logging
-3. Video Upload
+3. In-app set recording (video never leaves the phone)
 4. AI Form Analysis
 5. Feedback Report:
    - Form band (5 levels)

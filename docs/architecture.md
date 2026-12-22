@@ -42,7 +42,8 @@ flowchart TD
   about 30 fps) through `react-native-mediapipe-posedetection`; see
   `.planning/phases/05-ai-form-analysis-camera-post-set/05-POSE-RUNTIME-DECISION.md`
 - Keypoints are buffered with timestamps; no video file is recorded
-- A setup check (framing guide, trackability, light) gates the Start button
+- A setup check (framing guide, trackability, light) gates the countdown that
+  starts recording
 - Sends the keypoints to the API when the set ends, then listens for progress
   and results over SSE; an in-app banner announces the result
 - Asks for, and records, consent to send profile data to the LLM provider

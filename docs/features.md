@@ -48,7 +48,8 @@ The primary feature of CaliAI.
 
 ## 1.2 AI Analysis
 
-Keypoints are turned into per-rep metrics, and an AI model evaluates them.
+Keypoints are turned into per-rep metrics, and fixed rules score them. AI is only
+used on the phone, to find the keypoints.
 The system analyzes:
 
 - Body posture
@@ -139,7 +140,6 @@ User can:
 - AI-generated workout plans: implemented in Phase 4 (goal text + profile in, catalog-only plan out, with disclaimer and consent)
 - Personalized training programs
 - Skill progression tracking
-- A trained in-house form model to replace the AI API score
 - Leaderboard / Community
 - Injury risk alerts
 - Admin dashboards analyses
