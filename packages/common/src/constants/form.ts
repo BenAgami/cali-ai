@@ -1,8 +1,3 @@
-import { z } from "zod";
-
-import { ANALYSIS_STAGES, PROCESSING_STATUSES } from "./analysis";
-import { paginatedSchema } from "./pagination";
-
 export const FORM_ANALYSIS_EXERCISES = [
   "push_up",
   "pull_up",
@@ -93,14 +88,6 @@ export const FORM_BAND_MIN_SCORE: Record<FormBand, number> = {
   POOR: 0,
 };
 
-export const bandFromScore = (score: number): FormBand => {
-  const rounded = Math.min(100, Math.max(0, Math.round(score)));
-  for (const band of FORM_BANDS) {
-    if (FORM_BAND_MIN_SCORE[band] <= rounded) return band;
-  }
-  return "POOR";
-};
-
 export const FORM_DIMENSIONS = ["ROM", "CORE", "SYMMETRY"] as const;
 export type FormDimension = (typeof FORM_DIMENSIONS)[number];
 
@@ -147,109 +134,3 @@ export const FORM_VIEW_HINTS: Record<FormAnalysisExercise, string> = {
   pull_up:
     "Face the camera (or face away), phone in portrait, far enough back to see your hands on the bar and your feet.",
 };
-
-const VIEW_HINT_REASONS: readonly UntrackableReason[] = [
-  "WRONG_VIEW",
-  "OUT_OF_FRAME",
-  "TOO_FAR",
-];
-
-const UNTRACKABLE_FALLBACK_ADVICE =
-  "We couldn't analyse this recording. Try again with your whole body in view.";
-
-/**
- * Advice strings in reason order, deduped; the view hint is appended once when
- * WRONG_VIEW, OUT_OF_FRAME or TOO_FAR is present. With no reasons (for example
- * stored reasons a later release renamed) it returns one generic line.
- */
-export const buildUntrackableAdvice = (
-  reasons: readonly UntrackableReason[],
-  exerciseCode: FormAnalysisExercise,
-): string[] => {
-  const uniqueReasons = reasons.filter(
-    (reason, index) => reasons.indexOf(reason) === index,
-  );
-  if (uniqueReasons.length === 0) {
-    return [UNTRACKABLE_FALLBACK_ADVICE];
-  }
-  const advice = uniqueReasons.map((reason) => UNTRACKABLE_ADVICE[reason]);
-  if (
-    uniqueReasons.some((reason) => VIEW_HINT_REASONS.indexOf(reason) !== -1)
-  ) {
-    advice.push(FORM_VIEW_HINTS[exerciseCode]);
-  }
-  return advice;
-};
-
-const repNumbersSchema = z.array(z.number().int().min(1));
-
-export const formPositiveSchema = z.object({
-  text: z.string(),
-  repNumbers: repNumbersSchema,
-});
-
-export const formCorrectionSchema = z.object({
-  code: z.string(),
-  title: z.string(),
-  cue: z.string(),
-  detail: z.string(),
-  severity: z.enum(["LOW", "MEDIUM", "HIGH"]),
-  repNumbers: repNumbersSchema,
-});
-
-export const formDimensionResultSchema = z.object({
-  dimension: z.enum(FORM_DIMENSIONS),
-  band: z.enum(FORM_BANDS).nullable(),
-  isAssessed: z.boolean(),
-});
-
-const analysisBase = {
-  recordedSetId: z.number().int(),
-  workoutPlanId: z.number().int().nullable(),
-  openWorkoutRunId: z.number().int().nullable(),
-  setNumber: z.number().int().nullable(),
-  exerciseCode: z.string(),
-  exerciseDisplayName: z.string(),
-  analyzedAt: z.string(),
-};
-
-export const formAnalysisResponseSchema = z.discriminatedUnion("outcome", [
-  z.object({
-    ...analysisBase,
-    outcome: z.literal("SCORED"),
-    band: z.enum(FORM_BANDS),
-    repCount: z.number().int().min(0),
-    summary: z.string(),
-    dimensions: z.array(formDimensionResultSchema).length(3),
-    positives: z.array(formPositiveSchema).min(1),
-    corrections: z.array(formCorrectionSchema).max(2),
-  }),
-  z.object({
-    ...analysisBase,
-    outcome: z.literal("UNTRACKABLE"),
-    reasons: z.array(z.enum(UNTRACKABLE_REASONS)),
-    advice: z.array(z.string()).min(1),
-  }),
-]);
-export type FormAnalysisResponse = z.infer<typeof formAnalysisResponseSchema>;
-
-export const recordedSetSummarySchema = z.object({
-  recordedSetId: z.number().int(),
-  workoutPlanId: z.number().int(),
-  workoutRunId: z.number().int().nullable(),
-  setNumber: z.number().int().nullable(),
-  exerciseCode: z.string(),
-  exerciseDisplayName: z.string(),
-  performedAt: z.string(),
-  processingStatus: z.enum(PROCESSING_STATUSES),
-  analysisStage: z.enum(ANALYSIS_STAGES).nullable(),
-  analysisStageProgress: z.number().nullable(),
-  failureReason: z.string().nullable(),
-  bullmqJobId: z.string().nullable(),
-  outcome: z.enum(ANALYSIS_OUTCOMES).nullable(),
-  band: z.enum(FORM_BANDS).nullable(),
-});
-export type RecordedSetSummary = z.infer<typeof recordedSetSummarySchema>;
-
-export const recordedSetPageSchema = paginatedSchema(recordedSetSummarySchema);
-export type RecordedSetPage = z.infer<typeof recordedSetPageSchema>;

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
+import { FORM_CAMERA_VIEWS } from "../constants/form";
 import { analysisStatusEventSchema } from "./analysis";
-import { FORM_CAMERA_VIEWS } from "./formAnalysis";
 
 export const CAPTURE_LIMITS = {
   maxCompressedBytes: 1_048_576,
@@ -85,22 +85,6 @@ export const poseCapturePayloadSchema = z
     }
   });
 export type PoseCapturePayload = z.infer<typeof poseCapturePayloadSchema>;
-
-const round = (value: number, decimals: number): number =>
-  Math.round(value * 10 ** decimals) / 10 ** decimals;
-
-export const quantizeCapture = (
-  payload: PoseCapturePayload,
-): PoseCapturePayload => ({
-  ...payload,
-  durationSec: round(payload.durationSec, 3),
-  frames: payload.frames.map((frame) => ({
-    timestampSec: round(frame.timestampSec, 3),
-    keypoints: frame.keypoints.map(
-      ([x, y, v]): Keypoint => [round(x, 3), round(y, 3), round(v, 2)],
-    ),
-  })),
-});
 
 export const captureAcceptedResponseSchema = z.object({
   recordedSetId: z.number().int(),
