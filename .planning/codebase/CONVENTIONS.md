@@ -14,8 +14,8 @@ last_mapped_at: 2026-12-13
 - Service modules end in `Service` and controllers are named by domain noun: `apps/api/src/controllers/recordedSetAnalysis.ts` pairs with `apps/api/src/services/analysisResultQueryService.ts`.
 - React components are PascalCase `.tsx` files: `apps/native/src/components/ExerciseCard.tsx`, `apps/native/src/components/formAnalysis/BandBadge.tsx`.
 - Error classes are PascalCase, one per file, named `<Thing>Error.ts` under `apps/api/src/errors/`. Each file has a default export; `apps/api/src/errors/index.ts` re-exports them by name.
-- Zod schemas live in `packages/common/src/validations/*.ts`, named `<thing>Schema` in camelCase: `createWorkoutPlanSchema`, `exerciseSummarySchema`, `workoutPlanIdParamSchema`.
-- Exported TypeScript types inferred from schemas take the bare name: `export type ExerciseSummary = z.infer<typeof exerciseSummarySchema>;` (`packages/common/src/validations/exercise.ts`).
+- Zod schemas live in `packages/common/src/schemas/*.ts`, named `<thing>Schema` in camelCase: `createWorkoutPlanSchema`, `exerciseSummarySchema`, `workoutPlanIdParamSchema`.
+- Exported TypeScript types inferred from schemas take the bare name: `export type ExerciseSummary = z.infer<typeof exerciseSummarySchema>;` (`packages/common/src/schemas/exercise.ts`).
 
 **Functions:**
 
@@ -30,7 +30,7 @@ last_mapped_at: 2026-12-13
 **Variables:**
 
 - `camelCase` for locals; `SCREAMING_SNAKE_CASE` for module-level constants: `ANALYSIS_COMPUTE_MARGIN_MS` in `apps/api/src/config/env.ts`, `TIMEOUT_MS` in `apps/native/src/api/client.ts`, `API_ERROR_CODES` in `packages/common/src/constants/apiErrors.ts`.
-- Constant objects and tuples use `as const`: `API_ERROR_CODES`, `EXERCISE_TYPES = ["DYNAMIC", "STATIC_HOLD"] as const` in `packages/common/src/validations/exercise.ts`.
+- Constant objects and tuples use `as const`: `API_ERROR_CODES`, `EXERCISE_TYPES = ["DYNAMIC", "STATIC_HOLD"] as const` in `packages/common/src/schemas/exercise.ts`.
 - Unused parameters and variables are prefixed with `_` (`_next` in `apps/api/src/middlewares/errorHandler.ts`, `_req` in `apps/api/src/routes/health.ts`). The lint config ignores `^_` names.
 - TanStack Query keys are built per feature in `apps/native/src/api/keys.ts` (`workoutPlanKeys`, `analysisKeys`, `exerciseKeys`), with `as const` tuples.
 
@@ -201,7 +201,7 @@ last_mapped_at: 2026-12-13
 
 **Shared schemas and response shapes:**
 
-- `@repo/common` (`packages/common/src/validations/`) defines every request and response shape that crosses the API boundary. Both `apps/api` and `apps/native` import from it:
+- `@repo/common` (`packages/common/src/schemas/`) defines every request and response shape that crosses the API boundary. Both `apps/api` and `apps/native` import from it:
   - Request bodies: `createWorkoutPlanSchema`, `registerSchema` and similar.
   - Responses: `exerciseListResponseSchema`, `paginatedSchema(...)`.
 - `@repo/common` schemas stay framework-agnostic. Do not call `.openapi()` in this package.
@@ -233,7 +233,7 @@ last_mapped_at: 2026-12-13
 ## Integration Patterns
 
 - Use `@repo/common` for shared constants and types; avoid duplicating enums as string literals.
-- Use the analysis constants from `packages/common/src/validations/analysis.ts` (`PROCESSING_STATUSES`, `ANALYSIS_STAGES`, `ANALYSIS_FAILURE_REASONS`).
+- Use the analysis constants from `packages/common/src/schemas/analysis.ts` (`PROCESSING_STATUSES`, `ANALYSIS_STAGES`, `ANALYSIS_FAILURE_REASONS`).
 - Prisma `Role`, `ExerciseType`, `GoalStatus` and similar are imported from `@repo/db`, never from a copied array.
 
 ---

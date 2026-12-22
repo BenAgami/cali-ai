@@ -1,7 +1,7 @@
 import { z } from "zod";
 
+import { ANALYSIS_OUTCOMES, FORM_ANALYSIS_EXERCISES } from "../constants/form";
 import { ANALYSIS_STAGES, PROCESSING_STATUSES } from "./analysis";
-import { ANALYSIS_OUTCOMES, FORM_ANALYSIS_EXERCISES } from "./formAnalysis";
 import { EXERCISE_TYPES } from "./exercise";
 import { paginatedSchema } from "./pagination";
 

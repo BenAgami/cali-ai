@@ -24,9 +24,11 @@ Package manager: Yarn Classic 1.22.19. Task runner: Turborepo.
 
 **Async route handlers need no wrapper.** Express 5's router natively try/catches handler invocation and forwards a rejected returned Promise to `next(error)`, so controllers are plain `async` functions — no `asyncWrapper`, no try/catch.
 
-**Zod validation at boundaries.** Validate all request bodies in middleware before they reach controllers. Schemas live in `packages/common/src/validations/`.
+**Zod validation at boundaries.** Validate all request bodies in middleware before they reach controllers. Schemas live in `packages/common/src/schemas/`.
 
-**Response shapes are shared, not duplicated.** Server response shapes used by `apps/native` (e.g. `WorkoutPlanWithExercises`, `ExerciseSummary`) and by `apps/api/src/openapi/schemas.ts` are defined once in `packages/common/src/validations/` and imported by both — never hand-rolled a second time in `apps/native/src/types/` or the OpenAPI registry. `@repo/common` schemas stay framework-agnostic (no `.openapi()` calls) since `apps/native` also consumes them; add OpenAPI-only presentation metadata at the registration site in `apps/api/src/openapi/schemas.ts` instead. `apps/native/src/types/` is for local-only UI/form-state shapes that never cross the API boundary.
+**`@repo/common` is split by kind.** `schemas/` holds data that crosses the API, `logic/` holds pure functions that compute or decide something, and `constants/` holds fixed values the other two share. Imports go one way: `logic` → `schemas` → `constants`. A one-line guard stays beside the type it checks.
+
+**Response shapes are shared, not duplicated.** Server response shapes used by `apps/native` (e.g. `WorkoutPlanWithExercises`, `ExerciseSummary`) and by `apps/api/src/openapi/schemas.ts` are defined once in `packages/common/src/schemas/` and imported by both — never hand-rolled a second time in `apps/native/src/types/` or the OpenAPI registry. `@repo/common` schemas stay framework-agnostic (no `.openapi()` calls) since `apps/native` also consumes them; add OpenAPI-only presentation metadata at the registration site in `apps/api/src/openapi/schemas.ts` instead. `apps/native/src/types/` is for local-only UI/form-state shapes that never cross the API boundary.
 
 **HTTP error hierarchy** is in `apps/api/src/errors/`. Throw typed errors (e.g. `NotFoundError`, `UnauthorizedError`) — the error handler catches them.
 
@@ -85,7 +87,7 @@ Vitest 4, configured as two projects in `apps/api/vitest.config.ts`.
 
 **Unit tests** (`apps/api/tests/unit/`) — no database, no network, no `globalSetup`, no `setupFiles`; `pool: "threads"` with full file parallelism. `yarn workspace api test:unit` must pass with Docker stopped; if it doesn't, something under test reached a real client. The unit project supplies all env vars inline from `tests/unit/helpers/unitEnv.ts`, wired via `test.env` in `vitest.config.ts` — it never reads `.env.test` (gitignored, absent in CI). Add new env vars there when you add them to `src/config/env.ts`; `tests/unit/config/env.test.ts` asserts the two stay in sync.
 
-Layout mirrors `src/`: `tests/unit/{utils,errors,config,middlewares,services,controllers,metrics,prompts,workers,lib}/`. The one exception is `tests/unit/common/`, which tests `@repo/common` and mirrors `packages/common/src/validations/` file for file (`packages/common` has no test runner, and these tests share the API's synthetic pose fixtures). Test files are `*.test.ts` and live under `tests/` — never co-located in `src/`, because `tsconfig.json`'s `include`, the eslint `no-unsafe-*`/`unbound-method` relaxation, and the tsup build all key off that boundary.
+Layout mirrors `src/`: `tests/unit/{utils,errors,config,middlewares,services,controllers,metrics,prompts,workers,lib}/`. The one exception is `tests/unit/common/`, which tests `@repo/common` and mirrors `packages/common/src/` file for file (`packages/common` has no test runner, and these tests share the API's synthetic pose fixtures). Test files are `*.test.ts` and live under `tests/` — never co-located in `src/`, because `tsconfig.json`'s `include`, the eslint `no-unsafe-*`/`unbound-method` relaxation, and the tsup build all key off that boundary.
 
 **Scripts:** `test` (both projects), `test:unit`, `test:integration`, `test:coverage`.
 

@@ -1,6 +1,6 @@
 import { evaluateSetEnd, type Keypoint, type PoseFrame } from "@repo/common";
 
-import { buildSyntheticCapture } from "../helpers/syntheticPose";
+import { buildSyntheticCapture } from "../../helpers/syntheticPose";
 
 const FPS = 15;
 

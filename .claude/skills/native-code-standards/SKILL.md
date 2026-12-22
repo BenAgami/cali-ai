@@ -63,7 +63,7 @@ export type UserProfile = {
   goals: Goal[];
 };
 
-// RIGHT — packages/common/src/validations/user.ts (or a new responses.ts)
+// RIGHT — packages/common/src/schemas/user.ts (or a new responses.ts)
 export const userProfileSchema = z.object({
   uuid: z.string().uuid(),
   username: z.string(),
@@ -79,7 +79,7 @@ export type UserProfile = z.infer<typeof userProfileSchema>;
 import type { UserProfile } from "@repo/common";
 ```
 
-**Add new schemas to `packages/common/src/` and re-export from `packages/common/src/index.ts`.**
+**Add new schemas to `packages/common/src/schemas/` and re-export from `packages/common/src/index.ts`.**
 After adding, run: `yarn workspace @repo/common build` to regenerate.
 
 ---

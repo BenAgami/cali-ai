@@ -78,7 +78,7 @@ last_mapped_at: 2026-12-13
 **Avatar uploads are not bounded and avatar URLs are not restricted:**
 
 - Risk: `UserService.getAvatarUploadUrl` signs a 5-minute PUT with only `ContentType: image/jpeg`. The content length is not signed, so the size is unbounded. `updateProfile` accepts any `z.url()` for `avatarUrl`, so a user can point the profile at any external host, which enables tracking and unvetted content. Replaced avatar objects are never deleted.
-- Files: `apps/api/src/services/userService.ts` (`getAvatarUploadUrl`), `packages/common/src/validations/user.ts` (line 24), `apps/api/src/routes/user.ts`
+- Files: `apps/api/src/services/userService.ts` (`getAvatarUploadUrl`), `packages/common/src/schemas/user.ts` (line 24), `apps/api/src/routes/user.ts`
 - Current mitigation: Presigned URLs expire after 300 seconds and are scoped to a per-user key prefix.
 - Recommendations: Sign `ContentLength` with a max, require `avatarUrl` to begin with `https://${R2_PUBLIC_DOMAIN}/avatars/${uuid}/`, and delete the previous object on change.
 
@@ -265,7 +265,7 @@ last_mapped_at: 2026-12-13
 **Avatar upload and URL validation:**
 
 - What's not tested: Presigned URL constraints and the `avatarUrl` host restriction (not enforced, so nothing to test yet).
-- Files: `apps/api/src/services/userService.ts`, `packages/common/src/validations/user.ts`
+- Files: `apps/api/src/services/userService.ts`, `packages/common/src/schemas/user.ts`
 - Risk: The unbounded upload and arbitrary URL issues in the security section stay in place.
 - Priority: Medium
 
