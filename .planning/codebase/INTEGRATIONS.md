@@ -1,105 +1,177 @@
+---
+last_mapped_commit: fe3944130331739eb0734d4fc37120f342b5ab39
+last_mapped_at: 2026-12-13
+---
 # External Integrations
 
-**Analysis Date:** 2026-03-21
+**Analysis Date:** 2026-12-13
 
 ## APIs & External Services
 
-**AI / ML (Planned):**
+**LLM (Anthropic Claude):**
 
-- The data model (`AnalysisResult`) includes `aiModelName` and `aiModelVersion` fields, and `WorkoutSession` tracks `processingStatus` (PENDING → PROCESSING → COMPLETED/FAILED), indicating an AI video analysis pipeline is planned or in development but no SDK or HTTP client for an external AI service is present in the codebase yet.
-  - Related models: `packages/database/prisma/models/analysis-result.prisma`, `packages/database/prisma/models/analysis-finding.prisma`
+- Used for AI workout plan generation (`apps/api/src/services/workoutGenerationService.ts`) through a provider abstraction in `apps/api/src/lib/llm/`
+  - Provider implementation: `apps/api/src/lib/llm/anthropicProvider.ts` (`AnthropicProvider.generateWorkoutPlan`)
+  - Provider factory: `apps/api/src/lib/llm/index.ts` (`getLlmProvider`, singleton; throws `LlmError("UNAVAILABLE")` when no key is configured)
+  - Types and error codes: `apps/api/src/lib/llm/types.ts`
+- SDK: `@anthropic-ai/sdk` ^1.4.0. Calls use `client.messages.parse` with `zodOutputFormat(...)` structured output and `output_config.effort`.
+- Models: primary and fallback model IDs from `LLM_MODEL_PRIMARY` and `LLM_MODEL_FALLBACK` (both default `claude-sonnet-5-5`). Effort levels from `LLM_EFFORT_PRIMARY` (default `medium`) and `LLM_EFFORT_FALLBACK` (default `high`).
+- Retry policy: SDK retries disabled (`maxRetries: 0`) at client construction and per request; retry and fallback are handled by the service. Timeouts: `LLM_PRIMARY_TIMEOUT_MS` (15000), `LLM_FALLBACK_TIMEOUT_MS` (25000), overall `AI_GENERATION_DEADLINE_MS` (60000).
+- Quotas: `AI_GENERATION_DAILY_CAP` (default 10), applied to plan generation.
+- Auth: `ANTHROPIC_API_KEY` (required when `NODE_ENV=production`; optional in other environments, in which case generation returns `UNAVAILABLE`).
+- Tests: `apps/api/tests/unit/lib/llm/anthropicProvider.test.ts` (unit, no network). The CI key is a dummy value.
+- Eval and calibration tooling: `apps/api/scripts/workout-eval/` (`yarn eval:workouts`, reads `apps/api/.env`, writes results to a gitignored folder) and `apps/api/scripts/form-calibration/` (`yarn calibrate:form`).
 
-**Google Sign-In (UI placeholder only):**
+**Form pose estimation (on device, no server call):**
 
-- `packages/ui/src/auth/GoogleSignInButton.tsx` renders a "Continue with Google" button but its `onPress` handler is a no-op stub in `apps/native/app/(auth)/login.tsx`. No Google OAuth SDK is installed.
+- MediaPipe pose landmarker (`react-native-mediapipe-posedetection`) runs on the phone.
+- Model bundled in `apps/native/assets/models/` (`pose_landmarker_full.task`). Pose code in `apps/native/src/pose/`.
+- Only keypoints are sent to the API (`POST /api/recorded-sets/:id/capture`); no video upload is part of the Phase 1 capture flow.
+
+**Speech (on device):**
+
+- `expo-speech` for spoken coaching cues in `apps/native`. No network service.
 
 ## Data Storage
 
 **Databases:**
 
-- PostgreSQL
-  - Connection: `DATABASE_URL` env var (format: `postgresql://username:password@host:5432/dbname?schema=public`)
-  - Client: Prisma 7.x with `@prisma/adapter-pg` native driver
-  - Connection managed via `packages/database/src/prisma.ts` (`connectPrisma` / `disconnectPrisma`)
-  - Test database: separate DB with `_test` in the URL, reset before each test suite via `prisma migrate reset`
+- PostgreSQL (version 18 in CI and docker-compose; `postgres:18-alpine`)
+  - Dev: `localhost:5434` (`docker-compose.yaml` service `postgres-dev`, database `app_dev`)
+  - Test: `localhost:5433` (service `postgres-test`, database `app_test`)
+  - Connection: `DATABASE_URL` (validated as a URL in `apps/api/src/config/env.ts`; also read by `packages/database/prisma.config.ts`)
+  - ORM: Prisma 7 with the `@prisma/adapter-pg` driver adapter (`packages/database/src/prisma.ts`, `PrismaPg({ connectionString })`)
+  - Client singleton: `getPrismaClient`, `connectPrisma`, `disconnectPrisma` exported from `packages/database/src/index.ts`. Generated client output: `packages/database/generated/prisma`.
+  - Schema: `packages/database/prisma/schema.prisma` (generator `prisma-client`, provider `postgresql`), models under `packages/database/prisma/models/`, enums in `packages/database/prisma/enums.prisma`
+  - Migrations: `packages/database/prisma/migrations/`. Scripts in `packages/database/package.json`: `db:migrate:dev`, `db:migrate:deploy`, `db:migrate:reset`, `db:seed` (seed at `packages/database/prisma/seed.ts`), `db:studio`.
+  - Test isolation: integration tests run against the `:5433` database and apply migrations in `apps/api/tests/globalSetup.ts`; `apps/api/tests/setup.ts` asserts `NODE_ENV=test` and a `_test` database name.
+
+**Redis:**
+
+- Redis 7 (`redis:7-alpine`); dev `localhost:6379`, test `localhost:6380` (docker-compose). CI uses `redis://localhost:6379`.
+- Connection: `REDIS_URL` (default `redis://localhost:6379`), read in `apps/api/src/config/env.ts`.
+- Clients: `apps/api/src/lib/redis.ts`
+  - `redisConnection`: shared client with `maxRetriesPerRequest: 1` and `enableOfflineQueue: false` (publishing and queue operations from the API process)
+  - `createRedisConnection()`: dedicated connections with `maxRetriesPerRequest: null` for BullMQ workers and pub/sub subscribers
+- Uses:
+  - BullMQ queues and workers (see Background Jobs below)
+  - Pub/sub for analysis progress: `apps/api/src/lib/progressBus.ts` publishes and subscribes on channels named `analysis:recorded-set:<id>`; events validated with `analysisStatusEventSchema` from `@repo/common`
+  - Used by SSE streaming in `apps/api/src/lib/sse.ts`
 
 **File Storage:**
 
-- Not implemented. `WorkoutSession` stores video metadata fields (`videoDurationSec`, `videoFps`, `videoWidth`, `videoHeight`, `videoSizeBytes`) but no file upload service or storage SDK is present.
+- Cloudflare R2 (S3-compatible object storage), used for avatar storage
+  - Client: `apps/api/src/lib/r2.ts` (`S3Client`, region `auto`, endpoint `https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com`)
+  - Transport: `NodeHttpHandler` with keep-alive agent (15 sockets, 5 free), connection timeout 5 s, request timeout 10 s, `maxAttempts: 5`
+  - Checksums: `WHEN_REQUIRED` for request and response
+  - Upload flow: `apps/api/src/services/userService.ts` uses `PutObjectCommand` and `getSignedUrl` (presigned upload URL returned by `POST /api/user/me/avatar-upload-url`; route in `apps/api/src/routes/user.ts`)
+  - Public read: objects served from `R2_PUBLIC_DOMAIN` (scheme stripped by env transform). `avatarUrl` is stored on the user record.
+  - Env vars: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_DOMAIN`. All required at startup.
+- Local device storage: `expo-image-picker` and `expo-image-manipulator` process images before upload (`apps/native`).
 
 **Caching:**
 
-- None. No Redis, Memcached, or in-process cache layer detected.
+- No dedicated cache layer. Redis is used for queues and pub/sub only.
+- Client-side: `@tanstack/react-query` in `apps/native`, persisted tokens in `expo-secure-store`, plus `@react-native-async-storage/async-storage`.
+
+## Background Jobs
+
+**BullMQ (on Redis):**
+
+- Queue names in `apps/api/src/lib/queues/`:
+  - `form-analysis` (job `analyze-capture`, payload `{ recordedSetId, captureId }`): default attempts `ANALYSIS_MAX_ATTEMPTS` (default 3), exponential backoff from `ANALYSIS_BACKOFF_DELAY_MS` (default 2000), `removeOnComplete` count 1000, `removeOnFail` count 5000
+  - `analysis-maintenance` (job `reap-stuck-analyses`): single attempt; runs the stuck-job reaper every `ANALYSIS_REAPER_INTERVAL_MS` (default 15000), marking PROCESSING jobs stuck beyond `ANALYSIS_STUCK_TIMEOUT_MS` (default 150000) as failed and deleting PENDING sets with no capture older than `ANALYSIS_PENDING_TIMEOUT_MS` (default 3600000)
+  - `account-cleanup` (job `delete-user-files`): runs 15 minutes after an account deletion and removes the user's files from R2; 10 attempts with exponential backoff, failed jobs are kept
+- Worker: `apps/api/src/workers/index.ts` (`startWorkers`). Analysis worker concurrency 5; maintenance and account cleanup workers concurrency 1. Processors: `apps/api/src/workers/analysisProcessor.ts`, `apps/api/src/workers/reaperProcessor.ts`.
+- Worker process: same bundle with `SERVICE_NAME=worker` (see `apps/api/.env.example`).
+- Logging in worker uses a child logger per job (see `apps/api/src/lib/logger.ts`).
 
 ## Authentication & Identity
 
 **Auth Provider:**
 
-- Custom JWT-based authentication (no third-party identity provider integrated)
-  - Signing: `jsonwebtoken` in `apps/api/src/utils/generateJwtToken.ts`
-  - Verification: `apps/api/src/middlewares/authentication.ts` — reads `Authorization: Bearer <token>` header
-  - Payload: `{ sub: uuid, role: Role }`
-  - Secret: `JWT_SECRET` env var; expiry: `JWT_EXPIRES_IN` env var (default `"1h"`)
-  - Passwords: `bcrypt` with 10 rounds in `apps/api/src/services/userService.ts`
-
-**Client-side token persistence:**
-
-- `@react-native-async-storage/async-storage` is installed in `apps/native`; currently used only for theme preference. Auth token persistence is not yet implemented (login handler is a stub).
+- Custom. No third-party identity provider.
+  - Passwords: `bcrypt` (`apps/api/src/services`), stored as `User.passwordHash`
+  - Access tokens: JWT signed with `JWT_SECRET` (min 32 chars), lifetime `JWT_EXPIRES_IN` (default `15m`) via `jsonwebtoken`
+  - Refresh tokens: lifetime `REFRESH_TOKEN_EXPIRES_IN` (default `7d`), stored server-side in the `RefreshToken` model with reuse detection (integration-tested)
+  - Middleware: `apps/api/src/middlewares/auth/authentication.ts` (`authenticateToken`; also checks that the user still exists), `optionalAuth.ts`, `authorization.ts` (role checks using `Role` from `@repo/db`)
+  - Rate limiting on auth routes: `apps/api/src/middlewares/rateLimiters/auth.ts` (10 requests per 15 minutes; disabled when `NODE_ENV=test`)
+  - Routes: `apps/api/src/routes/auth.ts`
+- Client-side: tokens stored with `expo-secure-store` in `apps/native/src/api/tokenStore.ts`. The API client (`apps/native/src/api/client.ts`) attaches `Authorization: Bearer` and calls a registered handler on unauthenticated responses.
 
 ## Monitoring & Observability
 
 **Error Tracking:**
 
-- None. No Sentry, Datadog, or similar SDK detected.
+- None detected. No Sentry, Datadog, or similar SDK in the workspaces.
 
 **Logs:**
 
-- API: `morgan` middleware for HTTP request logging (dev format)
-- Application-level: `console.log` / `console.error` directly
+- `pino` structured logger, `apps/api/src/lib/logger.ts`. Base fields `service` and `env`. Sensitive keys redacted (`password`, `passwordHash`, `token`, `refreshToken`, `apiKey`, authorization and cookie headers).
+- HTTP access logs: `pino-http` mounted in `apps/api/src/app.ts` (auto-logging disabled under `test`).
+- Dev output: `pino-pretty` transport (development only). Production writes JSON to stdout.
+- Log level: `LOG_LEVEL` override; defaults to `info` in production and `debug` otherwise.
+- Mobile logs: `console` only; no remote log shipping detected.
+
+## Health & API Docs
+
+- Health endpoint: `GET /api/health` (`apps/api/src/routes/health.ts`). CI smoke test checks `"status":"ok"`.
+- OpenAPI document: `GET /api/openapi.json` (`apps/api/src/routes/openapi.ts`). Scalar UI via `@scalar/express-api-reference`. Registry in `apps/api/src/openapi/`.
 
 ## CI/CD & Deployment
 
 **Hosting:**
 
-- Not configured. No Dockerfile, `docker-compose.yml`, or cloud provider config found.
+- API: Not specified in the repository. Build artifact is `apps/api/dist/index.js` (`yarn build`, `yarn start`). No Dockerfile or platform config found for the API.
+- Mobile: Expo Application Services (EAS Build and Submit). Project owner `benagami`, EAS project ID in `apps/native/app.json`. Profiles in `apps/native/eas.json`. Bundle IDs: iOS `com.benagami.caliai`, Android `com.cali.ai`.
+- Local infrastructure: Docker Compose (`docker-compose.yaml`).
 
 **CI Pipeline:**
 
-- Not configured. No `.github/workflows/`, `.circleci/`, or similar CI config found.
+- GitHub Actions, `.github/workflows/ci.yml`. Triggers: push to `main`, all pull requests.
+- Services: `postgres:18-alpine` on `:5432` and `redis:7-alpine` on `:6379`.
+- Steps: install (`yarn install --frozen-lockfile`), build, `yarn format:check`, `yarn knip`, `yarn deps:lint`, lint, `check-types`, `yarn workspace api test:unit`, `yarn workspace api test:integration`, and a production boot smoke test of `apps/api/dist/index.js` with a health check and SIGTERM shutdown check.
+- CI uses dummy values for `JWT_SECRET`, `ANTHROPIC_API_KEY`, and R2 variables (set in the workflow `env` block).
 
 ## Environment Configuration
 
-**Required env vars (API — `apps/api/.env`):**
+**Required env vars (API, per `apps/api/src/config/env.ts`):**
 
-- `PORT` — HTTP server port (default: `3000`)
-- `DATABASE_URL` — PostgreSQL connection string
-- `JWT_SECRET` — Secret key for JWT signing (required, no default)
-- `JWT_EXPIRES_IN` — JWT expiry duration string, e.g. `"1h"` (default: `"1h"`)
-- `NODE_ENV` — `development` | `production` | `test` (default: `development`)
+- `DATABASE_URL`, `JWT_SECRET`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_DOMAIN`
+- `ANTHROPIC_API_KEY` (required in production)
 
-**Required env vars (Database package — `packages/database/.env`):**
+**Required env vars (native):**
 
-- `DATABASE_URL` — Same format; used by Prisma CLI commands only
+- `EXPO_PUBLIC_API_BASE_URL`
 
-**Test env vars (`apps/api/.env.test`):**
-
-- Same keys as above; `DATABASE_URL` must contain `_test` in the database name to pass the safety guard in `apps/api/tests/globalSetup.ts`
+**Optional with defaults:** `PORT`, `SERVICE_NAME`, `LOG_LEVEL`, `NODE_ENV`, `JWT_EXPIRES_IN`, `REFRESH_TOKEN_EXPIRES_IN`, `REDIS_URL`, `CORS_ALLOWED_ORIGINS`, `ANALYSIS_*`, `LLM_*`, `AI_GENERATION_*`, `FORM_ANALYSIS_*`. Full list in `apps/api/.env.example`.
 
 **Secrets location:**
 
-- `.env` files in `apps/api/` and `packages/database/` — not committed (in `.gitignore`)
-- `.env.example` files present in both locations for developer onboarding
+- Local: `apps/api/.env`, `apps/api/.env.test`, `packages/database/.env`, `packages/database/.env.test`, `apps/native/.env` (all gitignored). Templates: `apps/api/.env.example`, `packages/database/.env.example`.
+- CI: GitHub Actions workflow `env` block in `.github/workflows/ci.yml` (dummy values only).
+- Production secret store: not defined in the repository.
+- Note: `apps/native/src/api/client.ts` reads `EXPO_PUBLIC_*` values, which are embedded in the client bundle and must never hold secrets.
 
 ## Webhooks & Callbacks
 
 **Incoming:**
 
-- None detected.
+- None. No webhook endpoints detected in `apps/api/src/routes/`.
 
 **Outgoing:**
 
-- None detected.
+- None. The API calls Anthropic and Cloudflare R2 only.
+
+## Real-Time Streaming
+
+- Server-Sent Events: `GET /api/recorded-sets/:id/status` streams analysis progress (`apps/api/src/lib/sse.ts`, route in `apps/api/src/routes/recordedSetAnalysis.ts`), backed by the Redis pub/sub bus in `apps/api/src/lib/progressBus.ts`.
+- Client: `react-native-sse` in `apps/native/src/hooks/useAnalysisStatus.ts` (reconnects on its own for non-status errors).
+
+## Push & Device Notifications
+
+- `expo-notifications` for local scheduled workout reminders (`apps/native/src/hooks/useNotificationReminder.ts`). No push service (FCM/APNs token registration) detected.
 
 ---
 
-_Integration audit: 2026-03-21_
+*Integration audit: 2026-12-13*

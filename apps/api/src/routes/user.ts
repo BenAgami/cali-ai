@@ -1,17 +1,26 @@
 import { Router } from "express";
 import z from "zod";
 
-import { updateProfileSchema, upsertGoalSchema } from "@repo/common";
+import {
+  aiConsentSchema,
+  bodyMetricInputSchema,
+  deleteAccountSchema,
+  updateProfileSchema,
+  upsertGoalSchema,
+} from "@repo/common";
 
+import { accountDeletionRateLimiter } from "../middlewares/rateLimiters";
 import validateSchema from "../middlewares/validateSchema";
 import { authenticateToken } from "../middlewares/auth";
 
 import {
-  getUserProfile,
   getMyUser,
   updateMyProfile,
   getAvatarUploadUrl,
   createMyGoal,
+  saveMyBodyMetrics,
+  recordMyAiConsent,
+  deleteMyAccount,
 } from "../controllers/user";
 
 const router: Router = Router();
@@ -51,14 +60,37 @@ router.post(
 );
 
 /**
- * GET /:uuid
- * Get user profile by UUID (requires authentication)
+ * POST /me/body-metrics
+ * Save height and weight (new row only when changed)
  */
-router.get(
-  "/:uuid",
+router.post(
+  "/me/body-metrics",
   authenticateToken,
-  validateSchema(z.object({ params: z.object({ uuid: z.uuidv7() }) })),
-  getUserProfile,
+  validateSchema(z.object({ body: bodyMetricInputSchema })),
+  saveMyBodyMetrics,
+);
+
+/**
+ * POST /me/ai-consent
+ * Record acceptance of the AI privacy notice
+ */
+router.post(
+  "/me/ai-consent",
+  authenticateToken,
+  validateSchema(z.object({ body: aiConsentSchema })),
+  recordMyAiConsent,
+);
+
+/**
+ * POST /me/deletion
+ * Permanently delete the current user's account (a POST because it has a body)
+ */
+router.post(
+  "/me/deletion",
+  authenticateToken,
+  accountDeletionRateLimiter,
+  validateSchema(z.object({ body: deleteAccountSchema })),
+  deleteMyAccount,
 );
 
 export default router;

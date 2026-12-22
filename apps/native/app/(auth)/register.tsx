@@ -13,7 +13,7 @@ import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
 
-import { registerSchema, RegisterValues } from "@repo/common";
+import { registerSchema, type RegisterValues } from "@repo/common";
 import {
   AuthImageHeader,
   AuthHeader,
@@ -26,7 +26,6 @@ import AuthFormFields, {
   type FieldConfig,
 } from "@src/components/AuthFormFields";
 import { useRegister } from "@src/hooks/useRegister";
-import { baseColors } from "@src/theme/colors";
 import saturnImage from "@assets/images/saturn.png";
 
 const defaultFormData: RegisterValues = {
@@ -84,16 +83,6 @@ const RegistrationScreen: React.FC = () => {
             bounces={false}
             showsVerticalScrollIndicator={false}
           >
-            <Pressable
-              onPress={() => router.push("/")}
-              style={({ pressed }) => [
-                styles.navigateHomeButton,
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text style={styles.navigateHomeButtonText}>{"←"}</Text>
-            </Pressable>
-
             <AuthImageHeader
               image={saturnImage}
               overlay={
@@ -160,20 +149,8 @@ const RegistrationScreen: React.FC = () => {
 export default RegistrationScreen;
 
 const styles = StyleSheet.create({
-  navigateHomeButton: {
-    position: "absolute",
-    top: 36,
-    left: 24,
-    padding: 10,
-    zIndex: 10,
-  },
   pressed: {
     opacity: 0.8,
-  },
-  navigateHomeButtonText: {
-    color: baseColors.grayDark,
-    fontSize: 26,
-    fontWeight: "bold",
   },
   imageOverlay: {
     position: "absolute",

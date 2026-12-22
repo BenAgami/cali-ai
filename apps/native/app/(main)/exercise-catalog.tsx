@@ -86,13 +86,13 @@ const ExerciseCatalog: React.FC = () => {
         />
       )}
 
-      {error && !isLoading && (
+      {error && !data && (
         <Text style={[styles.errorText, { color: "#E57373" }]}>
           Failed to load exercises.
         </Text>
       )}
 
-      {!isLoading && !error && (
+      {data && (
         <FlatList
           data={filtered}
           keyExtractor={(item) => item.code}
@@ -104,7 +104,7 @@ const ExerciseCatalog: React.FC = () => {
           ListEmptyComponent={
             <View>
               <Text style={[styles.emptyText, { color: colors.text }]}>
-                {data?.items.length === 0
+                {data.items.length === 0
                   ? "No exercises in the catalog yet."
                   : "No exercises match your filters."}
               </Text>

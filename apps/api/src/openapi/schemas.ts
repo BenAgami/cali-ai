@@ -5,24 +5,37 @@ import { z } from "zod";
 import {
   loginSchema,
   registerSchema,
+  authSessionSchema,
+  authTokensSchema,
   refreshTokenSchema,
   logoutSchema,
   updateProfileSchema,
   upsertGoalSchema,
-  createWorkoutSchema,
-  updateWorkoutSchema,
-  workoutLogSchema,
-  createWorkoutSessionSchema,
+  createWorkoutPlanSchema,
+  updateWorkoutPlanSchema,
+  createRecordedSetSchema,
   EXPERIENCE_LEVELS,
   GOAL_TYPES,
-  EXERCISE_TYPES,
   exerciseDetailSchema,
-  workoutWithExercisesSchema,
-  workoutLogResponseSchema,
+  workoutPlanWithExercisesSchema,
+  workoutRunResponseSchema,
   pageMetaSchema,
+  poseCapturePayloadSchema,
+  captureAcceptedResponseSchema,
+  analysisStatusEventSchema,
+  formAnalysisResponseSchema,
+  recordedSetSummarySchema,
+  recordedSetResponseSchema,
+  recordedSetListItemSchema,
+  bodyMetricInputSchema,
+  aiConsentSchema,
+  deleteAccountSchema,
+  saveBodyMetricResponseSchema,
+  generateWorkoutPlanSchema,
+  workoutGenerationPreviewSchema,
 } from "@repo/common";
 
-import { Role, GoalStatus, SessionStatus } from "@repo/db";
+import { Role, GoalStatus } from "@repo/db";
 
 // ── Primitive helpers ─────────────────────────────────────────────────────────
 
@@ -44,8 +57,6 @@ const RoleEnum = z.enum(enumValues(Role));
 const ExperienceLevelEnum = z.enum(EXPERIENCE_LEVELS);
 const GoalTypeEnum = z.enum(GOAL_TYPES);
 const GoalStatusEnum = z.enum(enumValues(GoalStatus));
-const ExerciseTypeEnum = z.enum(EXERCISE_TYPES);
-const SessionStatusEnum = z.enum(enumValues(SessionStatus));
 
 // ── Request bodies (reuse the shared @repo/common schemas) ────────────────────
 
@@ -64,22 +75,35 @@ export const UpsertGoalBody = registry.register(
   "UpsertGoalBody",
   upsertGoalSchema,
 );
-export const CreateWorkoutBody = registry.register(
-  "CreateWorkoutBody",
-  createWorkoutSchema,
+export const BodyMetricBody = registry.register(
+  "BodyMetricBody",
+  bodyMetricInputSchema,
 );
-export const UpdateWorkoutBody = registry.register(
-  "UpdateWorkoutBody",
-  updateWorkoutSchema,
+export const DeleteAccountBody = registry.register(
+  "DeleteAccountBody",
+  deleteAccountSchema,
 );
-export const WorkoutLogBody = registry.register(
-  "WorkoutLogBody",
-  workoutLogSchema,
+export const AiConsentBody = registry.register(
+  "AiConsentBody",
+  aiConsentSchema,
 );
-export const CreateWorkoutSessionBody = registry.register(
-  "CreateWorkoutSessionBody",
-  createWorkoutSessionSchema,
+export const CreateWorkoutPlanBody = registry.register(
+  "CreateWorkoutPlanBody",
+  createWorkoutPlanSchema,
 );
+export const UpdateWorkoutPlanBody = registry.register(
+  "UpdateWorkoutPlanBody",
+  updateWorkoutPlanSchema,
+);
+export const GenerateWorkoutPlanBody = registry.register(
+  "GenerateWorkoutPlanBody",
+  generateWorkoutPlanSchema,
+);
+export const CreateRecordedSetBody = registry.register(
+  "CreateRecordedSetBody",
+  createRecordedSetSchema,
+);
+registry.register("PoseCaptureBody", poseCapturePayloadSchema);
 
 // ── Response envelope ─────────────────────────────────────────────────────────
 
@@ -153,35 +177,24 @@ const LoginUser = z.object({
   fullName: z.string(),
   role: RoleEnum,
   avatarUrl: z.string().nullable(),
-  experienceLevel: ExperienceLevelEnum,
+  experienceLevel: ExperienceLevelEnum.nullable(),
   createdAt: isoDateTime(),
   updatedAt: isoDateTime(),
 });
 
 export const RegisterResponse = registry.register(
   "RegisterResponse",
-  z.object({
-    user: RegisterUser,
-    token: z.string(),
-    refreshToken: z.string(),
-  }),
+  authSessionSchema.extend({ user: RegisterUser }),
 );
 
 export const LoginResponse = registry.register(
   "LoginResponse",
-  z.object({
-    user: LoginUser,
-    token: z.string(),
-    refreshToken: z.string(),
-  }),
+  authSessionSchema.extend({ user: LoginUser }),
 );
 
 export const RefreshTokenResponse = registry.register(
   "RefreshTokenResponse",
-  z.object({
-    token: z.string(),
-    refreshToken: z.string(),
-  }),
+  authTokensSchema,
 );
 
 // ── User responses ────────────────────────────────────────────────────────────
@@ -203,11 +216,33 @@ export const UserProfileResponse = registry.register(
     fullName: z.string(),
     username: z.string(),
     avatarUrl: z.string().nullable(),
-    experienceLevel: ExperienceLevelEnum,
+    experienceLevel: ExperienceLevelEnum.nullable(),
     createdAt: isoDateTime(),
     updatedAt: isoDateTime(),
     role: RoleEnum,
     goals: z.array(GoalSummary),
+    bodyMetric: z
+      .object({
+        heightCm: z.number(),
+        weightKg: z.number(),
+        createdAt: isoDateTime(),
+      })
+      .nullable(),
+    aiConsentVersion: z.string().nullable(),
+    aiConsentAt: isoDateTime().nullable(),
+  }),
+);
+
+export const SaveBodyMetricResponse = registry.register(
+  "SaveBodyMetricResponse",
+  saveBodyMetricResponseSchema,
+);
+
+export const AiConsentResponse = registry.register(
+  "AiConsentResponse",
+  z.object({
+    aiConsentAt: isoDateTime(),
+    aiConsentVersion: z.string(),
   }),
 );
 
@@ -219,7 +254,7 @@ export const UpdateProfileResponse = registry.register(
     email: z.email(),
     fullName: z.string(),
     avatarUrl: z.string().nullable(),
-    experienceLevel: ExperienceLevelEnum,
+    experienceLevel: ExperienceLevelEnum.nullable(),
     createdAt: isoDateTime(),
     updatedAt: isoDateTime(),
     role: RoleEnum,
@@ -259,58 +294,46 @@ export const ExerciseResponse = registry.register(
 
 // ── Workout responses ─────────────────────────────────────────────────────────
 
-export const WorkoutResponse = registry.register(
-  "Workout",
-  workoutWithExercisesSchema,
+export const WorkoutPlanResponse = registry.register(
+  "WorkoutPlan",
+  workoutPlanWithExercisesSchema,
 );
 
-export const WorkoutLogResponse = registry.register(
-  "WorkoutLog",
-  workoutLogResponseSchema,
+export const WorkoutGenerationPreviewResponse = registry.register(
+  "WorkoutGenerationPreview",
+  workoutGenerationPreviewSchema,
 );
 
-// ── Workout session responses ─────────────────────────────────────────────────
-
-const SessionExerciseRef = z.object({
-  code: z.string(),
-  displayName: z.string(),
-  exerciseType: ExerciseTypeEnum,
-});
-
-const AnalysisResultSummary = z.object({
-  formScore: z.number().int(),
-  analyzedAt: isoDateTime(),
-  summaryFeedback: z.string().nullable(),
-});
-
-export const WorkoutSessionResponse = registry.register(
-  "WorkoutSession",
-  z.object({
-    id: z.number().int(),
-    userId: z.number().int(),
-    exerciseId: z.number().int(),
-    processingStatus: SessionStatusEnum,
-    notes: z.string().nullable(),
-    performedAt: isoDateTime(),
-    videoDurationSec: decimalString().nullable(),
-    videoFps: decimalString().nullable(),
-    videoWidth: z.number().int().nullable(),
-    videoHeight: z.number().int().nullable(),
-    videoSizeBytes: z.number().nullable(),
-    processingStartedAt: isoDateTime().nullable(),
-    processingFinishedAt: isoDateTime().nullable(),
-    failureReason: z.string().nullable(),
-    videoR2Key: z.string().nullable(),
-    bullmqJobId: z.string().nullable(),
-    createdAt: isoDateTime(),
-    updatedAt: isoDateTime(),
-    exercise: SessionExerciseRef,
-  }),
+export const WorkoutRunResponse = registry.register(
+  "WorkoutRun",
+  workoutRunResponseSchema,
 );
 
-export const WorkoutSessionListItem = registry.register(
-  "WorkoutSessionListItem",
-  WorkoutSessionResponse.extend({
-    analysisResult: AnalysisResultSummary.nullable(),
-  }),
+// ── Recorded set responses ─────────────────────────────────────────────────
+
+export const RecordedSetResponse = registry.register(
+  "RecordedSet",
+  recordedSetResponseSchema,
+);
+
+export const RecordedSetListItem = registry.register(
+  "RecordedSetListItem",
+  recordedSetListItemSchema,
+);
+
+export const CaptureAccepted = registry.register(
+  "CaptureAccepted",
+  captureAcceptedResponseSchema,
+);
+
+registry.register("AnalysisStatusEvent", analysisStatusEventSchema);
+
+export const FormAnalysisResponse = registry.register(
+  "FormAnalysisResponse",
+  formAnalysisResponseSchema,
+);
+
+export const RecordedSetSummary = registry.register(
+  "RecordedSetSummary",
+  recordedSetSummarySchema,
 );

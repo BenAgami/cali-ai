@@ -12,4 +12,5 @@ export type ReminderConfig = {
   hour: number;
   minute: number;
   daysOfWeek: DayOfWeek[];
+  ownerUuid?: string;
 };

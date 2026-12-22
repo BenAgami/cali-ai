@@ -35,7 +35,9 @@ const Home: React.FC = () => {
             </Text>
           </View>
           <View style={styles.reminderSection}>
-            <ReminderCard username={user?.username ?? "User"} />
+            {user && (
+              <ReminderCard userUuid={user.uuid} username={user.username} />
+            )}
           </View>
           <View style={styles.content}>
             <Text style={[styles.placeholder, { color: colors.text }]}>

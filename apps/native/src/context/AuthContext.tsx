@@ -1,38 +1,53 @@
 import React, {
   createContext,
-  ReactNode,
+  type ReactNode,
   useCallback,
   useContext,
   useEffect,
   useState,
 } from "react";
 
-import { tokenStore } from "@src/api/tokenStore";
+import type { AuthSession } from "@repo/common";
+
 import { registerUnauthenticatedHandler } from "@src/api/client";
+import { queryClient } from "@src/api/queryClient";
+import { tokenStore } from "@src/api/tokenStore";
+import {
+  cancelReminders,
+  cancelRemindersOfOtherUsers,
+} from "@src/notifications/reminders";
+import { clearGeneratedPlan } from "@src/state/generatedPlanStore";
+import { clearPickedExercise } from "@src/state/pickedExerciseStore";
+import { clearRecordedSetDone } from "@src/state/recordedSetStore";
+
+type EndSessionOptions = { shouldCancelReminders: boolean };
 
 type AuthContextType = {
   token: string | null;
-  setToken: (token: string | null, refreshToken?: string) => Promise<void>;
+  startSession: (session: AuthSession) => Promise<void>;
+  /** Never rejects: every cleanup step runs even if another one fails. */
+  endSession: (options: EndSessionOptions) => Promise<void>;
   isLoading: boolean;
 };
 
 const AuthContext = createContext<AuthContextType>({
   token: null,
-  setToken: async () => {},
+  startSession: async () => {},
+  endSession: async () => {},
   isLoading: true,
 });
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({
   children,
 }) => {
-  const [token, setTokenState] = useState<string | null>(null);
+  const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const loadToken = async () => {
       try {
         const stored = await tokenStore.getAccessToken();
-        setTokenState(stored);
+        setToken(stored);
       } catch (e) {
         console.warn("[AuthContext] Failed to load token from storage", e);
       } finally {
@@ -42,28 +57,48 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
     void loadToken();
   }, []);
 
-  useEffect(() => {
-    registerUnauthenticatedHandler(() => setTokenState(null));
+  const startSession = useCallback(async (session: AuthSession) => {
+    queryClient.clear();
+    try {
+      await cancelRemindersOfOtherUsers(session.user.uuid);
+    } catch (e) {
+      console.warn("[AuthContext] Failed to check reminder owner", e);
+    }
+    await tokenStore.startSession(session);
+    setToken(session.token);
   }, []);
 
-  const setToken = useCallback(
-    async (newToken: string | null, refreshToken?: string) => {
-      setTokenState(newToken);
-      try {
-        if (newToken) {
-          await tokenStore.setTokens(newToken, refreshToken);
-        } else {
-          await tokenStore.clearTokens();
+  const endSession = useCallback(
+    async ({ shouldCancelReminders }: EndSessionOptions) => {
+      setToken(null);
+      queryClient.clear();
+      clearGeneratedPlan();
+      clearPickedExercise();
+      clearRecordedSetDone();
+
+      const results = await Promise.allSettled([
+        tokenStore.endSession(),
+        shouldCancelReminders ? cancelReminders() : undefined,
+      ]);
+      for (const result of results) {
+        if (result.status === "rejected") {
+          console.warn("[AuthContext] Session cleanup failed", result.reason);
         }
-      } catch (e) {
-        console.warn("[AuthContext] Failed to persist token to storage", e);
       }
     },
     [],
   );
 
+  useEffect(() => {
+    registerUnauthenticatedHandler(() => {
+      void endSession({ shouldCancelReminders: false });
+    });
+  }, [endSession]);
+
   return (
-    <AuthContext.Provider value={{ token, setToken, isLoading }}>
+    <AuthContext.Provider
+      value={{ token, startSession, endSession, isLoading }}
+    >
       {children}
     </AuthContext.Provider>
   );

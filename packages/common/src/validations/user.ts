@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { bodyMetricSchema } from "./bodyMetric";
+
 export const EXPERIENCE_LEVELS = [
   "BEGINNER",
   "INTERMEDIATE",
@@ -25,7 +27,6 @@ export const updateProfileSchema = z
   .refine((obj) => Object.keys(obj).length > 0, {
     message: "At least one field required",
   });
-
 export type UpdateProfileValues = z.infer<typeof updateProfileSchema>;
 
 export const upsertGoalSchema = z.object({
@@ -34,8 +35,12 @@ export const upsertGoalSchema = z.object({
   targetValue: z.number().positive().optional(),
   targetUnit: z.string().trim().max(30).optional(),
 });
-
 export type UpsertGoalValues = z.infer<typeof upsertGoalSchema>;
+
+export const deleteAccountSchema = z.object({
+  password: z.string().min(1, "Password is required"),
+});
+export type DeleteAccountValues = z.infer<typeof deleteAccountSchema>;
 
 export const goalSchema = z.object({
   goalType: z.enum(GOAL_TYPES),
@@ -43,7 +48,6 @@ export const goalSchema = z.object({
   targetValue: z.number().nullable(),
   targetUnit: z.string().nullable(),
 });
-
 export type Goal = z.infer<typeof goalSchema>;
 
 export const userProfileSchema = z.object({
@@ -52,8 +56,10 @@ export const userProfileSchema = z.object({
   email: z.email(),
   fullName: z.string(),
   avatarUrl: z.url().nullable(),
-  experienceLevel: z.enum(EXPERIENCE_LEVELS),
+  experienceLevel: z.enum(EXPERIENCE_LEVELS).nullable(),
   goals: z.array(goalSchema),
+  bodyMetric: bodyMetricSchema.nullable(),
+  aiConsentVersion: z.string().nullable(),
+  aiConsentAt: z.string().nullable(),
 });
-
 export type UserProfile = z.infer<typeof userProfileSchema>;

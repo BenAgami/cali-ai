@@ -1,4 +1,4 @@
-import { z, ZodEmail, ZodString } from "zod";
+import { z, type ZodEmail, type ZodString } from "zod";
 
 import { AUTH_MESSAGES } from "../constants/messages";
 
@@ -26,12 +26,14 @@ export const loginSchema = z.object({
   email: emailSchema,
   password: strongPasswordSchema,
 });
+export type LoginValues = z.infer<typeof loginSchema>;
 
 export const registerSchema = z.object({
   name: fullNameSchema,
   email: emailSchema,
   password: strongPasswordSchema,
 });
+export type RegisterValues = z.infer<typeof registerSchema>;
 
 const refreshTokenField = z
   .string()
@@ -41,12 +43,20 @@ const refreshTokenField = z
 export const refreshTokenSchema = z.object({
   refreshToken: refreshTokenField,
 });
+export type RefreshTokenValues = z.infer<typeof refreshTokenSchema>;
 
 export const logoutSchema = z.object({
   refreshToken: refreshTokenField,
 });
-
-export type LoginValues = z.infer<typeof loginSchema>;
-export type RegisterValues = z.infer<typeof registerSchema>;
-export type RefreshTokenValues = z.infer<typeof refreshTokenSchema>;
 export type LogoutValues = z.infer<typeof logoutSchema>;
+
+export const authTokensSchema = z.object({
+  token: z.string(),
+  refreshToken: z.string(),
+});
+export type AuthTokens = z.infer<typeof authTokensSchema>;
+
+export const authSessionSchema = authTokensSchema.extend({
+  user: z.object({ uuid: z.uuid() }),
+});
+export type AuthSession = z.infer<typeof authSessionSchema>;

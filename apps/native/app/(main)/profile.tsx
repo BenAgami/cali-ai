@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React from "react";
 import {
   View,
   Text,
@@ -11,28 +11,18 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 
 import { useTheme } from "@src/context/ThemeContext";
-import { useAuth } from "@src/context/AuthContext";
 import { useProfile } from "@src/hooks/queries/useProfile";
 import { useLogout } from "@src/hooks/useLogout";
 import AvatarDisplay from "@src/components/AvatarDisplay";
-import { ApiError } from "@src/api";
 
-const formatExperienceLevel = (level: string): string =>
-  level.charAt(0) + level.slice(1).toLowerCase();
+const formatExperienceLevel = (level: string | null): string =>
+  !level ? "Not set" : level.charAt(0) + level.slice(1).toLowerCase();
 
 const ProfileScreen: React.FC = () => {
   const { colors } = useTheme();
-  const { token, isLoading: authLoading } = useAuth();
   const { data: user, isLoading, error } = useProfile();
   const { handleSignOut, isLoading: isSigningOut } = useLogout();
   const activeGoal = user?.goals?.[0] ?? null;
-
-  useEffect(() => {
-    if (authLoading) return;
-    if (!token || (error instanceof ApiError && error.status === 401)) {
-      router.replace("/(auth)/login");
-    }
-  }, [token, authLoading, error]);
 
   return (
     <SafeAreaView
@@ -81,6 +71,36 @@ const ProfileScreen: React.FC = () => {
               >
                 <Text style={[styles.badgeText, { color: colors.text }]}>
                   {formatExperienceLevel(user.experienceLevel)}
+                </Text>
+              </View>
+            </View>
+
+            <View style={[styles.card, { backgroundColor: colors.surface }]}>
+              <Text style={[styles.cardLabel, { color: colors.text }]}>
+                Height
+              </Text>
+              <View
+                style={[styles.badge, { backgroundColor: colors.background }]}
+              >
+                <Text style={[styles.badgeText, { color: colors.text }]}>
+                  {user.bodyMetric
+                    ? `${user.bodyMetric.heightCm} cm`
+                    : "Not set"}
+                </Text>
+              </View>
+            </View>
+
+            <View style={[styles.card, { backgroundColor: colors.surface }]}>
+              <Text style={[styles.cardLabel, { color: colors.text }]}>
+                Weight
+              </Text>
+              <View
+                style={[styles.badge, { backgroundColor: colors.background }]}
+              >
+                <Text style={[styles.badgeText, { color: colors.text }]}>
+                  {user.bodyMetric
+                    ? `${user.bodyMetric.weightKg} kg`
+                    : "Not set"}
                 </Text>
               </View>
             </View>

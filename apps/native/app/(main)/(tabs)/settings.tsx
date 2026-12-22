@@ -1,7 +1,7 @@
 import React from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { Stack } from "expo-router";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Stack, useRouter } from "expo-router";
 
 import { ScreenHeader, SwitchRow } from "@repo/ui";
 
@@ -10,6 +10,7 @@ import { baseColors } from "@src/theme/colors";
 
 const Settings: React.FC = () => {
   const { currentTheme, toggleTheme, colors } = useTheme();
+  const router = useRouter();
 
   return (
     <>
@@ -52,6 +53,61 @@ const Settings: React.FC = () => {
                 </View>
               </View>
             </View>
+
+            <View style={styles.section}>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>
+                Account
+              </Text>
+
+              <View
+                style={[
+                  styles.sectionBody,
+                  { backgroundColor: colors.background },
+                ]}
+              >
+                <Pressable
+                  style={styles.linkRow}
+                  onPress={() => {
+                    router.push("/delete-account");
+                  }}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.deleteText}>Delete account</Text>
+                </Pressable>
+              </View>
+            </View>
+
+            {__DEV__ ? (
+              <View style={styles.section}>
+                <Text style={[styles.sectionTitle, { color: colors.text }]}>
+                  Developer
+                </Text>
+
+                <View
+                  style={[
+                    styles.sectionBody,
+                    { backgroundColor: colors.background },
+                  ]}
+                >
+                  <Pressable
+                    style={styles.linkRow}
+                    onPress={() => {
+                      router.push("/dev-pipeline-check");
+                    }}
+                  >
+                    <Text style={{ color: colors.text }}>Pipeline check</Text>
+                  </Pressable>
+                  <Pressable
+                    style={styles.linkRow}
+                    onPress={() => {
+                      router.push("/dev-blazepose-check");
+                    }}
+                  >
+                    <Text style={{ color: colors.text }}>BlazePose check</Text>
+                  </Pressable>
+                </View>
+              </View>
+            ) : null}
           </ScrollView>
         </View>
       </SafeAreaView>
@@ -90,6 +146,11 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderColor: "#5f5f5f",
   },
+  linkRow: {
+    paddingVertical: 16,
+    paddingHorizontal: 24,
+  },
+  deleteText: { color: baseColors.red },
   rowFirst: {
     borderTopWidth: 0,
   },

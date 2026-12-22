@@ -1,189 +1,296 @@
+---
+last_mapped_commit: fe3944130331739eb0734d4fc37120f342b5ab39
+last_mapped_at: 2026-12-13
+---
+<!-- refreshed: 2026-12-13 -->
+
 # Architecture
 
-**Analysis Date:** 2026-03-21
+**Analysis Date:** 2026-12-13
+
+## System Overview
+
+```text
+┌─────────────────────────────────────────────────────────────────────┐
+│                 Native client (apps/native, Expo Router)             │
+│  app/ screens → src/hooks (React Query) → src/api/endpoints         │
+│  pose on device: src/pose/ (MediaPipe) → src/state/recordedSetStore │
+└───────────────┬───────────────────────────────────▲─────────────────┘
+                │ REST JSON / gzip capture          │ SSE status stream
+                ▼                                   │
+┌─────────────────────────────────────────────────────────────────────┐
+│             API process (apps/api, Express 5, src/index.ts)         │
+│  routes/ → middlewares/ → controllers/ → services/ → Prisma         │
+│                                  │                                  │
+│   lib/progressBus.ts (Redis pub/sub)   lib/queues/ (BullMQ enqueue) │
+└───────────────┬───────────────────────────────┬─────────────────────┘
+                │                               │
+                ▼                               ▼
+┌──────────────────────────────┐   ┌──────────────────────────────────┐
+│ Postgres (Prisma 7)          │   │ Redis: BullMQ queues + pub/sub   │
+│ packages/database            │   │ form-analysis, analysis-maint.   │
+└──────────────────────────────┘   └───────────────┬──────────────────┘
+                ▲                                  │
+                │ results, state                   ▼
+┌───────────────┴──────────────────────────────────────────────────────┐
+│ Workers (apps/api/src/workers/, started in the same process)        │
+│ analysisProcessor → metrics/ (pure) → composeFeedback → services    │
+│ reaperProcessor   → fails PROCESSING sets past the stuck timeout    │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+Shared contracts live in `packages/common` (`@repo/common`, Zod schemas). The Prisma client and generated enums live in `packages/database` (`@repo/db`). Video is never stored; pose keypoints are the only capture payload.
 
 ## Pattern Overview
 
-**Overall:** Turborepo monorepo with layered REST API backend, React Native mobile client, and Next.js web client. Shared packages provide the database layer and common validation schemas.
+**Overall:** Layered modular monolith (API) with an in-process BullMQ worker, plus a feature-sliced Expo Router client that uses a thin data layer.
 
 **Key Characteristics:**
 
-- Three-tier API: Routes → Controllers → Services, all wired through Express 5
-- Database access is centralised in `packages/database` (`@repo/db`); no other app touches Prisma directly
-- Zod schemas are defined once in `packages/common` (`@repo/common`) and imported by both the API and the native client for runtime validation
-- JWT-based stateless auth (Bearer token); role-based authorization via a higher-order middleware factory
-- Async errors are caught by a thin `asyncWrapper` and forwarded to a central `errorHandler`
+- Strict three-tier API flow: route → controller → service → Prisma. Services are classes exposed as default-exported singletons (e.g. `recordedSetService` in `apps/api/src/services/recordedSetService.ts`).
+- Deterministic form analysis: score, band, dimensions, findings and feedback are computed in pure TypeScript (`apps/api/src/metrics/`). No LLM call exists in the analysis path.
+- The LLM is used only for AI workout-plan generation, through the provider interface in `apps/api/src/lib/llm/`.
+- Asynchronous analysis: `POST /api/recorded-sets/:id/capture` returns 202, a BullMQ job runs the metrics pipeline, and progress is streamed over SSE. Redis pub/sub bridges worker events to the HTTP process.
+- Shared Zod schemas define each boundary once: `packages/common/src/validations/` is imported by both `apps/api` and `apps/native`.
+- Server-side state machine: `RecordedSet.processingStatus` moves PENDING → PROCESSING → COMPLETED | FAILED, with retries tracked separately.
 
-## Layers (API — `apps/api`)
+## Layers
 
-**Entry Point:**
+**Routes (HTTP surface):**
 
-- Purpose: Boot sequence — validates env, connects Prisma, starts Express
-- Location: `apps/api/src/index.ts`
-- Depends on: `@repo/db` (connectPrisma), `./config/env`, `./app`
-
-**App Factory:**
-
-- Purpose: Registers global middleware and mounts route groups
-- Location: `apps/api/src/app.ts`
-- Middleware stack (in order): helmet → cors → json → urlencoded → morgan → `/api` routes → 404 handler → errorHandler
-
-**Routes Layer:**
-
-- Purpose: Declares HTTP verbs + paths, wires middleware + controller functions
+- Purpose: map paths to middleware chains and controllers; declare request validation.
 - Location: `apps/api/src/routes/`
-- Key files:
-  - `apps/api/src/routes/index.ts` — aggregates sub-routers under `/api`
-  - `apps/api/src/routes/user.ts` — `/api/users`
-  - `apps/api/src/routes/session.ts` — `/api/sessions`
-  - `apps/api/src/routes/exercise.ts` — `/api/exercises`
-  - `apps/api/src/routes/health.ts` — `/api/health`
-- Depends on: Middleware (`validateSchema`, `authenticateToken`, `authorize`), Controllers
+- Contains: one router per resource (`auth.ts`, `user.ts`, `exercise.ts`, `workoutPlan.ts`, `recordedSet.ts`, `recordedSetAnalysis.ts`, `health.ts`, `openapi.ts`). `routes/index.ts` mounts them under `/api`.
+- Depends on: `middlewares/`, `controllers/`, `@repo/common` schemas.
+- Used by: `apps/api/src/app.ts`.
+- Note: `recordedSetAnalysis` router is mounted on the same `/recorded-sets` prefix as `recordedSet`, so capture, status and retry endpoints sit beside CRUD endpoints.
 
-**Controllers Layer:**
+**Middleware:**
 
-- Purpose: Parse validated request data, call service, format JSON response
-- Location: `apps/api/src/controllers/`
-- Key files:
-  - `apps/api/src/controllers/user.ts`
-  - `apps/api/src/controllers/workoutSession.ts`
-  - `apps/api/src/controllers/exercise.ts`
-- All controller functions are wrapped with `asyncWrapper` from `apps/api/src/utils/asyncWrapper.ts`
-- Depends on: Services, `@repo/common` (typed DTOs)
-
-**Services Layer:**
-
-- Purpose: Business logic, data access via Prisma, error throwing
-- Location: `apps/api/src/services/`
-- Key files:
-  - `apps/api/src/services/userService.ts` — register, login, getUserByUuid/Email
-  - `apps/api/src/services/workoutSessionService.ts` — createSession, listSessions (with offset pagination)
-  - `apps/api/src/services/exerciseService.ts` — listExercises, getExerciseByCode
-- Pattern: Exported as singleton (`export default new XService()`); `getPrismaClient()` accessed lazily via a getter to guarantee it is initialised
-- Depends on: `@repo/db` (getPrismaClient, enums), `@repo/common` (value types), `apps/api/src/errors/*`
-
-**Middleware Layer:**
-
-- Purpose: Cross-cutting request concerns
+- Purpose: cross-cutting request handling (security headers, CORS, body limits, auth, validation, errors).
 - Location: `apps/api/src/middlewares/`
-- Key files:
-  - `apps/api/src/middlewares/authentication.ts` — JWT Bearer verification, attaches `req.user`
-  - `apps/api/src/middlewares/authorization.ts` — role-check factory: `authorize(...roles)(req, res, next)`
-  - `apps/api/src/middlewares/validateSchema.ts` — Zod schema runner against `{ body, query, params }`
-  - `apps/api/src/middlewares/errorHandler.ts` — terminal Express error middleware; reads `error.status`
+- Contains: `auth/authentication.ts` (`authenticateToken`), `auth/authorization.ts` (role checks), `auth/optionalAuth.ts`, `rateLimiters/` (`createRateLimiter.ts`, `auth.ts`, `accountDeletion.ts`, `index.ts`), `validateSchema.ts` (Zod over `{ body, query, params }`), `rejectOversizedBody.ts`, `gunzipCaptureBody.ts`, `errorHandler.ts`.
+- Depends on: `utils/`, `errors/`, `config/env.ts`.
+- Used by: routes.
 
-**Error Layer:**
+**Controllers (HTTP adapters):**
 
-- Purpose: Typed HTTP error classes; carry a `status` property consumed by `errorHandler`
-- Location: `apps/api/src/errors/`
-- Base: `ApiError` extends `Error` with `status` + `statusCode`
-- Subclasses: `BadRequestError`, `ConflictError`, `ForbiddenError`, `InternalError`, `NotFoundError`, `UnauthorizedError`
+- Purpose: read validated input from `req`, call one service, and shape the HTTP response.
+- Location: `apps/api/src/controllers/`
+- Contains: `auth.ts`, `user.ts`, `exercise.ts`, `workoutPlan.ts`, `recordedSet.ts`, `recordedSetAnalysis.ts`.
+- Depends on: services, `utils/requireUserUuid.ts`, `lib/sse.ts` (SSE only).
+- Used by: routes.
+- Pattern: plain `async` functions, no try/catch; Express 5 forwards rejections to `errorHandler`.
+
+**Services (business logic and data access):**
+
+- Purpose: enforce rules, orchestrate state transitions, and perform all Prisma access.
+- Location: `apps/api/src/services/`
+- Contains: `authService.ts`, `refreshTokenService.ts`, `userService.ts`, `bodyMetricService.ts`, `aiPrerequisitesService.ts`, `exerciseService.ts`, `workoutPlanService.ts`, `workoutGenerationService.ts`, `recordedSetService.ts`, `captureService.ts`, `analysisStateService.ts`, `analysisStreamService.ts`, `analysisResultQueryService.ts`, `formAnalysisResultService.ts`.
+- Depends on: `@repo/db` (`getPrismaClient()`), `lib/queues/`, `lib/progressBus.ts`, `lib/llm/`, `errors/`, `utils/`.
+- Used by: controllers and workers.
+- Pattern: services read Prisma through a lazy `private get prisma()` getter (`recordedSetService.ts`), which keeps unit tests able to rewire the client per call.
+
+**Metrics (pure form analysis):**
+
+- Purpose: turn a pose capture into dimension scores, a band, reps, findings and feedback text.
+- Location: `apps/api/src/metrics/`
+- Contains: `preprocess.ts` (capture series, side selection), `trackability.ts`, `segmentReps.ts`, `geometry.ts`, `scoring.ts`, `selectFindings.ts`, `computeFormMetrics.ts`, `composeFeedback.ts`, and `rubrics/` (one file per exercise: `pushUp.ts`, `pullUp.ts`, `dip.ts`, `squat.ts`, plus `shared.ts`, `types.ts`, `index.ts`).
+- Depends on: `@repo/common` types only. Has no I/O and no logger, and must not import Prisma, Redis or `pino`.
+- Used by: `workers/analysisProcessor.ts`.
+- Versioning: `RUBRIC_VERSION` in `rubrics/index.ts`. Results store `metrics-v2`, `rubric-v2` and `feedback-templates-v1` (per `docs/architecture.md`).
+
+**Workers (asynchronous execution):**
+
+- Purpose: run the analysis pipeline and the stuck-job reaper off the request path.
+- Location: `apps/api/src/workers/`
+- Contains: `index.ts` (`startWorkers`, `stopWorkers`), `analysisProcessor.ts` (`processAnalysisJob`, `onAnalysisJobFailed`), `reaperProcessor.ts` (`processReapJob`).
+- Depends on: `lib/queues/`, `lib/redis.ts`, `metrics/`, services, `utils/captureCodec.ts`.
+- Used by: `apps/api/src/index.ts`, which calls `startWorkers()` before `app.listen`.
+
+**Infrastructure libraries:**
+
+- Purpose: wrap external clients behind small modules.
+- Location: `apps/api/src/lib/`
+- Contains: `logger.ts` (pino), `redis.ts` (`redisConnection` and `createRedisConnection`), `queues/` (one file per BullMQ queue, plus `closeQueues`), `progressBus.ts` (Redis pub/sub per recorded set), `sse.ts` (`openSseStream`), `r2.ts` (Cloudflare R2 for avatars), `llm/` (Anthropic provider), `shutdown.ts`.
+
+**Shared contracts:**
+
+- Purpose: one definition of every shape crossing the API boundary.
+- Location: `packages/common/src/validations/` (`recordedSet.ts`, `workoutPlan.ts`, `poseCapture.ts`, `formAnalysis.ts`, `analysis.ts`, `auth.ts`, `user.ts`, `bodyMetric.ts`, `exercise.ts`, `pagination.ts`, and more), plus `packages/common/src/constants/` (`apiErrors.ts`, `messages.ts`).
+- Depends on: `zod`.
+- Used by: `apps/api` and `apps/native`.
+
+**Persistence:**
+
+- Purpose: typed access to Postgres.
+- Location: `packages/database/src/`: `prisma.ts` (`getPrismaClient`, `connectPrisma`, `disconnectPrisma`) and `index.ts` (re-exports the generated client and enums).
+- Schema: `packages/database/prisma/schema.prisma` plus `prisma/models/*.prisma` and `prisma/enums.prisma`. Migrations are under `prisma/migrations/`.
+
+**Native client (apps/native):**
+
+- Purpose: screens, camera and pose capture, and server-state caching.
+- Location: `apps/native/app/` (Expo Router screens), `apps/native/src/`.
+- Layers, top to bottom:
+  - Screens: `app/(auth)/`, `app/(main)/`, `app/(main)/(tabs)/`. Screens stay thin.
+  - Hooks: `src/hooks/queries/` and `src/hooks/mutations/` wrap React Query. Screen-level orchestration lives in hooks such as `src/hooks/useWorkoutPlanExecution.ts` and `src/hooks/useRecordedSet.ts`.
+  - Endpoints: `src/api/endpoints/` (`auth.ts`, `user.ts`, `exercises.ts`, `workoutPlans.ts`, `recordedSets.ts`), with query keys in `src/api/keys.ts`.
+  - Transport: `src/api/client.ts` (fetch with timeout, Bearer token, gzip for capture bodies via `fflate`, 401 handler), `src/api/tokenStore.ts`, `src/api/errors.ts`.
+  - Context: `src/context/AuthContext.tsx`, `ThemeContext.tsx`, `AnalysisTrackerContext.tsx`.
+  - Local stores: `src/state/recordedSetStore.ts`, `generatedPlanStore.ts`, `pickedExerciseStore.ts`. These hold UI or in-flight data that never crosses the API boundary.
+  - Pose: `src/pose/` (`usePoseSource.ts`, `useMediaPipePose.ts`, `types.ts`) feeds keypoints into the recording flow.
 
 ## Data Flow
 
-**Authenticated Request:**
+### Primary Request Path (form analysis, from set end to feedback)
 
-1. Request arrives at Express
-2. `helmet` / `cors` / `morgan` middleware execute
-3. Route-level `validateSchema` parses and coerces `body`, `query`, `params` via Zod; returns 400 on failure
-4. `authenticateToken` verifies the Bearer JWT; attaches decoded payload to `req.user`; throws on failure
-5. Optional `authorize(...roles)` checks `req.user.role`
-6. `asyncWrapper` invokes the controller function; `.catch(next)` forwards thrown errors
-7. Controller calls the service method with typed arguments
-8. Service calls `getPrismaClient()` to query PostgreSQL
-9. Service returns data or throws a typed `ApiError` subclass
-10. Controller serialises the result and calls `res.json()`
-11. On error path: `errorHandler` middleware reads `error.status` and sends a `{ success: false, message }` response
+1. The screen `apps/native/app/(main)/record-set.tsx` drives recording. Keypoints are buffered on device (`src/pose/`), and no video is kept.
+2. The client gzips the payload (`src/api/client.ts`) and calls `POST /api/recorded-sets/:id/capture`.
+3. `routes/recordedSetAnalysis.ts` applies `authenticateToken`, `rejectOversizedBody`, `express.raw` (gzip only), `gunzipCaptureBody`, and `validateSchema(poseCapturePayloadSchema)`.
+4. `controllers/recordedSetAnalysis.ts` `submitCapture` delegates to `services/captureService.ts`, which stores a `PoseCapture`, sets the set to PROCESSING through `analysisStateService`, and enqueues `analyze-capture` on `form-analysis` (`lib/queues/`). It responds 202 with the job ID.
+5. The client opens the SSE endpoint `GET /api/recorded-sets/:id/status`. `controllers/recordedSetAnalysis.ts` `streamAnalysisStatus` checks access with `analysisStreamService.assertStreamable`, then `lib/sse.ts` streams events fed by `lib/progressBus.ts` (`subscribeToAnalysisEvents`).
+6. The worker `workers/analysisProcessor.ts` `processAnalysisJob` decodes the capture (`utils/captureCodec.ts`), runs `computeFormMetrics`, and short-circuits to camera advice if the set is `UNTRACKABLE`. Otherwise it loads the previous scored set via `analysisResultQueryService.getPreviousSet`, runs `composeFeedback`, and persists through `formAnalysisResultService`.
+7. `analysisStateService.completeRunWithResult` writes the result with a guarded, idempotent update, so a late or duplicate job cannot overwrite a finished one. The progress bus publishes the completion event, and the set reaches COMPLETED or FAILED.
+8. The client's `useAnalysisStatus` and `useAnalysisResultScreen` hooks react to the event and load the stored result from the GET analysis endpoint in `routes/recordedSetAnalysis.ts`.
 
-**Unauthenticated Request (register/login):**
+### Asynchronous Recovery Path
 
-- Steps 1–4 run without `authenticateToken`
-- `validateSchema` still enforces Zod schemas from `@repo/common`
+- `workers/index.ts` upserts a repeatable job scheduler (`reap-stuck-analyses`) on the `analysis-maintenance` queue at `ANALYSIS_REAPER_INTERVAL_MS`.
+- `workers/reaperProcessor.ts` calls `analysisStateService` to find PROCESSING sets older than `ANALYSIS_STUCK_TIMEOUT_MS` and mark them FAILED, then deletes PENDING sets with no capture older than `ANALYSIS_PENDING_TIMEOUT_MS`.
+- Retries: `POST /api/recorded-sets/:id/analysis/retry` requeues a FAILED set from its stored capture. Job-level retries use `attempts: ANALYSIS_MAX_ATTEMPTS` with exponential backoff. `onAnalysisJobFailed` decides whether a failure is final.
 
-**State Management (Native App):**
+### AI Workout Generation Path
 
-- Theme preference persisted to `AsyncStorage` via `ThemeContext` (`apps/native/src/context/ThemeContext.tsx`)
-- No global auth state management present yet (login handlers are stubbed in `apps/native/app/(auth)/login.tsx`)
+1. `POST /api/workout-plans/generate` → `controllers/workoutPlan.ts` → `services/workoutGenerationService.ts`.
+2. The service creates a `workoutGeneration` row, counts generations in the last 24 hours against `AI_GENERATION_DAILY_CAP`, checks consent and prerequisites (`services/aiPrerequisitesService.ts`), then calls `getLlmProvider().generateWorkoutPlan` from `lib/llm/index.ts` under the `AI_GENERATION_DEADLINE_MS` deadline.
+3. The draft is checked by `utils/validateGeneratedPlan.ts` before it is returned to the client.
+
+### Authentication Path
+
+- `services/authService.ts` issues a JWT (`utils/generateJwtToken.ts`, payload type `types/myJwtPayload.ts`). Refresh tokens are stored and rotated by `services/refreshTokenService.ts` (`utils/generateRefreshToken.ts`).
+- `middlewares/auth/authentication.ts` verifies the Bearer token and sets the user UUID. `utils/requireUserUuid.ts` reads it in controllers. The native client stores tokens in `src/api/tokenStore.ts`.
+
+**State Management:**
+
+- Server state: PostgreSQL via Prisma. `RecordedSet.processingStatus` is the analysis state machine.
+- Queue state: BullMQ in Redis (`removeOnComplete` keeps 1000 jobs, `removeOnFail` keeps 5000).
+- Client server-state cache: React Query, configured in `apps/native/app/_layout.tsx` with `staleTime` of 5 minutes and retries limited to 2, skipped on 401.
+- Client local state: React Context for auth, theme and the analysis tracker; module stores in `apps/native/src/state/`.
 
 ## Key Abstractions
 
-**`asyncWrapper`:**
+**Service classes with a singleton export:**
 
-- Purpose: Eliminates try/catch boilerplate in controllers
-- Location: `apps/api/src/utils/asyncWrapper.ts`
-- Pattern: `(fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next)`
+- Purpose: own a domain's rules and Prisma access.
+- Examples: `apps/api/src/services/recordedSetService.ts` (`RecordedSetService`), `apps/api/src/services/workoutPlanService.ts`, `apps/api/src/services/analysisStateService.ts`.
+- Pattern: class with private getters for the Prisma client, exported as a default instance.
 
-**`validateSchema` middleware:**
+**Rubrics as data:**
 
-- Purpose: Single validation point; routes pass a Zod schema wrapping `body`, `query`, and `params`
-- Location: `apps/api/src/middlewares/validateSchema.ts`
-- Pattern: `validateSchema(z.object({ body: someSchema, query: otherSchema }))`
+- Purpose: define per-exercise keypoints, metrics, thresholds, error tags and feedback templates.
+- Examples: `apps/api/src/metrics/rubrics/pushUp.ts`, `pullUp.ts`, `dip.ts`, `squat.ts`, registered in `rubrics/index.ts` (`getRubric`).
+- Pattern: adding an exercise means adding a rubric file and registering it. The pipeline itself does not change.
 
-**`@repo/db` package:**
+**Typed API errors:**
 
-- Purpose: Wraps Prisma client lifecycle; exports `connectPrisma`, `disconnectPrisma`, `getPrismaClient`, and all generated Prisma types/enums
-- Location: `packages/database/src/prisma.ts`, `packages/database/src/index.ts`
-- Uses `@prisma/adapter-pg` (native pg driver adapter) instead of Prisma's default driver
+- Purpose: map failures to HTTP status and message.
+- Examples: `apps/api/src/errors/ApiError.ts` (base) with `NotFoundError`, `ConflictError`, `ForbiddenError`, `UnauthorizedError`, `BadRequestError`, `PayloadTooLargeError`, `TooManyRequestsError`, `PreconditionRequiredError`, `ServiceUnavailableError`, `InternalError`. `middlewares/errorHandler.ts` turns them into responses.
 
-**`@repo/common` package:**
+**Typed LLM provider:**
 
-- Purpose: Shared Zod schemas and inferred TypeScript types consumed by both API and native client
-- Location: `packages/common/src/validations/auth.ts`, `packages/common/src/validations/workoutSession.ts`
-- Exports: `loginSchema`, `registerSchema`, `createWorkoutSessionSchema` and their inferred `*Values` types
+- Purpose: keep the Anthropic SDK behind an interface.
+- Examples: `apps/api/src/lib/llm/types.ts` (`LlmProvider`, `LlmError`, `WorkoutPlanDraft`), `apps/api/src/lib/llm/anthropicProvider.ts`.
+- Pattern: `getLlmProvider()` memoizes the instance and throws `LlmError("UNAVAILABLE")` when `ANTHROPIC_API_KEY` is absent.
 
-**`@repo/ui` package:**
+**Job envelope:**
 
-- Purpose: Shared React Native UI primitives, primarily auth-screen components
-- Location: `packages/ui/src/`
-- Exports: `AuthHeader`, `AuthInput`, `AuthImageHeader`, `AuthFooter`, `AuthOrDivider`, `GoogleSignInButton`, `AuthRememberRow`, `ScreenHeader`, `SwitchRow`
+- Purpose: type the data each queue carries.
+- Examples: `AnalysisJobData` (`{ recordedSetId, captureId }`) in `apps/api/src/lib/queues/`.
 
-**Offset Pagination Pattern:**
+**Progress event:**
 
-- All list endpoints (exercises, sessions) use `limit + 1` over-fetch to determine `hasMore`
-- Response shape: `{ items, page: { limit, offset, hasMore, nextOffset } }`
-- Implemented in: `apps/api/src/services/exerciseService.ts`, `apps/api/src/services/workoutSessionService.ts`
+- Purpose: one schema for progress and completion events on both the worker and the SSE stream.
+- Examples: `analysisStatusEventSchema` in `packages/common/src/validations/analysis.ts`, consumed in `apps/api/src/lib/progressBus.ts`.
 
 ## Entry Points
 
-**API Server:**
+**API server and worker:**
 
 - Location: `apps/api/src/index.ts`
-- Triggers: `node dist/index.js` (prod) / `tsx watch` (dev)
-- Responsibilities: Env validation, Prisma connect, Express listen, graceful SIGINT/SIGTERM shutdown
+- Triggers: `node dist/index.js` (`start` script after `tsup` build) or `tsx watch --env-file=.env src/index.ts` (`dev` script).
+- Responsibilities: connect Prisma, start BullMQ workers, create the Express app, listen on `env.port`, and register shutdown handlers (`lib/shutdown.ts`).
+- The worker is not a separate process. `SERVICE_NAME` (`apps/api/src/config/env.ts`) only sets the `service` field in log lines.
 
-**Native App:**
+**Express application:**
+
+- Location: `apps/api/src/app.ts` (`createApp`)
+- Middleware order: `helmet`, `cors` (from `CORS_ALLOWED_ORIGINS`), `express.json` (100 kb), `pino-http`, the `/api` router, a 404 handler, then `errorHandler`.
+
+**Route registry:**
+
+- Location: `apps/api/src/routes/index.ts`
+- Public: `/api/auth`, `/api/users`, `/api/exercises`, `/api/workout-plans`, `/api/recorded-sets`.
+- Internal: `/api/health`. `/api` OpenAPI routes are mounted only when `NODE_ENV` is not `production`.
+
+**Worker registry:**
+
+- Location: `apps/api/src/workers/index.ts`
+- Queues: `form-analysis` (`processAnalysisJob`, concurrency 5, job `analyze-capture`), `analysis-maintenance` (`processReapJob`, concurrency 1, repeatable `reap-stuck-analyses`) and `account-cleanup` (`processAccountCleanupJob`, concurrency 1, job `delete-user-files`, delayed 15 minutes; deletes a deleted user's R2 files).
+
+**Mobile app root:**
 
 - Location: `apps/native/app/_layout.tsx`
-- Triggers: `expo start`
-- Responsibilities: Root Stack navigator setup, `ThemeProvider` wrapping, `SafeAreaProvider`
+- Providers, outside in: `GestureHandlerRootView`, `QueryClientProvider`, `AuthProvider`, `ThemeProvider`, `SafeAreaProvider`, then a `Stack` with `(auth)` and `(main)` groups.
 
-**Web App:**
+**Auth gate:**
 
-- Location: `apps/web/app/layout.tsx`, `apps/web/app/page.tsx`
-- Triggers: `next dev` / `next build`
-- Responsibilities: Minimal Next.js 14 app router scaffold (largely a placeholder)
+- Location: `apps/native/app/(main)/_layout.tsx` mounts `AnalysisTrackerProvider` and the `AnalysisToast` for the whole main group. Login and register screens live in `apps/native/app/(auth)/`. The auth gate is not in this file.
+
+**Database package:**
+
+- Location: `packages/database/src/index.ts`. Consumed by `apps/api` only.
+
+## Architectural Constraints
+
+- **Threading:** Single Node.js event loop per process. The BullMQ analysis worker runs with concurrency 5 in the same process as the HTTP server, so heavy metrics work shares the event loop with request handling.
+- **Global state:** Module-level singletons: `provider` in `apps/api/src/lib/llm/index.ts`, `redisConnection` in `apps/api/src/lib/redis.ts`, `formAnalysisQueue` and `maintenanceQueue` in `apps/api/src/lib/queues/`, `subscriber` and `listeners` in `apps/api/src/lib/progressBus.ts`, `running` workers in `apps/api/src/workers/index.ts`, and the `server` handle in `apps/api/src/index.ts`. `apps/api/src/config/env.ts` parses the environment once at import time.
+- **Circular imports:** Not checked exhaustively. `services/recordedSetService.ts` imports `services/workoutPlanService.ts`.
+- **Pure metrics boundary:** `apps/api/src/metrics/` must stay free of I/O, Prisma, Redis and logger imports. This is verified by its unit tests under `apps/api/tests/unit/metrics/`.
+- **Env access:** all API configuration comes from `apps/api/src/config/env.ts`. The `process.env` reads in the API are confined to that file.
+- **Client is server-agnostic:** `apps/native` imports only `@repo/common` for shared shapes and does not import `@repo/db`.
+
+## Anti-Patterns
+
+### Direct Prisma call in a route module
+
+**What happens:** `apps/api/src/routes/health.ts` calls `getPrismaClient().$queryRaw` directly inside the route file.
+**Why it's wrong:** It bypasses the service layer that the rest of the API follows, so any health-specific logic or failure handling lives outside the layer that owns data access.
+**Do this instead:** Move the readiness probe into a small service (for example `services/healthService.ts`) and call it from the route, matching the other domains.
 
 ## Error Handling
 
-**Strategy:** Typed error class hierarchy; all async errors funnel to Express's global error handler via `asyncWrapper`
+**Strategy:** Throw typed errors in services and let Express 5 forward rejections to one handler.
 
 **Patterns:**
 
-- Services throw `ApiError` subclasses (`NotFoundError`, `ConflictError`, etc.) which carry the correct HTTP status code
-- `validateSchema` middleware returns 400 directly without throwing (does not forward to `errorHandler`)
-- `errorHandler` uses `error.status || 500` — custom errors are transparently mapped to HTTP status codes
-- Prisma-specific codes (e.g. `P2002` unique violation) are caught in services and re-thrown as typed errors
+- Services throw subclasses of `ApiError` from `apps/api/src/errors/`. `middlewares/errorHandler.ts` maps them to status codes and messages, and logs 5xx errors through `lib/logger.ts` as `{ err: error }`.
+- Input validation runs in `middlewares/validateSchema.ts` before controllers, returning a 400 (`BAD_REQUEST`) with messages built by `utils/zodErrorMessage.ts`.
+- Prisma error codes are mapped through `utils/prismaErrorCodes.ts`.
+- Worker failures: `workers/analysisProcessor.ts` throws `UnrecoverableError` from BullMQ for invalid or unsupported captures (`InvalidCaptureError`, `UnsupportedCaptureError`), which skips retries. Other errors retry with backoff. `onAnalysisJobFailed` writes the final FAILED state.
+- The client maps HTTP failures to `ApiError` in `apps/native/src/api/errors.ts`, and a 401 triggers `registerUnauthenticatedHandler` in `apps/native/src/api/client.ts`.
 
 ## Cross-Cutting Concerns
 
-**Logging:** `morgan("dev")` for HTTP request logging; `console.error` in `errorHandler` and startup. No structured logging library.
+**Logging:** `pino` via `apps/api/src/lib/logger.ts`, with `base` fields `service` and `env`. `pino-http` is mounted in `app.ts` and disabled under `test`. Workers log through `logger.child({ jobId, recordedSetId })`.
 
-**Validation:** Zod at the HTTP boundary via `validateSchema` middleware; env variables validated with Zod in `apps/api/src/config/env.ts` at startup.
+**Validation:** Zod schemas from `packages/common/src/validations/` are applied at the boundary by `validateSchema.ts`. The client reuses the same schemas.
 
-**Authentication:** Stateless JWT (HS256). Token payload contains `sub` (user UUID) and `role`. `req.user` is typed via Express namespace augmentation in `apps/api/src/types/express.d.ts`.
+**Authentication:** JWT Bearer tokens verified in `middlewares/auth/authentication.ts`; role checks in `middlewares/auth/authorization.ts`; `optionalAuth.ts` for routes that personalize when a token is present.
 
-**Database Schema:** Split Prisma schema files under `packages/database/prisma/models/` — one file per model plus `enums.prisma`. Prisma generates client into `packages/database/generated/prisma/`. UUIDs use `uuidv7()` PostgreSQL extension, internal PKs are `autoincrement()` integers.
+**Configuration:** Zod-validated in `apps/api/src/config/env.ts`. Test environment values are supplied inline from `apps/api/tests/unit/helpers/unitEnv.ts`.
+
+**Security headers and CORS:** `helmet` and `cors` in `apps/api/src/app.ts`.
 
 ---
 
-_Architecture analysis: 2026-03-21_
+*Architecture analysis: 2026-12-13*

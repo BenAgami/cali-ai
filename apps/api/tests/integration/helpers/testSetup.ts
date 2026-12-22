@@ -1,4 +1,4 @@
-import { Application } from "express";
+import type { Application } from "express";
 
 import { connectPrisma, getPrismaClient } from "@repo/db";
 
@@ -15,10 +15,12 @@ const cleanupDatabase = async (prisma: ReturnType<typeof getPrismaClient>) => {
   await prisma.userMilestone.deleteMany();
   await prisma.userGoal.deleteMany();
   await prisma.bodyMetric.deleteMany();
-  await prisma.workoutSession.deleteMany();
-  await prisma.workoutLog.deleteMany();
+  await prisma.poseCapture.deleteMany();
+  await prisma.recordedSet.deleteMany();
+  await prisma.workoutRun.deleteMany();
   await prisma.workoutExercise.deleteMany();
-  await prisma.workout.deleteMany();
+  await prisma.workoutPlan.deleteMany();
+  await prisma.workoutGeneration.deleteMany();
   await prisma.milestoneDefinition.deleteMany();
   await prisma.exercise.deleteMany();
   await prisma.refreshToken.deleteMany();

@@ -1,8 +1,8 @@
-import { Application } from "express";
+import type { Application } from "express";
 import { StatusCodes } from "http-status-codes";
 import jwt from "jsonwebtoken";
 
-import { getPrismaClient } from "@repo/db";
+import type { getPrismaClient } from "@repo/db";
 
 import { env } from "../../../src/config/env";
 import {
@@ -14,7 +14,7 @@ import { registerUser } from "../helpers/requestSender/authRequests";
 
 import {
   RegisterUserBuilder,
-  RegisterUserDto,
+  type RegisterUserDto,
 } from "../builders/registerUserBuilder";
 
 describe("GET /api/me", () => {
@@ -39,7 +39,7 @@ describe("GET /api/me", () => {
 
     const response = await getMyUser(app, token);
 
-    expect(response.status).toBe(200);
+    expect(response.status).toBe(StatusCodes.OK);
     expect(response.body.success).toBe(true);
     expect(response.body.data.uuid).toBe(user.uuid);
     expect(response.body.data.role).toBe(user.role);
@@ -59,8 +59,8 @@ describe("GET /api/me", () => {
   it("should return 401 if token is invalid", async () => {
     const response = await getMyUser(app, "invalid-token");
 
-    expect(response.status).toBe(StatusCodes.FORBIDDEN);
-    expect(response.body.message).toBe("Invalid token: jwt malformed");
+    expect(response.status).toBe(StatusCodes.UNAUTHORIZED);
+    expect(response.body.message).toBe("Invalid token");
   });
 
   it("should return 401 if token is expired", async () => {
@@ -72,6 +72,6 @@ describe("GET /api/me", () => {
     const response = await getMyUser(app, expiredToken);
 
     expect(response.status).toBe(StatusCodes.UNAUTHORIZED);
-    expect(response.body.message).toBe("Token expired: jwt expired");
+    expect(response.body.message).toBe("Token expired");
   });
 });

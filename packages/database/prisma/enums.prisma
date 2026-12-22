@@ -29,7 +29,7 @@ enum ExerciseType {
   STATIC_HOLD
 }
 
-enum SessionStatus {
+enum ProcessingStatus {
   PENDING
   PROCESSING
   COMPLETED
@@ -46,4 +46,22 @@ enum FindingSeverity {
   LOW
   MEDIUM
   HIGH
+}
+
+enum AnalysisStage {
+  QUEUED
+  ANALYZING_REPS
+  WRITING_FEEDBACK
+  COMPLETED
+}
+
+enum GenerationStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+}
+
+enum AnalysisOutcome {
+  SCORED
+  UNTRACKABLE
 }

@@ -1,6 +1,6 @@
 import { randomUUID } from "crypto";
 import bcrypt from "bcrypt";
-import { getPrismaClient, Role } from "@repo/db";
+import { type getPrismaClient, Role } from "@repo/db";
 
 import generateJwtToken from "../../../../src/utils/generateJwtToken";
 
@@ -15,7 +15,7 @@ export const createAdminUserWithToken = async (
       email: `admin-${suffix}@example.com`,
       fullName: "Admin User",
       username: `admin_${suffix}`,
-      password: hashedPassword,
+      passwordHash: hashedPassword,
       role: Role.ADMIN,
     },
   });

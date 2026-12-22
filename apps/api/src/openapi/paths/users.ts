@@ -1,10 +1,13 @@
-import { z } from "zod";
-
 import { registry } from "../registry";
 
 import {
   UpdateProfileBody,
   UpsertGoalBody,
+  BodyMetricBody,
+  AiConsentBody,
+  DeleteAccountBody,
+  SaveBodyMetricResponse,
+  AiConsentResponse,
   UserProfileResponse,
   UpdateProfileResponse,
   GoalResponse,
@@ -86,21 +89,68 @@ registry.registerPath({
 });
 
 registry.registerPath({
-  method: "get",
-  path: "/users/{uuid}",
+  method: "post",
+  path: "/users/me/body-metrics",
   tags: ["Users"],
-  summary: "Get a user profile by UUID",
+  summary: "Save height and weight for the current user",
   security: [bearerAuth],
   request: {
-    params: z.object({
-      uuid: z.uuid().openapi({ description: "User UUID (v7)" }),
-    }),
+    body: {
+      required: true,
+      content: { "application/json": { schema: BodyMetricBody } },
+    },
   },
   responses: {
-    200: successResponse(UserProfileResponse, "User profile"),
-    400: errorResponse("Invalid UUID"),
+    201: successResponse(SaveBodyMetricResponse, "Body metrics saved"),
+    200: successResponse(
+      SaveBodyMetricResponse,
+      "Body metrics unchanged, no new row created",
+    ),
+    400: errorResponse("Validation error"),
     401: errorResponse("Unauthorized"),
-    404: errorResponse("User not found"),
     500: errorResponse("Internal server error"),
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/users/me/ai-consent",
+  tags: ["Users"],
+  summary: "Record acceptance of the AI privacy notice",
+  security: [bearerAuth],
+  request: {
+    body: {
+      required: true,
+      content: { "application/json": { schema: AiConsentBody } },
+    },
+  },
+  responses: {
+    200: successResponse(AiConsentResponse, "AI consent recorded"),
+    400: errorResponse("Validation error"),
+    401: errorResponse("Unauthorized"),
+    500: errorResponse("Internal server error"),
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/users/me/deletion",
+  tags: ["Users"],
+  summary: "Permanently delete the current user's account and data",
+  security: [bearerAuth],
+  request: {
+    body: {
+      required: true,
+      content: { "application/json": { schema: DeleteAccountBody } },
+    },
+  },
+  responses: {
+    204: { description: "Account deleted" },
+    400: errorResponse("Validation error"),
+    401: errorResponse("Unauthorized"),
+    403: errorResponse("Incorrect password"),
+    429: errorResponse("Too many attempts"),
+    500: errorResponse("Internal server error"),
+    503: errorResponse("Cleanup queue unavailable; nothing was deleted"),
   },
 });

@@ -1,224 +1,281 @@
+---
+last_mapped_commit: fe3944130331739eb0734d4fc37120f342b5ab39
+last_mapped_at: 2026-12-13
+---
 # Codebase Concerns
 
-**Analysis Date:** 2026-03-21
+**Analysis Date:** 2026-12-13
 
 ## Tech Debt
 
-**Error handler uses `any` type and is marked for enhancement:**
+**Workout plan generation runs inside the HTTP request:**
 
-- Issue: `errorHandler.ts` typed its `error` parameter as `any` and carries a `// TODO: Enhanced Error Handling` comment. It uses raw `console.error`, exposes no error codes in the response body, and does nothing different for production vs development (stack traces could leak in prod).
-- Files: `apps/api/src/middlewares/errorHandler.ts`
-- Impact: Clients receive only a status code and message string with no machine-readable error code. Error payloads are inconsistent across the API (Zod errors include `details`, all other errors do not).
-- Fix approach: Add a structured `{ success, message, code, details? }` shape for all errors; gate stack trace logging to non-production environments; replace `any` with `unknown` and narrow explicitly.
+- Issue: Form analysis is queued through BullMQ, but AI workout generation runs synchronously in the request (by design, see `docs/architecture.md`). The server deadline is `AI_GENERATION_DEADLINE_MS` (default 60000 ms); the native call passes `GENERATE_TIMEOUT_MS` (75 s) in `apps/native/src/api/endpoints/workoutPlans.ts`, so the client outlasts it.
+- Files: `apps/api/src/services/workoutGenerationService.ts`, `apps/api/src/config/env.ts`, `apps/native/src/api/endpoints/workoutPlans.ts`
+- Impact: A request holds a connection for up to a minute. If the client disconnects (app backgrounded), the server keeps spending LLM budget, and the two timeouts must stay ordered when either changes.
+- Fix approach: Acceptable at current scale. Move generation onto a queue with the analysis status-event pattern if generation latency or volume grows.
 
-**Health check is a bare stub:**
+**Refresh tokens and captured keypoints are never purged:**
 
-- Issue: `GET /api/health` always returns `{ status: "ok" }` with a `// TODO: Enhanced Health Checks (Readiness Checks)` comment. There is no database connectivity probe or dependency liveness check.
-- Files: `apps/api/src/routes/health.ts`
-- Impact: Deployment orchestrators (Kubernetes, ECS) that rely on readiness probes will report the service healthy even when the database is unreachable. A crashed Prisma connection would not be detected until an actual request fails.
-- Fix approach: Query `prisma.$queryRaw\`SELECT 1\`` inside the health handler and return 503 if it throws.
+- Issue: No job deletes expired or revoked `RefreshToken` rows. `PoseCapture.keypoints` (Bytes) is kept for every recorded set. The only deletes are for findings, workout exercises and workout runs.
+- Files: `packages/database/prisma/models/refresh-token.prisma`, `packages/database/prisma/models/pose-capture.prisma`, `apps/api/src/workers/reaperProcessor.ts` (the reaper fails stuck runs and deletes abandoned `PENDING` sets with no capture, but purges nothing else)
+- Impact: Unbounded table growth. Pose data is retained indefinitely, and recording a set no longer passes the AI consent gate, so the only notice that mentions stored keypoints is the one shown for workout generation. After analysis nothing reads the keypoints; only the first run and a retry of a failed set (`restartRun`) do.
+- Fix approach: Add a maintenance job next to `processReapJob` that deletes expired refresh tokens. Keypoint retention is an open decision to settle before launch (2026-12-14, when Phase 5.1 was removed): either opt-in consent (DATA-01, DATA-02, now v2) or deletion after analysis, keeping a failed set's keypoints for its retry window.
 
-**`asyncWrapper` typed with `Function`:**
+**Logging rule violations:**
 
-- Issue: `asyncHandler` accepts its parameter as the bare `Function` type instead of the typed Express handler signature.
-- Files: `apps/api/src/utils/asyncWrapper.ts`
-- Impact: TypeScript will not catch mismatched handler signatures at compile time. A handler with a wrong signature will silently compile and fail at runtime.
-- Fix approach: Type the parameter as `(req: Request, res: Response, next: NextFunction) => Promise<unknown>`.
+- Issue: `apps/api/src/config/env.ts` calls `console.error` on startup validation failure. CLAUDE.md forbids console logging in `apps/api/src`. Separately, `packages/database/src/prisma.ts` calls `console.log` on disconnect (outside the rule's scope, but it bypasses the structured logger).
+- Files: `apps/api/src/config/env.ts` (lines 115-116), `packages/database/src/prisma.ts` (`disconnectPrisma`)
+- Impact: Minor. The startup message is justified because the logger depends on env, but it still breaks the stated rule.
+- Fix approach: Keep the startup failure path, but document the exception in the rule or write to `process.stderr` explicitly. Route the Prisma disconnect message through the API logger or drop it.
 
-**Dual `status` / `statusCode` on `ApiError`:**
+**Duplicated hard-coded route strings in the native client:**
 
-- Issue: `ApiError` stores the HTTP status in two redundant properties (`status` and `statusCode`) with an assignment trick (`this.status = this.statusCode = status`). The error handler reads `error.status`, making `statusCode` unused dead code.
-- Files: `apps/api/src/errors/ApiError.ts`, `apps/api/src/middlewares/errorHandler.ts`
-- Impact: Confusing to maintain; any future consumer that reads `statusCode` will get the correct value by accident rather than design.
-- Fix approach: Remove the `statusCode` property or alias it via a getter.
+- Issue: `apps/native/src/api/client.ts` hard-codes `"/api/auth/refresh"` while `apps/native/src/constants/routes.ts` is the route table.
+- Files: `apps/native/src/api/client.ts` (line 143), `apps/native/src/constants/routes.ts`
+- Impact: A route rename would break refresh silently.
+- Fix approach: Import the refresh path from `constants/routes.ts`.
 
-**Username generation uses non-atomic retry loop:**
+**Lint escape hatches in the native app:**
 
-- Issue: `generateUniqueUsername` in `UserService` executes up to 10 sequential `findUnique` queries to probe for an available username, then relies on a Prisma `P2002` unique constraint fallback if all 10 checks are exhausted in a race. Each check is a separate round-trip to the database.
-- Files: `apps/api/src/services/userService.ts`
-- Impact: Under concurrent registrations with the same email prefix, the non-atomic check-then-insert pattern can still cause duplicate username collisions not caught by the retry loop, falling through to a thrown `ConflictError` that leaks the username collision detail to the user.
-- Fix approach: Use a DB-generated sequence or a UUID suffix for usernames, or use an `INSERT ... ON CONFLICT` (upsert) pattern so uniqueness is enforced atomically.
+- Issue: `useWorkoutPlanExecution.ts` disables `react-hooks/exhaustive-deps`. `apps/native/src` has five `console.*` calls.
+- Files: `apps/native/src/hooks/useWorkoutPlanExecution.ts` (line 54)
+- Impact: Stale-closure bugs in the execution hook would go unnoticed by the linter.
+- Fix approach: List the missing dependencies (or wrap them in refs) in the execution hook.
 
-**`catch (error: any)` in `userService.register`:**
+**Environment example drift:**
 
-- Issue: The Prisma error catch block casts `error` to `any` to access `error.code` and `error.meta`. This is fragile against Prisma version changes that alter internal error shapes.
-- Files: `apps/api/src/services/userService.ts`
-- Impact: If Prisma changes its error shape, the check silently fails and the raw Prisma error propagates to the client.
-- Fix approach: Import and use `Prisma.PrismaClientKnownRequestError` and narrow with `instanceof`.
+- Issue: `apps/api/.env.example` sets `JWT_EXPIRES_IN="1h"`, but `apps/api/src/config/env.ts` defaults to `15m`.
+- Files: `apps/api/.env.example`, `apps/api/src/config/env.ts`
+- Impact: Developers test with a different token lifetime than production defaults.
+- Fix approach: Align the example with the schema default, or note the intentional difference.
 
----
+## Known Bugs
+
+**4xx errors without a code are labelled `INTERNAL_ERROR`:**
+
+- Symptoms: The error handler sets `code` to `"INTERNAL_ERROR"` whenever the thrown error has no string `code`. `ApiError`'s `code` is optional, and most typed 4xx errors are thrown without one (for example `ConflictError(ONLY_FAILED_RETRYABLE_MESSAGE)` in `restartRun`), so a client gets a 409 or 404 whose `code` says internal error.
+- Files: `apps/api/src/middlewares/errorHandler.ts`, `apps/api/src/errors/ApiError.ts`
+- Trigger: Any typed 4xx error thrown without a code.
+- Workaround: Clients key off the HTTP status and `message`; the native app branches on `code` only for the errors that set one.
 
 ## Security Considerations
 
-**CORS configured to accept all origins:**
+**Rate limiting is per process, IP-based and incomplete:**
 
-- Risk: `cors({ origin: true, credentials: true })` reflects any incoming `Origin` header and allows credentials. This effectively disables CORS protection and permits any web page to make authenticated requests to the API.
-- Files: `apps/api/src/app.ts`
-- Current mitigation: None beyond JWT requirement on protected routes.
-- Recommendations: Set `origin` to an explicit allowlist (e.g., `['https://app.example.com']`) before any public deployment. Never use `origin: true` with `credentials: true` in production.
+- Risk: `authRateLimiter` uses `express-rate-limit` with its default in-memory store. It applies only to `/auth/register` and `/auth/login`, not to `/auth/refresh` or `/auth/logout`. The app does not set `trust proxy`, so behind a load balancer every client may share one IP key.
+- Files: `apps/api/src/middlewares/rateLimiters/auth.ts`, `apps/api/src/routes/auth.ts`, `apps/api/src/app.ts`
+- Current mitigation: 10 requests per 15 minutes per key on register and login.
+- Recommendations: Set `trust proxy` to the real hop count, back the limiter with Redis when running more than one API instance, and add limits to refresh.
 
-**No rate limiting on authentication endpoints:**
+**Access tokens cannot be revoked:**
 
-- Risk: `POST /api/users/login` and `POST /api/users/register` have no request rate limiting. Brute-force attacks against passwords and credential enumeration via timing differences are unrestricted.
-- Files: `apps/api/src/routes/user.ts`, `apps/api/src/app.ts`
-- Current mitigation: None.
-- Recommendations: Apply `express-rate-limit` or similar on auth routes before production deployment.
+- Risk: Access tokens are stateless JWTs. Role changes and logout take effect only after expiry (`JWT_EXPIRES_IN`, default 15 minutes). Logout revokes only the refresh token.
+- Files: `apps/api/src/utils/generateJwtToken.ts`, `apps/api/src/middlewares/auth/authentication.ts`, `apps/api/src/services/refreshTokenService.ts`
+- Current mitigation: Short default lifetime.
+- Recommendations: Keep the lifetime short, and check user status or a token version for sensitive routes.
 
-**No token revocation / refresh token mechanism:**
+**Avatar uploads are not bounded and avatar URLs are not restricted:**
 
-- Risk: Issued JWTs are valid until expiry (`JWT_EXPIRES_IN`, defaulting to `"1h"`). There is no refresh token flow and no revocation list. A stolen token cannot be invalidated before it expires.
-- Files: `apps/api/src/utils/generateJwtToken.ts`, `apps/api/src/middlewares/authentication.ts`
-- Current mitigation: Short default expiry (`1h`).
-- Recommendations: Implement a refresh token stored in an HTTP-only cookie and a token revocation mechanism (e.g., Redis blocklist) before production.
+- Risk: `UserService.getAvatarUploadUrl` signs a 5-minute PUT with only `ContentType: image/jpeg`. The content length is not signed, so the size is unbounded. `updateProfile` accepts any `z.url()` for `avatarUrl`, so a user can point the profile at any external host, which enables tracking and unvetted content. Replaced avatar objects are never deleted.
+- Files: `apps/api/src/services/userService.ts` (`getAvatarUploadUrl`), `packages/common/src/validations/user.ts` (line 24), `apps/api/src/routes/user.ts`
+- Current mitigation: Presigned URLs expire after 300 seconds and are scoped to a per-user key prefix.
+- Recommendations: Sign `ContentLength` with a max, require `avatarUrl` to begin with `https://${R2_PUBLIC_DOMAIN}/avatars/${uuid}/`, and delete the previous object on change.
 
-**`GET /api/users/:uuid` is unauthenticated:**
+**Stack traces and dev surfaces depend on `NODE_ENV` defaulting to development:**
 
-- Risk: Any caller can enumerate any user's profile (email, full name, role, username) by probing UUIDs. The route applies `validateSchema` but no `authenticateToken` middleware.
-- Files: `apps/api/src/routes/user.ts`
-- Current mitigation: UUIDv7 space is large, making random guessing slow but not impossible if UUIDs are ever leaked.
-- Recommendations: Add `authenticateToken` to `GET /:uuid` and decide whether non-admin users should be allowed to fetch other users' profiles. Consider returning a reduced public profile shape.
+- Risk: `env.ts` defaults `NODE_ENV` to `development`. In that mode `errorHandler` returns `error.stack` in the response body, the OpenAPI routes are mounted (`apps/api/src/routes/index.ts`), and the pino pretty transport is enabled. A deployment that forgets `NODE_ENV` exposes all of these.
+- Files: `apps/api/src/config/env.ts`, `apps/api/src/middlewares/errorHandler.ts`, `apps/api/src/routes/index.ts`, `apps/api/src/lib/logger.ts`
+- Current mitigation: Production checks require `ANTHROPIC_API_KEY` only when `NODE_ENV=production`.
+- Recommendations: Make `NODE_ENV` required in production images, or invert the default so production is the safe fallback.
 
-**`includeInactive` exercises flag is unauthenticated and unguarded:**
+**Redis URL falls back to localhost:**
 
-- Risk: `GET /api/exercises?includeInactive=true` exposes inactive (unpublished) exercises to any unauthenticated caller.
-- Files: `apps/api/src/controllers/exercise.ts`, `apps/api/src/routes/exercise.ts`
-- Current mitigation: None.
-- Recommendations: Gate `includeInactive=true` behind the `authorize(Role.ADMIN)` middleware.
+- Risk: `REDIS_URL` defaults to `redis://localhost:6379` with no auth. A missing variable in a deployed environment silently points the queue at localhost.
+- Files: `apps/api/src/config/env.ts`
+- Current mitigation: None beyond the production `ANTHROPIC_API_KEY` check.
+- Recommendations: Require `REDIS_URL` when `NODE_ENV=production`, as is done for the API key.
 
-**`morgan("dev")` is active in production build:**
+**Goal text is interpolated into the LLM prompt:**
 
-- Risk: `morgan("dev")` is applied unconditionally in `createApp()`. The `dev` format logs full request URLs and response times to stdout in production, potentially leaking sensitive path parameters.
-- Files: `apps/api/src/app.ts`
-- Current mitigation: None.
-- Recommendations: Switch to `morgan("combined")` for non-development environments, or gate it: `if (env.runtimeEnv !== 'production')`.
+- Risk: `goalText` is inserted between `<goal>` tags without escaping. A value containing `</goal>` can close the delimiter early.
+- Files: `apps/api/src/prompts/workoutPlanPrompt.ts` (`buildUserTurn`)
+- Current mitigation: The system prompt says to ignore instructions inside `<goal>`. Output is validated against the exercise catalog by `apps/api/src/utils/validateGeneratedPlan.ts`.
+- Recommendations: Strip or escape the closing tag before interpolation.
 
----
+**Refresh endpoint accepts tokens from the body only:**
 
-## Missing Critical Features
-
-**AI service integration does not exist:**
-
-- Problem: The architecture doc describes a Backend → AI Service HTTP call for video analysis, but there is no AI service client, no video upload handler, no multipart parsing, no `multer` dependency, and no code for transitioning a `WorkoutSession` from `PENDING` to `PROCESSING`/`COMPLETED`/`FAILED`. The `processingStatus` field is always `PENDING` after session creation.
-- Blocks: The core product feature (form analysis feedback) cannot function. Sessions are created but never analyzed.
-
-**Native app auth screens have no API integration:**
-
-- Problem: Both `login.tsx` and `register.tsx` in `apps/native` contain `handleSignIn` and `handleSignUp` handlers that only call `console.log` with stub comments. No API calls are made.
-- Files: `apps/native/app/(auth)/login.tsx`, `apps/native/app/(auth)/register.tsx`
-- Blocks: The mobile app cannot authenticate users.
-
-**Google Sign-In button is a non-functional placeholder:**
-
-- Problem: `GoogleSignInButton` renders and accepts an `onPress` prop, but both `handleGoogleSignIn` implementations in login and register screens only call `console.log`. There is no OAuth flow, no backend OAuth endpoint, and no expo-auth-session integration.
-- Files: `apps/native/app/(auth)/login.tsx`, `apps/native/app/(auth)/register.tsx`, `packages/ui/src/auth/GoogleSignInButton.tsx`
-- Blocks: Social sign-in cannot work.
-
-**`Remember Me` toggle has no effect:**
-
-- Problem: The `rememberMe` state in the login screen is passed to `console.log` only. There is no persistent token storage (AsyncStorage, SecureStore) wired to this toggle.
-- Files: `apps/native/app/(auth)/login.tsx`
-
-**No video upload endpoint:**
-
-- Problem: The `WorkoutSession` schema stores video metadata fields (`videoDurationSec`, `videoFps`, `videoWidth`, `videoHeight`, `videoSizeBytes`) but there is no `POST /api/sessions/:id/video` or equivalent endpoint to receive or process an actual video file.
-- Files: `apps/api/src/routes/session.ts`, `apps/api/src/services/workoutSessionService.ts`
-- Blocks: The primary data-collection path (video → analysis) is incomplete.
-
-**Milestone and body metric APIs do not exist:**
-
-- Problem: The database schema has fully defined `milestone_definitions`, `user_milestones`, `body_metrics`, and `user_goals` tables with indexes, but there are zero API routes, controllers, or services for these entities.
-- Files: `apps/api/src/routes/` (no milestone, body metric, or goal route files)
-- Blocks: Progress tracking and milestone features are inaccessible.
-
----
-
-## Fragile Areas
-
-**Test isolation relies on full table wipe per test suite:**
-
-- Files: `apps/api/tests/integration/helpers/testSetup.ts`
-- Why fragile: `teardownIntegrationTest` deletes all rows in explicit dependency order across every table. If a new table is added without updating this list, its rows will accumulate across test runs and can cause false passes or false failures due to stale data.
-- Safe modification: Add each new Prisma model to the `cleanupDatabase` deletion list in the correct cascade order, or switch to Prisma migrations with a `--reset` in `globalSetup.ts` (which already exists).
-
-**`getPrismaClient()` will throw if called before `connectPrisma()`:**
-
-- Files: `packages/database/src/prisma.ts`
-- Why fragile: Services call `getPrismaClient()` via a getter on every method invocation. If any service method is called before the server's `startServer()` function awaits `connectPrisma()`, the error surfaces as an uncaught throw inside a request handler, bypassing `asyncHandler`.
-- Safe modification: Ensure `connectPrisma` is always awaited before `createApp` is called in both production (`apps/api/src/index.ts`) and test (`testSetup.ts`).
-
-**`videoSizeBytes` BigInt serialization is manual:**
-
-- Files: `apps/api/src/controllers/workoutSession.ts`
-- Why fragile: `JSON.stringify` cannot serialize `BigInt` natively. The `serializeSession` helper manually converts `videoSizeBytes` to `Number`. As more BigInt fields are potentially added, each one must be individually handled. `Number(BigInt)` also silently loses precision for values above `Number.MAX_SAFE_INTEGER`.
-- Safe modification: Add a global Express JSON replacer or a Prisma response transformer that converts all `BigInt` fields to strings.
-
----
+- Risk: `/auth/refresh` and `/auth/logout` take the raw refresh token in the JSON body and are not rate-limited. A stolen refresh token can be brute-forced only by guessing a 256-bit value, so the practical risk is low, but abuse traffic is unthrottled.
+- Files: `apps/api/src/routes/auth.ts`, `apps/api/src/controllers/auth.ts`
+- Current mitigation: Refresh tokens are stored as SHA-256 hashes.
+- Recommendations: Add the limiter to these routes.
 
 ## Performance Bottlenecks
 
-**`listSessions` joins exercise via relation filter without direct index:**
+**Form metrics run on the API event loop:**
 
-- Problem: When filtering by `exerciseCode`, `workoutSessionService.listSessions` uses a nested relation filter `{ exercise: { code: normalizedExerciseCode } }`. Prisma translates this to a JOIN or subquery against the `exercises` table, then applies the composite index `idx_sessions_user_exercise_performed_at_desc` on `(user_id, exercise_id, performed_at)`. The filter traverses by code string rather than by pre-resolved `exercise_id`.
-- Files: `apps/api/src/services/workoutSessionService.ts`
-- Improvement path: Resolve `exercise_id` by code first (as done in `createSession`), then filter `WHERE user_id = ? AND exercise_id = ?` to hit the composite index directly.
+- Problem: `apps/api/src/index.ts` starts the BullMQ workers in the same process as the HTTP server. `computeFormMetrics` is synchronous, so each capture blocks request handling and SSE heartbeats for its duration.
+- Files: `apps/api/src/workers/analysisProcessor.ts` (`measureCapture`), `apps/api/src/metrics/computeFormMetrics.ts`, `apps/api/src/index.ts`
+- Cause: Synchronous geometry over the full keypoint series, with `ANALYSIS_WORKER_CONCURRENCY = 5` in one process.
+- Improvement path: Run the worker as a separate process (the `SERVICE_NAME=worker` setting already exists in `env.ts`), or move metrics to a worker thread.
 
-**Username uniqueness probe is N sequential DB queries:**
+**Every status change re-reads the row and publishes:**
 
-- Problem: `generateUniqueUsername` can issue up to 10 sequential `findUnique` queries before succeeding or giving up.
-- Files: `apps/api/src/services/userService.ts`
-- Improvement path: Append a UUID or timestamp suffix instead of random digits; use a DB sequence; or use `INSERT ... ON CONFLICT DO UPDATE` to generate a username in a single query.
+- Problem: `AnalysisStateService.publishSnapshot` runs a `findUnique` on each stage change and each terminal transition, plus a Redis publish per event.
+- Files: `apps/api/src/services/analysisStateService.ts`
+- Cause: Snapshot is re-fetched instead of using the values just written.
+- Improvement path: Build the event from the data already in hand in `advanceStage`, `completeRunWithResult` and `failRun`.
 
----
+**Keypoints stored as Postgres Bytes:**
 
-## Test Coverage Gaps
+- Problem: Each capture is a gzip blob in `pose_captures.keypoints`, read in full by the worker and by any row query that includes it.
+- Files: `packages/database/prisma/models/pose-capture.prisma`, `apps/api/src/services/analysisStateService.ts` (`getCaptureForJob`)
+- Cause: No object storage for captures, so the database carries the payload.
+- Improvement path: Store captures in R2 (already configured for avatars) and keep a key on the row.
 
-**No unit tests anywhere:**
+**Unbounded SSE connections:**
 
-- What's not tested: Service-layer logic (username generation collision path, email normalization, Prisma error wrapping), middleware logic (authorization role checks), utility functions (`generateJwtToken`, `zodErrorMessage`).
-- Risk: Edge cases in business logic change silently without failing tests.
-- Priority: Medium — integration tests cover the happy paths, but internal branching and error normalization are uncovered.
+- Problem: `openSseStream` has no limit on concurrent streams per user or per process. Each stream holds a response open with a 15-second heartbeat.
+- Files: `apps/api/src/lib/sse.ts`, `apps/api/src/services/analysisStreamService.ts`
+- Cause: No connection accounting.
+- Improvement path: Cap streams per user and close streams that have been open past the analysis stuck timeout.
 
-**`GET /api/users/:uuid` has no auth coverage:**
+## Fragile Areas
 
-- What's not tested: The route returns 200 to any unauthenticated caller. There is no test confirming or denying this behavior.
-- Files: `apps/api/tests/integration/users/getUserByUuid.test.ts`
-- Priority: High.
+**Module-level side effects on import:**
 
-**`includeInactive` parameter on exercises is not tested:**
+- Files: `apps/api/src/config/env.ts` (parses `process.env` and throws on import), `apps/api/src/lib/redis.ts` (opens connections on import), `apps/api/src/lib/queues/` (creates queues on import), `apps/api/src/lib/llm/index.ts` (caches a provider)
+- Why fragile: Importing any module that reaches `queues/` or `redis.ts` opens Redis connections. Unit tests have to mock these modules to stay free of I/O.
+- Safe modification: Keep new I/O behind factory functions or lazy getters, the same way `getPrismaClient()` is used.
+- Test coverage: Unit tests mock them, but there is no test that proves a unit test cannot reach Redis.
 
-- What's not tested: No test asserts that inactive exercises are hidden from unauthenticated callers, nor that they are visible when `includeInactive=true` is passed.
-- Files: `apps/api/tests/integration/exercises/listExercises.test.ts`
-- Priority: Medium.
+**Analysis state machine spans five files:**
 
-**Session listing `exerciseCode` filter edge cases not tested:**
+- Files: `apps/api/src/services/analysisStateService.ts`, `apps/api/src/services/captureService.ts`, `apps/api/src/services/analysisStreamService.ts`, `apps/api/src/workers/analysisProcessor.ts`, `apps/api/src/workers/reaperProcessor.ts`, `apps/api/src/utils/analysisProgress.ts`
+- Why fragile: Stage order, progress percentages and terminal rules are split between the worker, the stream and the reaper. The stream drops non-terminal events with lower percentages (`streamProgressToSink`), so a bad ordering elsewhere is hidden.
+- Safe modification: Change `progressPercent` and the status event schema in `packages/common` together, then update `analysisStateService` and the integration tests in `apps/api/tests/integration/recordedSetAnalysis/`.
+- Test coverage: Integration tests cover the flow end to end; there is no test for a Redis outage during publish.
 
-- What's not tested: Filtering by an exercise code that belongs to a different user's session; filtering with an inactive code; pagination combined with filter.
-- Files: `apps/api/tests/integration/sessions/listSessions.test.ts`
-- Risk: Cross-user data leakage in filtered list views.
-- Priority: High.
+**Stuck-run budget is coupled to several env values:**
 
-**Native app has zero tests:**
+- Files: `apps/api/src/config/env.ts` (`ANALYSIS_COMPUTE_MARGIN_MS`, `ANALYSIS_MAX_PROCESSING_MS`, cross-field `superRefine`), `apps/api/src/lib/queues/`, `apps/api/src/workers/reaperProcessor.ts`
+- Why fragile: `ANALYSIS_STUCK_TIMEOUT_MS` must exceed the retry budget, and the reaper interval adds to it. Raising `ANALYSIS_MAX_ATTEMPTS` without re-checking the budget fails startup.
+- Safe modification: Change the constants and the `superRefine` checks together, and update `apps/api/.env.example`.
 
-- What's not tested: All React Native screens and components in `apps/native/`.
-- Priority: Low (pre-integration, no backend calls wired yet).
+**Rubric and metrics versioning:**
 
----
+- Files: `apps/api/src/metrics/rubrics/index.ts` (`RUBRIC_VERSION = "rubric-v2"`), `apps/api/src/metrics/rubrics/*.ts`, `apps/api/scripts/form-calibration/run.ts`
+- Why fragile: CLAUDE.md says rubric values change only with a version bump and that calibration evidence lives in `05-CALIBRATION.md`. Neither `05-RUBRICS.md` nor `05-CALIBRATION.md` is among the tracked files, so the calibration basis for thresholds is not in the repo.
+- Safe modification: Bump `RUBRIC_VERSION` for any threshold change and re-run `apps/api/scripts/form-calibration/run.ts`. Restore or locate the calibration document before changing thresholds.
+
+**Request validation mutates Express request objects:**
+
+- Files: `apps/api/src/middlewares/validateSchema.ts`
+- Why fragile: `query` is replaced with `Object.defineProperty`, a workaround for Express 5 where `req.query` is a getter. Any middleware that reads `req.query` before validation sees the raw value.
+- Safe modification: Keep validation first in every route chain, as `routes/recordedSetAnalysis.ts` does.
+
+**Stored feedback and the worker depend on `recordedSetId` as the seed:**
+
+- Files: `apps/api/src/workers/analysisProcessor.ts` (`composeFeedback` call), `apps/api/src/metrics/composeFeedback.ts`
+- Why fragile: Template selection is deterministic only because the seed is the recorded set id. Changing the seed scheme changes wording for existing sets on retry.
+- Safe modification: Keep the seed stable, or bump the template version with the rubric version.
+
+**Native app fails at import without its API base:**
+
+- Files: `apps/native/src/api/client.ts`
+- Why fragile: `EXPO_PUBLIC_API_BASE_URL` is read at module load and throws if missing, so any screen importing the client crashes at startup with no screen-level message.
+- Safe modification: Validate the variable in one place at app start and show an error screen.
+
+## Scaling Limits
+
+**Daily analysis and generation caps:**
+
+- Current capacity: `FORM_ANALYSIS_DAILY_CAP` default 15 (max 30), `FORM_ANALYSIS_DAILY_RETRY_CAP` default 5 (max 10), `AI_GENERATION_DAILY_CAP` default 10 (max 20).
+- Limit: Caps are enforced per user by counting rows in a rolling 24-hour window. Each count scans the user's rows, and the analysis cap joins through `recorded_sets`.
+- Scaling path: Index `pose_captures` by `created_at` with the recorded set's user, or keep a per-day counter row.
+
+**Single BullMQ concurrency per process:**
+
+- Current capacity: 5 analysis jobs per process (`ANALYSIS_WORKER_CONCURRENCY`) and 1 maintenance job.
+- Limit: The worker shares the HTTP process, so throughput rises only with more API instances, each of which also raises the rate-limit state problem described above.
+- Scaling path: Separate the worker process and scale it on queue depth.
+
+**Redis for the progress bus:**
+
+- Current capacity: One subscriber connection per API process (`subscriber` in `apps/api/src/lib/progressBus.ts`) plus one publisher connection.
+- Limit: Each process holds all channel subscriptions. Redis pub/sub has no delivery guarantee, so an event published during a reconnect is lost. The stream falls back to a snapshot only when it first connects.
+- Scaling path: Add a periodic snapshot refresh to the SSE stream, or use Redis Streams.
 
 ## Dependencies at Risk
 
-**Yarn Classic (v1.22.19) is end-of-life:**
+**Anthropic SDK model defaults:**
 
-- Risk: Yarn 1.x is no longer receiving security updates. The monorepo is locked to it via `packageManager: "yarn@1.22.19"`.
-- Impact: Potential unpatched vulnerabilities in the package resolution chain; incompatibility with future workspace tooling.
-- Migration plan: Migrate to Yarn Berry (v4) or switch to `pnpm` which has first-class Turborepo support.
+- Risk: `LLM_MODEL_PRIMARY` and `LLM_MODEL_FALLBACK` default to `claude-sonnet-5-5` in `apps/api/src/config/env.ts`. Model identifiers change, and a retired ID fails every generation.
+- Impact: Workout generation returns `UNAVAILABLE` with no fallback if both IDs are retired.
+- Migration plan: Pin model IDs per environment, and verify each ID against the current Anthropic model list before release.
 
-**`@prisma/adapter-pg` requires explicit Postgres driver management:**
+**`react-native-vision-camera`, `react-native-worklets-core` and `react-native-mediapipe-posedetection`:**
 
-- Risk: The driver adapter pattern (`PrismaPg`) is relatively new and requires careful connection string and pool management. Both the seed script and the prisma client init re-create the adapter manually, with no pooling configuration.
-- Files: `packages/database/src/prisma.ts`, `packages/database/prisma/seed.ts`
-- Impact: Under concurrent load, the default `pg` connection defaults may be too low (default max pool: 10). No pool sizing is configured anywhere.
-- Migration plan: Add explicit `max`, `idleTimeoutMillis`, and `connectionTimeoutMillis` parameters to `PrismaPg` initialization.
+- Risk: Native modules that require a custom dev build (see `apps/native/app.json` and the EAS config). Upgrades are coupled to Expo SDK upgrades.
+- Impact: Camera and pose detection break on any SDK bump that is not matched by the native module versions.
+- Status: Verified on Expo SDK 57 / React Native 0.86 (2026-12-16), in a `development` build. `react-native-worklets-core` 1.6.3 has unreleased packaging fixes for React Native 0.83 (PRs #270 and #273); the `development` builds are not affected, and a `preview` build has not been tried.
+- Blocker for SDK 58 (checked 2026-12-15): React Native 0.88 removed `RCTCxxBridge`, which worklets-core 1.6.3 (margelo/react-native-worklets-core#283) and vision-camera 4.7.3 (`ios/FrameProcessors/VisionCameraInstaller.mm`) both use. No released version of worklets-core fixes it, and vision-camera 5 drops worklets-core, which mediapipe-posedetection 0.4.0 needs.
+- Migration plan: Upgrade through the `upgrading-expo` flow and rebuild the dev client before testing pose capture.
+
+## Missing Critical Features
+
+**No account data export:**
+
+- Problem: No export route exists for user data, including biometric pose captures. Account deletion is in place (`POST /api/users/me/deletion`, #78).
+- Blocks: Privacy-notice commitments on data access.
+
+**Store requirements for account deletion are incomplete:**
+
+- Problem: There is no public web page to request deletion, no privacy policy, and the Play Console data deletion questions are unanswered.
+- Blocks: The store release (#85).
+
+**Health check covers the database only:**
+
+- Problem: `apps/api/src/routes/health.ts` runs `SELECT 1` against Postgres and nothing else. Redis and R2 reachability are not reported, so a broken queue still returns `status: "ok"`.
+- Blocks: Reliable alerting on queue outages and rollout gating that depends on queue health.
+
+**The app has no tested release build:**
+
+- Problem: The `preview` and `production` EAS environments have no `EXPO_PUBLIC_API_BASE_URL`, and `.env` is not in git, so EAS builds do not get it. The app throws at launch without it (checked 2026-12-16). The API is also served only over `http` on the local network, and Android 9 and later block plain `http` in release builds by default.
+- Blocks: Giving the app to users, and the `v0.6.0` release of the Expo SDK 57 upgrade. The `preview` build was deferred on 2026-12-16 (user decision).
+- Fix: Host the API on an `https` address, set the variable with `eas env:set preview --name EXPO_PUBLIC_API_BASE_URL --value <url> --visibility plaintext` (and the same for `production`), then run `eas build --profile preview --platform android`.
+- Test in that build: launch and login, recording a set, a deep link with the app fully closed, and that buttons keep reacting to taps (see `phases/05.4-expo-sdk-55-57/05.4-VERIFICATION.md`).
+
+## Test Coverage Gaps
+
+**Native app has no tests:**
+
+- What's not tested: No test files exist under `apps/native`. Pose capture, token refresh in `apps/native/src/api/client.ts` and the execution hook are unverified by automation.
+- Files: `apps/native/src/api/client.ts`, `apps/native/src/pose/useMediaPipePose.ts`, `apps/native/src/hooks/useWorkoutPlanExecution.ts`
+- Risk: Refresh and 401/403 handling regressions reach users unnoticed.
+- Priority: High
+
+**Redis outage behavior:**
+
+- What's not tested: Publish and enqueue behavior when Redis is down or reconnecting.
+- Files: `apps/api/src/lib/progressBus.ts`, `apps/api/src/services/captureService.ts`
+- Risk: The enqueue failure path and the stream fallback are untested under a real outage.
+- Priority: Medium
+
+**Avatar upload and URL validation:**
+
+- What's not tested: Presigned URL constraints and the `avatarUrl` host restriction (not enforced, so nothing to test yet).
+- Files: `apps/api/src/services/userService.ts`, `packages/common/src/validations/user.ts`
+- Risk: The unbounded upload and arbitrary URL issues in the security section stay in place.
+- Priority: Medium
+
+**Rate limiter behavior behind a proxy:**
+
+- What's not tested: The limiter keyed by client IP, and refresh and logout are not covered by the limiter at all.
+- Files: `apps/api/src/middlewares/rateLimiters/auth.ts`
+- Risk: Limits may not apply as intended in production.
+- Priority: Medium
 
 ---
 
-_Concerns audit: 2026-03-21_
+*Concerns audit: 2026-12-13*

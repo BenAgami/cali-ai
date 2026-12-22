@@ -4,27 +4,31 @@
 
 # 1. High-Level Overview
 
-CaliAI follows a Hybrid Monorepo + Microservice architecture with a clear separation between:
+CaliAI is a Turborepo monorepo with three runtime pieces:
 
-- Mobile Client
-- Backend API
-- AI Processing Service
-- Database
+- Mobile client (React Native / Expo custom dev build)
+- Backend API and analysis worker (Node.js / Express 5)
+- Database (Postgres) and Redis (job queue)
 
----
+Pose estimation runs **on the phone**. Video never leaves the device; the server
+receives body keypoints and turns them into feedback. There is no separate AI
+microservice.
 
 ```mermaid
 flowchart TD
     Mobile["Mobile App (React Native)"]
-    Backend["Backend API (Node.js)"]
-    AI["AI Service (Python)"]
-    DB["Postgres Database"]
+    API["Backend API (Express)"]
+    Worker["Analysis Worker (BullMQ)"]
+    DB["Postgres"]
+    Redis["Redis"]
 
-    Mobile -->|Upload Video| Backend
-    Backend -->|Send Video| AI
-    AI -->|Return JSON Analysis| Backend
-    Backend -->|Store Results| DB
-    Backend -->|Return Feedback| Mobile
+    Mobile -->|"Keypoints, gzipped"| API
+    API -->|"Store capture, enqueue"| DB
+    API --> Redis
+    Redis --> Worker
+    Worker -->|"Store result"| DB
+    Worker -->|"Progress events"| API
+    API -->|"SSE"| Mobile
 ```
 
 ---
@@ -33,179 +37,156 @@ flowchart TD
 
 ## 2.1 Mobile Application
 
-- Native app (React Native & Expo)
-- Handles:
-  - User interaction
-  - Video recording
-  - Uploading media
-  - Displaying feedback
+- Camera capture with `react-native-vision-camera`
+- A frame processor runs MediaPipe PoseLandmarker (33 keypoints, GPU delegate,
+  about 30 fps) through `react-native-mediapipe-posedetection`; see
+  `.planning/phases/05-ai-form-analysis-camera-post-set/05-POSE-RUNTIME-DECISION.md`
+- Keypoints are buffered with timestamps; no video file is recorded
+- A setup check (framing guide, trackability, light) gates the Start button
+- Sends the keypoints to the API when the set ends, then listens for progress
+  and results over SSE; an in-app banner announces the result
+- Asks for, and records, consent to send profile data to the LLM provider
+  for workout generation
 
-## 2.2 Backend API (Node.js)
+Requires a custom Expo dev build (`expo-dev-client`); it does not run in Expo Go.
 
-Responsibilities:
+## 2.2 Backend API
 
-- Authentication
-- Session management
-- Workout management
-- Video metadata storage
-- Communication with AI service
-- Returning feedback results
+Three tiers: route → controller → service → Prisma.
 
-## 2.3 AI Service (Python)
+- Authentication, recorded sets, workouts, profile
+- `POST /api/recorded-sets/:id/capture`: validates and stores the keypoints,
+  enqueues an analysis job, returns 202 with a job ID
+- `GET /api/recorded-sets/:id/status`: SSE stream of job progress
 
-Responsibilities:
+## 2.3 Analysis Worker
 
-- Pose estimation
-- Keypoint extraction
-- Form evaluation logic
-- Score calculation
-- Feedback generation
+A BullMQ worker. For each job it:
 
-Runs as a separate service and communicates via HTTP.
+1. Decodes the stored keypoints (gzip-json-v1)
+2. Runs `computeFormMetrics` (pure TypeScript in `apps/api/src/metrics/`):
+   preprocess, trackability, rep segmentation, rubric evaluation, scoring and
+   finding selection
+3. If the set is `UNTRACKABLE`, short-circuits: no feedback text, the result
+   holds camera advice
+4. Otherwise loads the user's previous scored set of the same exercise and runs
+   `composeFeedback` (also pure, in `apps/api/src/metrics/`), which writes the
+   feedback from reviewed template text in the rubrics
+5. Persists the result with a guarded, idempotent write (a late or duplicate
+   run cannot overwrite a finished one)
+6. Completes the run and emits the completion event
+
+**Score, band and feedback are deterministic; no LLM is involved.** The rubric
+decides the dimension results, the 0-100 score and the band, and chooses which
+findings are reported. `composeFeedback` words them from template text: it
+picks a phrasing variant per set (seeded by the recorded set id), links related
+findings (a rubric's known pairs, findings on the same reps, findings only in
+the last reps), and compares the set with the previous one. The raw score is
+stored for trends and is never returned by the API.
+
+Versions stored with every result: `metrics-v2` (metrics pipeline),
+`rubric-v2` (calibrated thresholds, see `05-RUBRICS.md` and
+`05-CALIBRATION.md`) and `feedback-templates-v1` (template text and
+composition rules).
 
 ## 2.4 Database (Postgres)
 
-Stores:
+Stores users, exercises, recorded sets, pose captures, analysis results,
+and findings. See `data-model.md`.
 
-- Users
-- Sessions
-- Exercises
-- Feedback results
-- Scores
+## 2.5 Object Storage (Cloudflare R2)
 
-## 2.5 Temporary Media Handling (MVP)
-
-Stores:
-
-- Videos are stored temporarily during analysis
-- After processing, raw files are deleted
-- Only structured feedback data is persisted
-- This reduces storage cost and privacy concerns
-
-### Future enhancement – object storage
-
-For scalability and resilience, a later iteration may offload the temporary blobs to an
-object store such as Amazon S3 (or GCP/Azure equivalent). Benefits include:
-
-- avoids filling local disk on API nodes
-- enables stateless, horizontally scaled backend instances
-- durable storage in case of crashes or retries
-- works with serverless deployments
-
-Implementation could use either:
-
-1. backend uploads/transcodes directly to S3 and passes the key to the AI service, or
-2. client performs a pre‑signed upload and backend/AI service pulls from S3.
-
-Objects would still be deleted immediately after processing or via a short
-automated lifecycle rule.
+Used for user avatars only. No video or frames are stored.
 
 ---
 
-# 3. Request Flow – Video Analysis
+# 3. Request Flow – Form Analysis
 
-1. User records exercise video
-2. Mobile uploads video to Backend API
-3. Backend:
-   - **Temporarily stores video** in local storage while it normalizes/transcodes it.
-     The file is not kept long‑term – it exists only for the duration of processing and is
-     deleted once the AI service has finished.
-   - Creates workout session record (metadata only)
-   - Sends video reference or the normalized copy to AI Service
-4. AI Service:
-   - Analyzes video
-   - Generates feedback
-   - Returns structured result
-5. Backend:
-   - Stores analysis result (JSON/metrics) in the database
-   - Deletes the temporary video file
-   - Returns feedback to user
+1. User picks an exercise and is offered the option to record the set. If they
+   decline, the set is logged without analysis and nothing below runs.
+2. If they accept, the camera opens. The phone runs pose estimation on live
+   frames and buffers keypoints.
+3. The set ends. The phone compresses the keypoints and calls
+   `POST /api/recorded-sets/:id/capture`.
+4. The API validates (Zod), stores a `PoseCapture`, sets the recorded set to
+   `PROCESSING`, enqueues the job and returns 202.
+5. The phone subscribes to the SSE status stream.
+6. The worker analyzes the capture and stores the result.
+7. The recorded set becomes `COMPLETED` (or `FAILED`); the phone receives the event
+   and shows the feedback.
 
----
-
-```mermaid
-flowchart TD
-    Upload["Upload Video"]
-    Normalize["Normalize Video
-    (H.264, 720p, 30fps, Trim)"]
-    Extract["Extract Frames & Keypoints"]
-    Evaluate["Evaluate Form"]
-    Generate["Generate Feedback JSON"]
-    Store["Store Result in DB"]
-    Delete["Delete Temporary Video"]
-
-    Upload --> Normalize
-    Normalize --> Extract
-    Extract --> Evaluate
-    Evaluate --> Generate
-    Generate --> Store
-    Store --> Delete
-```
+Recorded sets stuck in `PROCESSING` for more than 3 minutes are failed
+automatically.
 
 ---
 
-# 4. Turborepo Structure
+# 4. Feedback Quality
 
-Turborepo is used to manage:
-
-- Mobile app
-- API
-- AI service
-- Shared packages
-
-Benefits:
-
-- Shared TypeScript types
-- Unified linting
-- Faster builds
-- Monorepo consistency
+- No form data leaves our servers: feedback is composed from reviewed template
+  text, so nothing about a set is sent to an LLM provider.
+- The template text follows the rules a unit test enforces: no joint-angle
+  numbers, no medical or injury language, nothing about the user's body.
+- Output is structured: up to 2 corrections, positives first.
+- Every result records the template version, rubric version and metrics
+  version so results can be compared and recomputed.
+- Per-exercise definitions (keypoints used, metrics, target ranges, error tags,
+  rubric) are data in `@repo/common`, so adding an exercise is configuration,
+  not a new pipeline.
 
 ---
 
-# 5. Architecture Principles
+# 5. Training Data
 
-- Clear separation of concerns
-- Service isolation
-- Scalable processing layer
-- Clean domain boundaries
+The rubric (deterministic metrics) scores each set, and templates write the
+coaching text. No own model is planned: it was meant to replace the LLM's
+per-set cost, and a model trained on rubric labels can only match a rubric
+that already costs nothing.
 
----
-
-# 6. Service Communication
-
-## Backend → AI Service
-
-- Communication protocol: HTTP
-- Payload type: multipart/form-data (video upload)
-- Response type: JSON
-- Synchronous (blocking) request
-
-The backend waits for AI processing to complete before responding to the client.
+- Each result stores its label: the score, per-rep error tags and the
+  metrics, rubric and template versions (`rawFeedback`), with the pose model
+  version on the capture.
+- Every recorded set currently keeps its raw keypoints. Retention (opt-in
+  consent or deletion after analysis) is decided before launch.
+- Past sets are not re-scored when the rubric changes.
 
 ---
 
-# 7. Media Normalization (MVP)
+# 6. Turborepo Structure
 
-To ensure stable AI processing, all uploaded videos are normalized before analysis.
-
-The backend performs:
-
-- Codec normalization (convert to H.264)
-- Container normalization (MP4)
-- Resolution downscaling (max 720p)
-- Frame rate normalization (30 FPS)
-- Duration trimming (max 30 seconds)
-
-This ensures consistent input for the AI service regardless of device origin (iOS, Android, etc.).
+- `apps/api` – Express API and worker
+- `apps/native` – Expo app
+- `packages/database` – Prisma schema and client
+- `packages/common` – Zod schemas, analysis functions, exercise definitions
+- `packages/ui` – component library
 
 ---
 
-# 8. AI Service Design
+# 6a. AI Workout Generation
 
-The AI service is stateless.
+- Synchronous `POST /api/workout-plans/generate` (no queue); returns a draft plan the client previews, then saves through the normal workout endpoint.
+- Shared gate `aiPrerequisitesService.assertAiPrerequisites` checks profile completeness, AI consent and catalog; Phase 5 reuses it for form analysis (where it now only supplies the experience level).
+- `LlmProvider` interface with `AnthropicProvider`: structured outputs, a per-request exercise-code enum (no exercise outside the catalog), `maxRetries: 0`, `AbortSignal` for timeouts (no `withTimeout`).
+- Attempt ladder: Haiku, then Haiku with validation feedback, then Sonnet.
+- Errors: 428 `PROFILE_INCOMPLETE`, 429 `DAILY_LIMIT_REACHED`, 409 `GENERATION_IN_PROGRESS`, 503 `GENERATION_FAILED` / `CATALOG_EMPTY`.
+- Daily cap via `AI_GENERATION_DAILY_CAP` (rolling 24h, counts all `workout_generations` rows).
+- Provenance: saved plans carry `ai_model` and `generation_id`.
+- Deploy: run `yarn workspace @repo/db db:seed` after `db:migrate:deploy` so the `dip` exercise exists.
 
-- It does not persist data.
-- It processes a video and returns structured analysis.
-- All persistence is handled by the Backend API.
+---
 
-This keeps responsibilities clearly separated and simplifies scaling.
+# 7. Architecture Principles
+
+- Pose runs where the video is, so video stays on the device.
+- Deterministic code measures and explains; the LLM only plans workouts.
+- Store the least data that serves the purpose; ask before keeping more.
+- Version everything that affects a result (pose model, metrics, rubric,
+  feedback templates; prompt and LLM model for generated workouts).
+- Exercises are data, not code.
+
+---
+
+# 8. Open Decisions
+
+- Pricing model and the cost cap per analysis
+- Keypoint retention after analysis (opt-in consent or deletion), before launch
+- Consent wording, minimum age and legal review

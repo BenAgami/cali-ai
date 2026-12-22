@@ -4,9 +4,10 @@
 
 This model is designed for the MVP while staying compatible with near-term growth.
 
-- Keep AI service stateless.
-- Persist only structured outputs (no long-term raw video files).
-- Support session history and progress analytics.
+- Never persist video or frames; the phone sends keypoints only.
+- Keypoint retention after analysis is decided before launch; until then every capture keeps its keypoints.
+- Persist structured outputs, each with the versions that produced them.
+- Support recorded set history and progress analytics.
 - Keep tables query-friendly for mobile timelines and comparisons.
 
 ## 2. Core Relationships
@@ -15,9 +16,11 @@ This model is designed for the MVP while staying compatible with near-term growt
 erDiagram
     User ||--o{ BodyMetric : records
     User ||--o{ UserGoal : sets
-    User ||--o{ WorkoutSession : performs
-    Exercise ||--o{ WorkoutSession : selected_in
-    WorkoutSession ||--o| AnalysisResult : produces
+    User ||--o{ RecordedSet : performs
+    Exercise ||--o{ RecordedSet : selected_in
+    WorkoutPlan ||--o{ RecordedSet : recorded_in
+    RecordedSet ||--o| PoseCapture : captures
+    RecordedSet ||--o| AnalysisResult : produces
     AnalysisResult ||--o{ AnalysisFinding : contains
     MilestoneDefinition ||--o{ UserMilestone : unlocks
     User ||--o{ UserMilestone : earns
@@ -46,40 +49,77 @@ erDiagram
         timestamp updated_at
     }
 
-    WorkoutSession {
+    RecordedSet {
         int id PK
         int user_id FK
         int exercise_id FK
+        int workout_plan_id FK
+        int set_number
         string processing_status
         text notes
         timestamp performed_at
-        int video_duration_sec
-        int video_fps
-        int video_width
-        int video_height
-        int video_size_bytes
         timestamp processing_started_at
         timestamp processing_finished_at
         text failure_reason
+        string analysis_stage
+        float analysis_stage_progress
+        text bullmq_job_id
         timestamp created_at
         timestamp updated_at
     }
 
     AnalysisResult {
         int id PK
-        int session_id FK
+        int recorded_set_id FK
+        string outcome
         int form_score
+        text[] untrackable_reasons
         json score_breakdown
         text summary_feedback
         json raw_feedback
-        text ai_model_name
-        text ai_model_version
+        json metrics
+        text metrics_version
+        text prompt_version
+        text rubric_version
         timestamp analyzed_at
+        timestamp created_at
+    }
+
+    AnalysisFinding {
+        int id PK
+        int analysis_result_id FK
+        int sort_order
+        int[] rep_numbers
+    }
+
+    PoseCapture {
+        int id PK
+        int recorded_set_id FK
+        bytes keypoints
+        string keypoints_format
+        string pose_model_name
+        string pose_model_version
+        decimal fps
+        int frame_count
+        string camera_view
+        string device_model
+        string app_version
         timestamp created_at
     }
 ```
 
+### Phase 5 notes
+
+- `RecordedSet.workoutPlanId` is a nullable FK to `WorkoutPlan` (SET NULL on delete, so the recorded set survives plan deletion). `setNumber` is the 1-based set within the workout run. Several recorded sets may share one `(workoutPlanId, setNumber)`: "Record again" creates a new recorded set and the latest is shown.
+- `AnalysisResult.outcome` is `SCORED` or `UNTRACKABLE`. `formScore` is null when `UNTRACKABLE`, and `untrackableReasons` lists why. Phase 7 trend queries must filter `outcome = SCORED`. `formScore` is stored but never returned to the app (FORM-04).
+- `AnalysisFinding.repNumbers` holds 1-based rep references (FORM-06).
+
 ## 3. Enums
+
+`AnalysisOutcome`
+
+- `SCORED`
+- `UNTRACKABLE`
 
 `Role`
 
@@ -112,12 +152,19 @@ erDiagram
 - `DYNAMIC`
 - `STATIC_HOLD`
 
-`SessionStatus`
+`ProcessingStatus`
 
 - `PENDING`
 - `PROCESSING`
 - `COMPLETED`
 - `FAILED`
+
+`AnalysisStage`
+
+- `QUEUED`
+- `ANALYZING_REPS`
+- `WRITING_FEEDBACK`
+- `COMPLETED`
 
 `FindingType`
 
@@ -146,7 +193,8 @@ Fields:
 - `full_name` TEXT.
 - `password_hash` TEXT.
 - `role` `Role` DEFAULT `USER`.
-- `experience_level` `ExperienceLevel` DEFAULT `BEGINNER`.
+- `experience_level` `ExperienceLevel` NULL (nullable; new users start unset and set it during onboarding or via Generate with AI).
+- `ai_consent_at` TIMESTAMPTZ NULL, `ai_consent_version` VARCHAR(20) NULL (consent to send profile data to the LLM provider).
 - `created_at` TIMESTAMPTZ DEFAULT `now()`.
 - `updated_at` TIMESTAMPTZ.
 
@@ -165,7 +213,7 @@ Fields:
 - `goal_type` `GoalType`.
 - `title` VARCHAR(120).
 - `target_value` NUMERIC(10,2) NULL.
-- `target_unit` VARCHAR(30) NULL (example: `reps`, `seconds`, `sessions_week`).
+- `target_unit` VARCHAR(30) NULL (example: `reps`, `seconds`, `recordedSets_week`).
 - `target_date` DATE NULL.
 - `status` `GoalStatus` DEFAULT `ACTIVE`.
 - `completed_at` TIMESTAMPTZ NULL.
@@ -216,70 +264,90 @@ Indexes:
 
 - unique on `code`.
 
-### 4.5 `workout_sessions`
+### 4.5 `recorded_sets`
 
-Purpose: one user attempt/video submission for a selected exercise.
+Purpose: one user attempt (a captured set) for a selected exercise.
 
 Fields:
 
 - `id` INT PK.
 - `user_id` INT FK -> `users(id)` ON DELETE CASCADE.
 - `exercise_id` INT FK -> `exercises(id)`.
-- `processing_status` `SessionStatus` DEFAULT `PENDING`.
+- `processing_status` `ProcessingStatus` DEFAULT `PENDING`.
 - `notes` TEXT NULL.
 - `performed_at` TIMESTAMPTZ DEFAULT `now()`.
-- `video_duration_sec` NUMERIC(6,2) NULL.
-- `video_fps` NUMERIC(6,2) NULL.
-- `video_width` INT NULL.
-- `video_height` INT NULL.
-- `video_size_bytes` BIGINT NULL.
 - `processing_started_at` TIMESTAMPTZ NULL.
 - `processing_finished_at` TIMESTAMPTZ NULL.
 - `failure_reason` TEXT NULL.
+- `analysis_stage` `AnalysisStage` NULL (current pipeline stage of the latest run).
+- `analysis_stage_progress` REAL NULL (0-1 sub-progress within the stage).
+- `bullmq_job_id` TEXT NULL (job id of the current run; workers ignore jobs whose id differs).
 - `created_at` TIMESTAMPTZ DEFAULT `now()`.
 - `updated_at` TIMESTAMPTZ.
 
-Constraints:
-
-- video_duration_sec > 0.
-- video_fps > 0.
-- video_width > 0.
-- video_height > 0.
-- video_size_bytes > 0.
-
 Indexes:
 
-- `idx_sessions_user_performed_at_desc` on (`user_id`, `performed_at` DESC).
-- `idx_sessions_user_exercise_performed_at_desc` on (`user_id`, `exercise_id`, `performed_at` DESC).
-- `idx_sessions_processing_status` on (`processing_status`).
+- `idx_recorded_sets_user_performed_at_desc` on (`user_id`, `performed_at` DESC).
+- `idx_recorded_sets_user_exercise_performed_at_desc` on (`user_id`, `exercise_id`, `performed_at` DESC).
+- `idx_recorded_sets_processing_status` on (`processing_status`).
 
 Notes:
 
-- No raw video blob or storage URL is persisted long-term in MVP.
-- Video metadata is persisted for analytics/debugging only.
+- No video or frames are persisted. Capture metadata lives on `pose_captures`.
+- The keypoints live in `pose_captures`, not here, so recorded set lists stay light.
 
 ### 4.6 `analysis_results`
 
-Purpose: structured AI output for a workout session.
+Purpose: structured AI output for a recorded set.
 
 Fields:
 
 - `id` INT PK.
-- `session_id` INT UNIQUE FK -> `workout_sessions(id)` ON DELETE CASCADE.
+- `recorded_set_id` INT UNIQUE FK -> `recorded_sets(id)` ON DELETE CASCADE.
 - `form_score` SMALLINT CHECK (`form_score BETWEEN 0 AND 100`).
 - `score_breakdown` JSONB NOT NULL DEFAULT `'{}'::jsonb`
   (example keys: `posture`, `range_of_motion`, `stability`, `symmetry`).
 - `summary_feedback` TEXT NULL.
-- `raw_feedback` JSONB NOT NULL DEFAULT `'{}'::jsonb`.
-- `ai_model_name` VARCHAR(80) NULL.
-- `ai_model_version` VARCHAR(40) NULL.
+- `raw_feedback` JSONB NOT NULL DEFAULT `'{}'::jsonb` (metrics, rubric and
+  `templateVersion` versions, rep count, per-rep metrics and tags; the per-rep
+  tags feed the next set's comparison with this one).
+- `metrics` JSONB NOT NULL DEFAULT `'{}'::jsonb` (per-rep metrics).
+- `metrics_version` VARCHAR(40) NULL.
+- `prompt_version` VARCHAR(40) NULL.
+- `rubric_version` VARCHAR(40) NULL.
 - `analyzed_at` TIMESTAMPTZ DEFAULT `now()`.
 - `created_at` TIMESTAMPTZ DEFAULT `now()`.
 
 Indexes:
 
-- unique on `session_id`.
+- unique on `recorded_set_id`.
 - `idx_analysis_results_analyzed_at` on (`analyzed_at` DESC).
+
+### 4.6a `pose_captures`
+
+Purpose: the keypoints a phone sent for one recorded set. Separate from
+`recorded_sets` so recorded set lists never load them.
+
+Fields:
+
+- `id` INT PK.
+- `recorded_set_id` INT UNIQUE FK -> `recorded_sets(id)` ON DELETE CASCADE.
+- `keypoints` BYTEA NULL (gzipped series; NULL after deletion).
+- `keypoints_format` VARCHAR(40) (payload format version).
+- `pose_model_name` VARCHAR(80), `pose_model_version` VARCHAR(40).
+- `fps` NUMERIC(6,2), `frame_count` INT, `duration_sec` NUMERIC(6,2).
+- `camera_view` VARCHAR(20) NULL (example: `side`, `front`).
+- `device_model` VARCHAR(80) NULL, `app_version` VARCHAR(40) NULL.
+- `created_at` TIMESTAMPTZ DEFAULT `now()`.
+
+Notes:
+
+- Every capture currently keeps its `keypoints`; retention (opt-in consent or
+  deletion after analysis) is decided before launch. Phase 5.1 had planned
+  `context`, `context_version`, `training_consent` and `retain_until` columns,
+  and `form_labels` and `training_consents` tables; it was removed on
+  2026-12-14 (DATA-01, DATA-02, DATA-04, DATA-05 are v2).
+- Payload size is roughly 25-60 KB per set.
 
 ### 4.7 `analysis_findings`
 
@@ -291,7 +359,8 @@ Fields:
 - `analysis_result_id` INT FK -> `analysis_results(id)` ON DELETE CASCADE.
 - `finding_type` `FindingType`.
 - `severity` `FindingSeverity` DEFAULT `MEDIUM`.
-- `code` VARCHAR(80) NULL (stable code for analytics, example: `KNEE_VALGUS`).
+- `code` VARCHAR(80) NULL (stable error tag from the exercise definition, example: `KNEE_VALGUS`).
+- `rep_index` SMALLINT NULL (which rep the finding refers to).
 - `title` VARCHAR(140).
 - `description` TEXT.
 - `correction` TEXT NULL.
@@ -306,6 +375,27 @@ Indexes:
 - `idx_findings_result_type_order` on (`analysis_result_id`, `finding_type`, `sort_order`).
 - `idx_findings_code` on (`code`).
 
+### 4.8 `workout_generations`
+
+Purpose: audit and rate-limit record for each AI workout generation attempt.
+
+Fields:
+
+- `id` INT PK.
+- `user_id` INT FK -> `users(id)` ON DELETE CASCADE.
+- `status` `GenerationStatus` (`PENDING`, `SUCCEEDED`, `FAILED`) DEFAULT `PENDING`.
+- `goal_text` VARCHAR(500), `model` VARCHAR(80) NULL, `prompt_version` VARCHAR(40).
+- `attempts` INT DEFAULT 0, `error_code` VARCHAR(40) NULL.
+- `created_at`, `completed_at` TIMESTAMPTZ.
+
+Indexes: `(user_id, created_at DESC)`.
+
+Rules:
+
+- The daily cap counts all rows (any status) in a rolling 24h window.
+- `workout_plans.ai_model` (VARCHAR(80) NULL) and `workout_plans.generation_id` (INT NULL, UNIQUE, FK -> `workout_generations(id)` ON DELETE SET NULL) record provenance of saved AI plans.
+- `body_metrics` is now written from the profile/onboarding forms: append-only, skipped when height and weight are unchanged.
+
 ## 5. Smart To Add Now (Low Cost, High Future Value)
 
 These are not strictly required to ship MVP but are cheap to add now.
@@ -317,7 +407,7 @@ Purpose: system milestone catalog (seeded/static data).
 Fields:
 
 - `id` INT PK.
-- `code` VARCHAR(60) UNIQUE (example: `first_session`, `avg_score_80_push_up`).
+- `code` VARCHAR(60) UNIQUE (example: `first_recordedSet`, `avg_score_80_push_up`).
 - `name` VARCHAR(120).
 - `description` TEXT.
 - `is_active` BOOLEAN DEFAULT `true`.
@@ -332,7 +422,7 @@ Fields:
 - `id` INT PK.
 - `user_id` INT FK -> `users(id)` ON DELETE CASCADE.
 - `milestone_definition_id` INT FK -> `milestone_definitions(id)`.
-- `session_id` INT NULL FK -> `workout_sessions(id)` (optional trigger source).
+- `recorded_set_id` INT NULL FK -> `recorded_sets(id)` (optional trigger source).
 - `unlocked_at` TIMESTAMPTZ DEFAULT `now()`.
 
 Indexes:
@@ -342,15 +432,15 @@ Indexes:
 
 ## 6. Query Patterns This Supports
 
-- My session history: `workout_sessions` filtered by `user_id`, ordered by `performed_at DESC`.
-- My progress per exercise: join `workout_sessions` `analysis_results` by `exercise_id`.
-- Last N scores trend: `analysis_results` through session join, ordered by `analyzed_at`.
+- My recorded set history: `recorded_sets` filtered by `user_id`, ordered by `performed_at DESC`.
+- My progress per exercise: join `recorded_sets` `analysis_results` by `exercise_id`.
+- Last N scores trend: `analysis_results` through recorded set join, ordered by `analyzed_at`.
 - Most common mistakes: aggregate `analysis_findings.code` per user and exercise.
 - Goal and milestone dashboard: `user_goals` `user_milestones`.
 
 ## 7. Implementation Notes
 
 - Keep UUIDs for public APIs; keep integer IDs for relational performance.
-- Keep one `analysis_results` row per session in MVP (`session_id` unique).
+- Keep one `analysis_results` row per recorded set in MVP (`recorded_set_id` unique).
 - Persist structured AI output (`raw_feedback`/`score_breakdown`) and findings, not media files.
-- Seed `exercises` with MVP set: `push_up`, `pull_up`, `squat`, `plank`.
+- Seed `exercises` with MVP set: `push_up`, `pull_up`, `dip`, `squat`. Static holds (for example `plank`, `front_lever`) use `STATIC_HOLD` and are added with their research-based definitions.

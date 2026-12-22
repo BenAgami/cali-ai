@@ -1,3 +1,9 @@
 export { ApiError } from "./errors";
-export { authApi, userApi, workoutApi, exerciseApi } from "./endpoints";
-export { userKeys, workoutKeys, exerciseKeys } from "./keys";
+export {
+  authApi,
+  userApi,
+  workoutPlanApi,
+  exerciseApi,
+  recordedSetsApi,
+} from "./endpoints";
+export { userKeys, workoutPlanKeys, exerciseKeys, analysisKeys } from "./keys";

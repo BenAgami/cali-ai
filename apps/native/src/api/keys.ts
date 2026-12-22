@@ -4,10 +4,20 @@ export const userKeys = {
   byId: (id: string) => ["user", id] as const,
 };
 
-export const workoutKeys = {
-  all: ["workouts"] as const,
-  lists: () => ["workouts", "list"] as const,
-  detail: (id: number) => ["workouts", id] as const,
+export const workoutPlanKeys = {
+  all: ["workoutPlans"] as const,
+  lists: () => ["workoutPlans", "list"] as const,
+  detail: (id: number) => ["workoutPlans", id] as const,
+};
+
+export const analysisKeys = {
+  all: ["analysis"] as const,
+  recordedSet: (recordedSetId: number) =>
+    ["analysis", "recorded set", recordedSetId] as const,
+  recordedSets: (workoutPlanId: number, runId?: number) =>
+    runId === undefined
+      ? (["analysis", "recordedSets", workoutPlanId] as const)
+      : (["analysis", "recordedSets", workoutPlanId, runId] as const),
 };
 
 export const exerciseKeys = {

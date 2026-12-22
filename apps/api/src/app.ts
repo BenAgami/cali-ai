@@ -1,6 +1,10 @@
 import "./openapi/extend";
 
-import express, { Application, Request, Response } from "express";
+import express, {
+  type Application,
+  type Request,
+  type Response,
+} from "express";
 import cors from "cors";
 import helmet from "helmet";
 import pinoHttp from "pino-http";
@@ -21,8 +25,7 @@ export const createApp = (): Application => {
       credentials: true,
     }),
   );
-  app.use(express.json({ limit: "10mb" }));
-  app.use(express.urlencoded({ extended: true }));
+  app.use(express.json({ limit: "100kb" }));
 
   app.use(pinoHttp({ logger, autoLogging: env.runtimeEnv !== "test" }));
 

@@ -47,7 +47,7 @@ export default defineConfig({
         "src/routes/**",
         "src/types/**",
         "src/lib/logger.ts",
-        "src/lib/queue.ts",
+        "src/lib/queues/**",
         "src/lib/r2.ts",
         "src/lib/redis.ts",
       ],

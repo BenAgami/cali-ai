@@ -8,6 +8,8 @@ const REDACT_PATHS = [
   'res.headers["set-cookie"]',
   "password",
   "*.password",
+  "passwordHash",
+  "*.passwordHash",
   "token",
   "*.token",
   "refreshToken",
@@ -25,3 +27,5 @@ export const logger = pino({
       ? { target: "pino-pretty", options: { colorize: true } }
       : undefined,
 });
+
+export type Logger = typeof logger;

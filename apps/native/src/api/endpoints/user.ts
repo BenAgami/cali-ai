@@ -1,16 +1,19 @@
-import type {
-  UserProfile,
-  UpdateProfileValues,
-  UpsertGoalValues,
+import { File } from "expo-file-system";
+
+import {
+  AI_CONSENT_VERSION,
+  type BodyMetricInput,
+  type DeleteAccountValues,
+  type SaveBodyMetricResponse,
+  type UserProfile,
+  type UpdateProfileValues,
+  type UpsertGoalValues,
 } from "@repo/common";
 
 import { apiClient } from "../client";
 import { USER_ROUTES } from "@src/constants/routes";
 
-// React Native's fetch polyfill accepts this file-descriptor shape as a
-// request body directly (uploading by URI without reading the file into
-// memory first), which the standard BodyInit type doesn't model.
-type RNFileBody = { uri: string; type: string; name: string };
+const DELETE_ACCOUNT_TIMEOUT_MS = 30_000;
 
 export const userApi = {
   getMe: (): Promise<UserProfile> => apiClient.get<UserProfile>(USER_ROUTES.me),
@@ -28,14 +31,9 @@ export const userApi = {
     uploadUrl: string,
     fileUri: string,
   ): Promise<void> => {
-    const fileBody: RNFileBody = {
-      uri: fileUri,
-      type: "image/jpeg",
-      name: "avatar.jpg",
-    };
     const res = await fetch(uploadUrl, {
       method: "PUT",
-      body: fileBody as unknown as BodyInit,
+      body: await new File(fileUri).bytes(),
       headers: { "Content-Type": "image/jpeg" },
     });
     if (!res.ok) throw new Error("Avatar upload failed");
@@ -43,4 +41,15 @@ export const userApi = {
 
   upsertGoal: (data: UpsertGoalValues): Promise<void> =>
     apiClient.post(USER_ROUTES.goals, data),
+
+  saveBodyMetrics: (data: BodyMetricInput): Promise<SaveBodyMetricResponse> =>
+    apiClient.post<SaveBodyMetricResponse>(USER_ROUTES.bodyMetrics, data),
+
+  acceptAiConsent: (): Promise<void> =>
+    apiClient.post(USER_ROUTES.aiConsent, { version: AI_CONSENT_VERSION }),
+
+  deleteAccount: (data: DeleteAccountValues): Promise<void> =>
+    apiClient.post(USER_ROUTES.deletion, data, {
+      timeoutMs: DELETE_ACCOUNT_TIMEOUT_MS,
+    }),
 };

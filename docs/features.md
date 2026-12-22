@@ -8,17 +8,47 @@ This document describes the functional capabilities of the system.
 
 The primary feature of CaliAI.
 
-## 1.1 Video Upload
+## 1.1 Live Capture
 
-- User records or uploads exercise video.
+- User films a set with the camera inside the app. The phone extracts body
+  keypoints while filming; the video is not saved or uploaded.
+- Importing a video from the gallery is not supported in the MVP.
 - Supported exercises (MVP):
   - Push-ups
   - Pull-ups
+  - Dips
   - Squats
-  - Static holds (e.g. plank)
+- Advanced skills and static holds (front lever, planche, plank and others)
+  are added later as researched exercise definitions.
+
+### Record offer and setup check
+
+- On a push-up, pull-up, dip or squat, the workout screen offers "Record this
+  set". Declining logs the set normally; the camera opens only on accept.
+- Before the first recording the user accepts an AI notice (profile data goes
+  to the LLM provider for workout generation; form feedback stays on our
+  servers).
+- A setup check with a framing guide shows whether the whole body is in frame,
+  the light is enough and the camera angle suits the exercise (side-on for
+  push-up, dip and squat; facing the camera for pull-up). There is no Start
+  button: when placement is good, a large 5 second countdown appears in the
+  middle of the screen and recording starts by itself. If the user leaves the
+  frame the countdown cancels and starts again once placement is good.
+  The guidance is also spoken (placement advice, the countdown, "Go" and
+  "Recording stopped"), so it works with the back camera, where the screen
+  faces away from the user.
+- The set ends by itself, because the user is away from the phone: when the
+  body has been out of frame for 5 s, or has stood still for 6 s after moving,
+  recording stops and the idle tail is cut off. The Stop button remains as a
+  fallback and recording always stops at 175 s. The last 3 s before an
+  automatic stop are counted aloud ("3, 2, 1"); moving or stepping back
+  into frame cancels it. The keypoints are submitted
+  automatically. If the upload fails, "Retry upload" resends without
+  re-recording.
 
 ## 1.2 AI Analysis
 
+Keypoints are turned into per-rep metrics, and an AI model evaluates them.
 The system analyzes:
 
 - Body posture
@@ -31,11 +61,30 @@ The system analyzes:
 
 After analysis, the user receives:
 
-- Form score (0–100)
-- Identified mistakes
-- Suggested corrections
+- Form band (5 levels) per set, on a result screen with three dimension rows
+  (symmetry reads "Not assessed from this angle" when filmed side-on). A 0–100 score is stored with each result for trend charts and training, but is not shown per set
+- At most 2 suggested corrections, after a positive observation
+- Camera advice instead of feedback when the body cannot be tracked reliably,
+  with a "Record again" action
+- Feedback that cites specific reps and puts positives first
+- While a set is analysing, the workout shows an "Analysing" row and the rest
+  timer keeps running; when the result is ready an in-app banner ("Feedback
+  ready", with View feedback) appears on any screen, and the set shows a New
+  badge. A failed analysis shows Retry.
+- A "Recorded sets" section in the workout lists each recorded set with its
+  band and status
 - Visual indicators (future enhancement)
 - Historical comparison
+
+## 1.4 Training Data (opt-in, future)
+
+Not in v1. Whether recorded sets keep their pose data after analysis is
+decided before launch. If the answer is opt-in:
+
+- Users are asked for permission to keep their anonymized pose data to
+  improve the product.
+- Without permission, only the result is kept.
+- Users can withdraw consent at any time.
 
 ---
 
@@ -45,7 +94,7 @@ After analysis, the user receives:
 
 - Register
 - Login
-- JWT-based session
+- JWT-based recorded set
 
 ## 2.2 Profile
 
@@ -56,21 +105,21 @@ After analysis, the user receives:
 
 ---
 
-# 3. Workout Sessions
+# 3. Recorded Sets
 
-## 3.1 Create Session
+## 3.1 Create Recorded Set
 
 User can:
 
 - Select exercise
-- Upload video for analysis
+- Film the set for analysis
 - Add notes
 
-## 3.2 Session History
+## 3.2 Recorded Set History
 
 User can:
 
-- View past sessions
+- View past recorded sets
 - Compare performance
 - Track improvement trends
 
@@ -79,17 +128,18 @@ User can:
 # 4. Progress Tracking
 
 - Exercise-specific performance history
-- Average form score over time
+- Average form score over time (smoothed over several sets)
 - Milestone tracking
 
 ---
 
 # 5. Future Features (Planned)
 
-- Real-time feedback mode
+- Real-time feedback mode (deferred; not in v1)
+- AI-generated workout plans: implemented in Phase 4 (goal text + profile in, catalog-only plan out, with disclaimer and consent)
 - Personalized training programs
-- AI-generated workout plans
 - Skill progression tracking
+- A trained in-house form model to replace the AI API score
 - Leaderboard / Community
 - Injury risk alerts
 - Admin dashboards analyses

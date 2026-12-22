@@ -1,6 +1,14 @@
 import React, { useState } from "react";
-import { View, Text, Pressable, StyleSheet, Platform } from "react-native";
-import { DateTimePickerEvent } from "@react-native-community/datetimepicker";
+import {
+  Alert,
+  Linking,
+  View,
+  Text,
+  Pressable,
+  StyleSheet,
+  Platform,
+} from "react-native";
+import type { DateTimePickerEvent } from "@react-native-community/datetimepicker";
 
 import { useTheme } from "@src/context/ThemeContext";
 import { baseColors } from "@src/theme/colors";
@@ -19,20 +27,31 @@ const formatDays = (daysOfWeek: DayOfWeek[]): string => {
   return daysOfWeek.map((d) => names[d - 1]).join(", ");
 };
 
-type Props = { username: string };
+const showNotificationsOffAlert = () => {
+  Alert.alert(
+    "Notifications are off",
+    "Turn on notifications in Settings to get workout reminders.",
+    [
+      { text: "Not now", style: "cancel" },
+      { text: "Open Settings", onPress: () => void Linking.openSettings() },
+    ],
+  );
+};
 
-const ReminderCard: React.FC<Props> = ({ username }) => {
+type Props = { userUuid: string; username: string };
+
+const ReminderCard: React.FC<Props> = ({ userUuid, username }) => {
   const { colors } = useTheme();
-  const { reminderConfig, loading, scheduleReminder, cancelReminder } =
-    useNotificationReminder();
+  const { reminderConfig, isLoading, scheduleReminder, cancelReminder } =
+    useNotificationReminder({ uuid: userUuid, username });
 
-  const [expanded, setExpanded] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
   const [pickerDate, setPickerDate] = useState(() => {
     const d = new Date();
     d.setHours(7, 30, 0, 0);
     return d;
   });
-  const [showPicker, setShowPicker] = useState(Platform.OS === "ios");
+  const [isPickerVisible, setIsPickerVisible] = useState(Platform.OS === "ios");
   const [selectedDays, setSelectedDays] = useState<DayOfWeek[]>([
     DayOfWeek.Monday,
     DayOfWeek.Wednesday,
@@ -40,7 +59,7 @@ const ReminderCard: React.FC<Props> = ({ username }) => {
   ]);
 
   const handleTimeChange = (event: DateTimePickerEvent, selected?: Date) => {
-    if (Platform.OS === "android") setShowPicker(false);
+    if (Platform.OS === "android") setIsPickerVisible(false);
     if (selected) setPickerDate(selected);
   };
 
@@ -54,13 +73,16 @@ const ReminderCard: React.FC<Props> = ({ username }) => {
 
   const handleSave = async () => {
     if (selectedDays.length === 0) return;
-    await scheduleReminder(
-      username,
+    const isScheduled = await scheduleReminder(
       pickerDate.getHours(),
       pickerDate.getMinutes(),
       selectedDays,
     );
-    setExpanded(false);
+    if (!isScheduled) {
+      showNotificationsOffAlert();
+      return;
+    }
+    setIsExpanded(false);
   };
 
   const handleEdit = () => {
@@ -70,11 +92,11 @@ const ReminderCard: React.FC<Props> = ({ username }) => {
       setPickerDate(d);
       setSelectedDays(reminderConfig.daysOfWeek);
     }
-    setShowPicker(Platform.OS === "ios");
-    setExpanded(true);
+    setIsPickerVisible(Platform.OS === "ios");
+    setIsExpanded(true);
   };
 
-  if (loading) return null;
+  if (isLoading) return null;
 
   return (
     <View
@@ -91,7 +113,7 @@ const ReminderCard: React.FC<Props> = ({ username }) => {
           <Text style={[styles.nudgeSubtitle, { color: baseColors.grayDark }]}>
             Set a workout reminder to keep your streak going
           </Text>
-          {!expanded && (
+          {!isExpanded && (
             <Pressable
               style={({ pressed }) => [
                 styles.button,
@@ -101,8 +123,8 @@ const ReminderCard: React.FC<Props> = ({ username }) => {
                 },
               ]}
               onPress={() => {
-                setShowPicker(Platform.OS === "ios");
-                setExpanded(true);
+                setIsPickerVisible(Platform.OS === "ios");
+                setIsExpanded(true);
               }}
             >
               <Text style={styles.buttonText}>Set Reminder</Text>
@@ -120,7 +142,7 @@ const ReminderCard: React.FC<Props> = ({ username }) => {
           <Text style={[styles.reminderDays, { color: baseColors.grayDark }]}>
             {formatDays(reminderConfig.daysOfWeek)}
           </Text>
-          {!expanded && (
+          {!isExpanded && (
             <View style={styles.actionRow}>
               <Pressable
                 style={({ pressed }) => [
@@ -151,18 +173,18 @@ const ReminderCard: React.FC<Props> = ({ username }) => {
         </>
       )}
 
-      {expanded && (
+      {isExpanded && (
         <ReminderPicker
           pickerDate={pickerDate}
-          showPicker={showPicker}
+          isPickerVisible={isPickerVisible}
           selectedDays={selectedDays}
           onTimeChange={handleTimeChange}
-          onShowPicker={() => setShowPicker(true)}
+          onShowPicker={() => setIsPickerVisible(true)}
           onToggleDay={handleToggleDay}
           onSave={() => {
             void handleSave();
           }}
-          onCancel={() => setExpanded(false)}
+          onCancel={() => setIsExpanded(false)}
         />
       )}
     </View>

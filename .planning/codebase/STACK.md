@@ -1,203 +1,188 @@
+---
+last_mapped_commit: fe3944130331739eb0734d4fc37120f342b5ab39
+last_mapped_at: 2026-12-13
+---
 # Technology Stack
 
-**Analysis Date:** 2026-03-21
+**Analysis Date:** 2026-12-13
 
 ## Languages
 
 **Primary:**
 
-- TypeScript 5.x - Used across all apps and packages (API, web, native, shared packages)
+- TypeScript ^5.9.3 - All workspaces: `apps/api`, `apps/native`, `packages/database`, `packages/common`, `packages/ui`, root tooling (`tsconfig.json`, `knip.ts`, `eslint.config.mjs`)
 
 **Secondary:**
 
-- JavaScript - Config files only (`babel.config.js`, `metro.config.js`, `next.config.js`)
+- JavaScript (CommonJS) - Expo/Metro/Babel config only: `apps/native/metro.config.js`, `apps/native/babel.config.js`, `apps/native/index.js`
+- Prisma schema language - Data model: `packages/database/prisma/schema.prisma`, `packages/database/prisma/enums.prisma`, `packages/database/prisma/models/`
+- SQL - Migrations: `packages/database/prisma/migrations/` (20 migration directories, from `20251220154536_init` to `20261125120000_drop_analysis_ai_model`)
+- Bash - CI smoke test in `.github/workflows/ci.yml`
 
 ## Runtime
 
 **Environment:**
 
-- Node.js >=18 (enforced via `engines` field in root `package.json`)
+- Node.js >=24 (declared in root `package.json` `engines`; CI uses `NODE_VERSION: "24"` in `.github/workflows/ci.yml`; EAS builds pin `node` `24.19.0` in `apps/native/eas.json`)
+- Target for API bundle: `node24` (`apps/api/tsup.config.ts`)
+- React Native runtime via Expo SDK 57 on the New Architecture (the only one React Native 0.86 supports)
 
 **Package Manager:**
 
-- Yarn 1.22.19 (classic)
-- Lockfile: `yarn.lock` present at monorepo root
+- Yarn Classic 1.22.19 (`packageManager` in root `package.json`)
+- Workspaces: `apps/*`, `packages/*`
+- Lockfile: present (`yarn.lock`, CI uses `yarn install --frozen-lockfile`)
+- Corepack used in CI (`corepack enable`)
+- Postinstall hook: `patch-package` (root `package.json`); patch file at `patches/react-native-mediapipe-posedetection+0.4.0.patch`
 
-## Monorepo Tooling
+## Frameworks
 
-**Build Orchestration:**
+**Core (API - `apps/api`):**
 
-- Turbo 2.5.6 — task graph, caching, parallel builds
-- Config: `turbo.json` at root
-- Task pipeline: `build → db:generate → ^build`, `test → ^build`
+- Express 5.1.x - HTTP server; entry `apps/api/src/index.ts`, app factory `apps/api/src/app.ts`
+- Prisma 7.x (`prisma` ^7.2.0, `@prisma/client` ^7.3.0) - ORM; generator `prisma-client` writes to `packages/database/generated/prisma`
+- `@prisma/adapter-pg` ^7.2.0 - Driver adapter; `PrismaPg` used in `packages/database/src/prisma.ts`
+- BullMQ ^5.71.1 - Redis-backed job queue and worker (`apps/api/src/lib/queues/`, `apps/api/src/workers/index.ts`)
+- Zod ^4.3.6 - Env and request validation (`apps/api/src/config/env.ts`, `packages/common`)
+- `@asteasolutions/zod-to-openapi` ^8.5.0 - OpenAPI generation (`apps/api/src/openapi/`)
+- `@scalar/express-api-reference` ^0.10.6 - API docs UI
 
-## Applications
+**Core (Native - `apps/native`):**
 
-### `apps/api` — REST API Server
+- Expo SDK ~57.0.34 (`expo` in `apps/native/package.json`)
+- Expo Router ~57.0.32 - File-based routing; root `apps/native/app/_layout.tsx`
+- React 19.2.3 and React Native 0.86.3
+- `@tanstack/react-query` ^5.96.2 - Server state; provider in `apps/native/app/_layout.tsx`
+- `react-hook-form` ^7.66.0 with `@hookform/resolvers` ^5.2.2 - Forms
+- `react-native-reanimated` 4.5.1 with `react-native-worklets` 0.10.1 and `react-native-worklets-core` ^1.6.3 - Animation/worklets; Babel plugin `react-native-worklets-core/plugin` in `apps/native/babel.config.js`
+- `react-native-gesture-handler` ~2.32.0, `react-native-safe-area-context` ~5.7.0, `react-native-screens` ~4.26.0
+- `react-native-web` ^0.21.0 - Web target (`expo start --web`)
 
-**Framework:**
+**Shared UI:**
 
-- Express 5.1.0 — HTTP server and routing
-
-**Key Middleware:**
-
-- `helmet` ^8.1.0 — HTTP security headers
-- `cors` ^2.8.5 — Cross-origin resource sharing
-- `morgan` ^1.10.1 — HTTP request logging
-
-**Authentication:**
-
-- `jsonwebtoken` ^9.0.3 — JWT signing and verification
-- `bcrypt` ^5.1.1 — Password hashing (10 rounds)
-
-**Validation:**
-
-- `zod` ^4.3.6 — Environment and request schema validation
-
-**Utilities:**
-
-- `dotenv` ^17.2.3 — Environment variable loading
-- `http-status-codes` ^2.3.0 — HTTP status code constants
-- `ms` ^2.1.3 — JWT expiry duration strings
-
-**Build/Dev:**
-
-- `tsx` ^4.22.4 — Dev server with hot reload (`tsx watch`)
-- `tsc` — Production build to `dist/`
+- `packages/ui` (`@repo/ui`) - React Native component library; `react`, `react-native`, `@expo/vector-icons` are peer dependencies plus matching devDependencies
 
 **Testing:**
 
-- `vitest` ^4.0.17 — Test runner
-- `supertest` ^7.2.2 — HTTP integration testing
-- `cross-env` ^10.1.0 — Cross-platform environment variable setting
+- Vitest ^4.0.17 - Runner; config `apps/api/vitest.config.ts` (projects `unit` and `integration`)
+- `@vitest/coverage-v8` 4.0.18 - Coverage (kept nohoisted per root `package.json` `nohoist`)
+- Supertest ^7.2.2 - HTTP integration tests
 
-### `apps/web` — Next.js Web App
+**Build/Dev:**
 
-**Framework:**
+- Turborepo ^2.5.6 - Task runner; `turbo.json`
+- tsup ^8.5.1 - API bundle (`apps/api/tsup.config.ts`, ESM, splitting, sourcemaps, externals = dependencies) and workspace package builds (`packages/common`, `packages/database`, `packages/ui`)
+- tsx ^4.22.4 - Dev server (`tsx watch`) and scripts
+- cross-env ^10.1.0 - Cross-platform `NODE_ENV`
+- TypeScript ^5.9.3 - `tsc --noEmit` type checks
+- ESLint ^9 flat config with typescript-eslint type-checked rules; shared config `@repo/eslint-config` (root `eslint.config.mjs`); `eslint-plugin-react-hooks` ^5 in `apps/native`
+- Prettier ^3.1.1 - Root `.prettierrc` (printWidth 80, double quotes, trailing commas `all`, LF)
+- Knip ^6.38.0 - Unused deps/exports (`knip.ts`)
+- syncpack ^15.3.3 - Version consistency (`.syncpackrc.json`)
+- patch-package ^8.0.1 - Dependency patches
+- Babel (`@babel/core` ^7.23.7, `babel-preset-expo` via Expo)
+- Metro bundler - Expo default; `apps/native/metro.config.js` uses the default config, which handles the monorepo
+- EAS CLI - Native builds (`apps/native/eas.json`, profiles `development`, `development-simulator`, `preview`, `production`; `appVersionSource: remote`)
 
-- Next.js ^14.0.4 — React SSR/SSG framework
-- React 18.2.0 + React DOM 18.2.0
+**Native capabilities (Expo / native modules):**
 
-**React Native Web bridge:**
+- `react-native-vision-camera` ^4.7.3 - Camera for recording sets (permission text in `apps/native/app.json`)
+- `react-native-mediapipe-posedetection` 0.4.0 (patched) - MediaPipe pose detection; models in `apps/native/assets/models/` (`pose_landmarker_full.task`)
+- `react-native-worklets-core` ^1.6.3 - Frame processing
+- `expo-dev-client` ~57.0.22 - Custom dev build (required for camera/ML native modules)
+- `expo-secure-store` ~57.0.4 - Token storage (`apps/native/src/api/tokenStore.ts`)
+- `@react-native-async-storage/async-storage` 2.2.0
+- `expo-image-picker` ~57.0.22, `expo-image-manipulator` ~57.0.23 - Avatar selection and resizing
+- `expo-notifications` ~57.0.26 - Local workout reminders (`apps/native/src/hooks/useNotificationReminder.ts`)
+- `expo-speech` ~57.0.3 - Spoken coaching
+- `expo-keep-awake` ~57.0.2, `expo-screen-orientation` ~57.0.3, `expo-linking` ~57.0.14, `expo-constants` ~57.0.25, `expo-system-ui` ~57.0.4, `expo-linear-gradient` ~57.0.2, `expo-status-bar` ~57.0.1, `expo-splash-screen` ~57.0.12
+- `@react-native-community/datetimepicker` 9.1.0 - Date inputs
+- `react-native-draggable-flatlist` ^4.0.3 - Reordering lists
+- `fflate` ^0.8.2 - Gzip of request bodies (`apps/native/src/api/client.ts`)
+- `react-native-sse` ^1.2.1 - Server-Sent Events client (`apps/native/src/hooks/useAnalysisStatus.ts`)
 
-- `react-native-web` ^0.19.10 — Render React Native components on web
-- `babel-plugin-react-native-web` ^0.19.10 — Babel transform for `react-native` → `react-native-web`
-- Webpack alias configured in `apps/web/next.config.js`
+## Key Dependencies
 
-**Linting:**
+**Critical (API):**
 
-- `eslint` ^8.56.0 with `eslint-config-next` 14.0.4
+- `@anthropic-ai/sdk` ^1.4.0 - LLM calls; `apps/api/src/lib/llm/anthropicProvider.ts`, constructed with `maxRetries: 0` in `apps/api/src/lib/llm/index.ts` (retries handled by the app)
+- `@aws-sdk/client-s3` ^3.1019.0 and `@aws-sdk/s3-request-presigner` ^3.1019.0 - S3-compatible client pointed at Cloudflare R2 (`apps/api/src/lib/r2.ts`)
+- `@smithy/node-http-handler` ^4.5.0 - Timeouts and keep-alive agent for the R2 client
+- `ioredis` ^5.10.1 - Redis client for BullMQ and pub/sub (`apps/api/src/lib/redis.ts`)
+- `bullmq` ^5.71.1 - Queues `form-analysis`, `analysis-maintenance` and `account-cleanup` (`apps/api/src/lib/queues/`)
+- `jsonwebtoken` ^9.0.3 - JWT auth (`apps/api/src/middlewares/auth/authentication.ts`)
+- `bcrypt` ^5.1.1 - Password hashing (native addon; requires build tooling on install)
+- `helmet` ^8.1.0, `cors` ^2.8.5, `express-rate-limit` ^8.5.2 - Security middleware (`apps/api/src/app.ts`, `apps/api/src/middlewares/rateLimiters/`)
+- `pino` ^10.3.1, `pino-http` ^11.0.0 - Structured logging (`apps/api/src/lib/logger.ts`)
+- `ms` ^2.1.3 - Duration parsing for `JWT_EXPIRES_IN` / `REFRESH_TOKEN_EXPIRES_IN`
+- `http-status-codes` ^2.3.0 - Status constants (API and native)
+- `@repo/common` (`packages/common`) - Shared Zod schemas, including `analysisStatusEventSchema`
+- `@repo/db` (`packages/database`) - Prisma client singleton, re-exported generated enums (`Role`, `ProcessingStatus`, etc.)
 
-### `apps/native` — React Native Mobile App
+**Critical (Native):**
 
-**Framework:**
+- `@tanstack/react-query` - Data fetching and caching
+- `react-native-vision-camera` and `react-native-mediapipe-posedetection` - Pose capture pipeline (`apps/native/src/pose/`)
+- `expo-secure-store` - Refresh/access token persistence
 
-- React Native 0.81.4
-- React 19.1.0
-- Expo SDK 54.0.0 — Managed workflow toolchain
+**Infrastructure / tooling:**
 
-**Navigation:**
-
-- `expo-router` ~6.0.3 — File-based routing (Stack + Tab layouts)
-
-**Forms:**
-
-- `react-hook-form` ^7.66.0
-- `@hookform/resolvers` ^5.2.2 — Zod resolver for form validation
-
-**Expo modules:**
-
-- `expo-linear-gradient` ~15.0.7 — Gradient UI effects
-- `expo-status-bar` ~3.0.8 — Status bar control
-- `expo-linking` ~8.0.8 — Deep linking
-- `expo-constants` ~18.0.8 — App constants
-- `expo-system-ui` ~6.0.7 — System UI theming
-- `@expo/metro-runtime` ^6.1.2 — Metro bundler runtime
-
-**Navigation primitives:**
-
-- `react-native-safe-area-context` ~5.6.0
-- `react-native-screens` ~4.16.0
-
-**Storage:**
-
-- `@react-native-async-storage/async-storage` 2.2.0 — Persisting theme preference
-
-**Build:**
-
-- Metro bundler (via Expo) with monorepo support in `apps/native/metro.config.js`
-- Babel preset: `babel-preset-expo`
-
-## Shared Packages
-
-### `packages/database` (`@repo/db`)
-
-**ORM:**
-
-- Prisma 7.x (`prisma` ^7.2.0, `@prisma/client` ^7.3.0)
-- Database adapter: `@prisma/adapter-pg` ^7.2.0 — native PostgreSQL driver adapter
-- Schema location: `packages/database/prisma/schema.prisma` + per-model `.prisma` files in `packages/database/prisma/models/`
-- Client output: `packages/database/generated/prisma/`
-- Migration path: `packages/database/prisma/migrations/`
-- Seeding: `tsx prisma/seed.ts` via `prisma.config.ts`
-
-**Build:**
-
-- `tsup` ^8.5.1 — bundles to both CJS and ESM
-
-### `packages/common` (`@repo/common`)
-
-- Zod ^4.1.12 — shared validation schemas (`loginSchema`, `registerSchema`, `createWorkoutSessionSchema`)
-- React ^19.2.0 (peer dependency)
-- Built with `tsup`
-
-### `packages/ui` (`@repo/ui`)
-
-- React Native 0.76.9 + React 18.2.0
-- `@expo/vector-icons` ^15.0.2 — icon set (FontAwesome used in `GoogleSignInButton`)
-- Shared React Native UI components
-- Built with `tsup`
-
-### `packages/typescript-config` (`@repo/typescript-config`)
-
-- Shared `tsconfig` presets: `base.json`, `node.json`, `nextjs.json`, `react-native-library.json`
-- Node target: ES2022, CommonJS module
-
-## Database
-
-**Engine:**
-
-- PostgreSQL (Prisma datasource provider = `"postgresql"`)
-- UUIDs generated via `uuidv7()` database function
+- `dotenv` ^17.2.3 - Loads `.env` for Prisma CLI (`packages/database/prisma.config.ts`) and the API devDependency
+- `pino-pretty` ^13.1.3 - Dev-only log transport (API devDependency)
+- `supertest` ^7.2.2 - Integration tests
 
 ## Configuration
 
-**Environment:**
+**Environment (API):**
 
-- API: `PORT`, `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN` (validated with Zod at startup)
-- Database: `DATABASE_URL` only (for Prisma CLI)
-- Test: separate `.env.test` file; `DATABASE_URL` must contain `_test` string (enforced in `globalSetup.ts`)
+- Validated at startup with Zod in `apps/api/src/config/env.ts`; the process throws on invalid values. Never read `process.env` elsewhere in the API.
+- Variable names (from `apps/api/.env.example` and `env.ts`):
+  - Server: `PORT`, `SERVICE_NAME` (`api` | `worker`), `LOG_LEVEL`, `NODE_ENV` (`development` | `production` | `test`)
+  - Database: `DATABASE_URL` (PostgreSQL)
+  - Auth: `JWT_SECRET` (min 32 chars), `JWT_EXPIRES_IN` (default `15m`), `REFRESH_TOKEN_EXPIRES_IN` (default `7d`)
+  - Redis: `REDIS_URL` (default `redis://localhost:6379`)
+  - CORS: `CORS_ALLOWED_ORIGINS` (comma-separated, default `http://localhost:8081`)
+  - Form analysis pipeline: `ANALYSIS_MAX_ATTEMPTS`, `ANALYSIS_BACKOFF_DELAY_MS`, `ANALYSIS_STUCK_TIMEOUT_MS`, `ANALYSIS_REAPER_INTERVAL_MS`, `ANALYSIS_PENDING_TIMEOUT_MS`
+  - LLM: `ANTHROPIC_API_KEY` (optional outside production, required when `NODE_ENV=production`), `LLM_MODEL_PRIMARY` and `LLM_MODEL_FALLBACK` (default `claude-sonnet-5-5`), `LLM_EFFORT_PRIMARY` (default `medium`), `LLM_EFFORT_FALLBACK` (default `high`), `LLM_PRIMARY_TIMEOUT_MS`, `LLM_FALLBACK_TIMEOUT_MS`, `LLM_MAX_TOKENS`
+  - Quotas: `AI_GENERATION_DAILY_CAP`, `AI_GENERATION_DEADLINE_MS`, `FORM_ANALYSIS_DAILY_CAP`, `FORM_ANALYSIS_DAILY_RETRY_CAP`
+  - Storage: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_DOMAIN`
+- Cross-field constraints enforced in `env.ts` (e.g. `ANALYSIS_STUCK_TIMEOUT_MS` must exceed the worst-case retry budget and `ANALYSIS_STUCK_TIMEOUT_MS + ANALYSIS_REAPER_INTERVAL_MS` must not exceed 180000 ms)
+- Env files: `apps/api/.env`, `apps/api/.env.test`, `packages/database/.env`, `packages/database/.env.test` exist locally and are gitignored (`.env`, `.env.test`, `.env.production`, `.env.development`). Templates: `apps/api/.env.example`, `packages/database/.env.example`.
+- Unit tests supply env inline from `apps/api/tests/unit/helpers/unitEnv.ts` (wired via `test.env` in `apps/api/vitest.config.ts`); they do not read `.env.test`.
+- Loading: the `dev`, `eval:workouts` scripts use `--env-file=.env`; `packages/database/prisma.config.ts` imports `dotenv/config`.
 
-**Build:**
+**Environment (Native):**
 
-- `turbo.json` — defines task dependency graph
-- Per-app `tsconfig.json` extending shared `@repo/typescript-config` presets
+- `EXPO_PUBLIC_API_BASE_URL` - Read by `apps/native/src/api/client.ts`; throws at import if unset. Expo inlines `EXPO_PUBLIC_*` variables at build time. Template: `apps/native/.env` (gitignored).
+- App identity and plugin config in `apps/native/app.json` (bundle ID `com.benagami.caliai` on iOS, package `com.cali.ai` on Android, scheme `cali-ai`, EAS project ID in `extra.eas.projectId`).
+- EAS build profiles in `apps/native/eas.json`.
+
+**Build and tooling config:**
+
+- Root: `package.json`, `turbo.json` (tasks `build`, `dev`, `test`, `lint`, `check-types`, `db:generate`, `db:migrate:*`), `tsconfig.json`, `eslint.config.mjs`, `knip.ts`, `.syncpackrc.json`, `.prettierrc`, `.prettierignore`
+- API: `apps/api/package.json`, `apps/api/tsconfig.json` (extends `@repo/typescript-config/node.json`, types `node` and `vitest/globals`), `apps/api/tsup.config.ts`, `apps/api/vitest.config.ts`, `apps/api/eslint.config.mjs`
+- Database: `packages/database/prisma.config.ts` (migrations path `prisma/migrations`, seed `tsx prisma/seed.ts`), `packages/database/tsup.config.ts`
+- Native: `apps/native/app.json`, `apps/native/eas.json`, `apps/native/metro.config.js`, `apps/native/babel.config.js`, `apps/native/tsconfig.json`, `apps/native/eslint.config.mjs`
+- Docker: `docker-compose.yaml` (Postgres 18 alpine on `:5434` dev and `:5433` test; Redis 7 alpine on `:6379` dev and `:6380` test)
 
 ## Platform Requirements
 
 **Development:**
 
-- Node.js >=18
-- Yarn 1.22.19
-- PostgreSQL database (local or remote)
-- For native: Expo CLI, Android/iOS emulator or device
+- Node.js 24+, Yarn 1.22.19 (via Corepack)
+- Docker for Postgres and Redis (`docker-compose.yaml`)
+- Prisma client generation: `yarn workspace @repo/db db:generate` (output `packages/database/generated/prisma`)
+- Native: Expo custom dev build (`expo-dev-client`), Android Studio or Xcode for native builds; run Expo and EAS commands from `apps/native`
+- `bcrypt` native compilation requires a working C++ toolchain
 
 **Production:**
 
-- Node.js >=18 server for `apps/api` (runs compiled `dist/index.js`)
-- Next.js-compatible host for `apps/web`
-- Expo-built binaries for `apps/native` (iOS/Android)
+- API: Node.js 24 running the tsup bundle (`apps/api/dist/index.js`, `yarn start`); `NODE_ENV=production` requires `ANTHROPIC_API_KEY`. Worker runs the same bundle with `SERVICE_NAME=worker`.
+- PostgreSQL 18 (per CI and docker-compose images)
+- Redis 7 (BullMQ and progress pub/sub)
+- Cloudflare R2 bucket for avatar and object storage
+- Mobile: iOS and Android via EAS Build (profiles `preview` distribution internal, `production` with autoIncrement and `submit.production`)
 
 ---
 
-_Stack analysis: 2026-03-21_
+*Stack analysis: 2026-12-13*

@@ -2,7 +2,11 @@ import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 import { getPrismaClient } from "@repo/db";
-import { UpdateProfileValues, UpsertGoalValues } from "@repo/common";
+import type {
+  AiConsentValues,
+  UpdateProfileValues,
+  UpsertGoalValues,
+} from "@repo/common";
 
 import { ConflictError, NotFoundError } from "../errors";
 
@@ -10,6 +14,7 @@ import {
   PrismaErrorCode,
   isPrismaKnownRequestError,
 } from "../utils/prismaErrorCodes";
+import { avatarKeyPrefix } from "../utils/avatarKeyPrefix";
 import { normalizeString } from "../utils/normalizeString";
 
 import { r2Client } from "../lib/r2";
@@ -18,6 +23,15 @@ import { env } from "../config/env";
 export class UserService {
   private get prisma() {
     return getPrismaClient();
+  }
+
+  async isExistingUser(uuid: string): Promise<boolean> {
+    const user = await this.prisma.user.findUnique({
+      where: { uuid },
+      select: { id: true },
+    });
+
+    return user !== null;
   }
 
   async getUserByUuid(uuid: string) {
@@ -34,6 +48,8 @@ export class UserService {
         createdAt: true,
         updatedAt: true,
         role: true,
+        aiConsentAt: true,
+        aiConsentVersion: true,
         goals: {
           where: { status: "ACTIVE" },
           orderBy: { createdAt: "desc" },
@@ -46,6 +62,11 @@ export class UserService {
             targetUnit: true,
           },
         },
+        bodyMetrics: {
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          take: 1,
+          select: { heightCm: true, weightKg: true, createdAt: true },
+        },
       },
     });
 
@@ -53,7 +74,9 @@ export class UserService {
       throw new NotFoundError("User not found");
     }
 
-    return user;
+    const { bodyMetrics, ...rest } = user;
+
+    return { ...rest, bodyMetric: bodyMetrics[0] ?? null };
   }
 
   async getUserByEmail(email: string) {
@@ -118,7 +141,7 @@ export class UserService {
   }
 
   async getAvatarUploadUrl(userUuid: string) {
-    const key = `avatars/${userUuid}/${Date.now()}.jpg`;
+    const key = `${avatarKeyPrefix(userUuid)}${Date.now()}.jpg`;
 
     const command = new PutObjectCommand({
       Bucket: env.r2.bucketName,
@@ -133,6 +156,14 @@ export class UserService {
       key,
       publicUrl: `https://${env.r2.publicDomain}/${key}`,
     };
+  }
+
+  async recordAiConsent(uuid: string, data: AiConsentValues) {
+    return this.prisma.user.update({
+      where: { uuid },
+      data: { aiConsentAt: new Date(), aiConsentVersion: data.version },
+      select: { aiConsentAt: true, aiConsentVersion: true },
+    });
   }
 
   async createGoal(uuid: string, data: UpsertGoalValues) {

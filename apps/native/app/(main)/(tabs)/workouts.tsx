@@ -14,28 +14,32 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { ScreenHeader } from "@repo/ui";
 import { useTheme } from "@src/context/ThemeContext";
-import { useWorkouts } from "@src/hooks/queries/useWorkouts";
-import { workoutKeys } from "@src/api";
-import WorkoutCard from "@src/components/WorkoutCard";
+import { useWorkoutPlans } from "@src/hooks/queries/useWorkoutPlans";
+import { workoutPlanKeys } from "@src/api";
+import WorkoutPlanCard from "@src/components/WorkoutPlanCard";
 
 const WorkoutsTab: React.FC = () => {
   const { colors } = useTheme();
   const queryClient = useQueryClient();
-  const { data, isLoading, error } = useWorkouts();
+  const { data, isLoading, error } = useWorkoutPlans();
 
   // Per Phase 2 lesson + RESEARCH Pitfall 4: invalidate the list query on focus
   // so that returning from create/edit/delete shows the latest data.
   useFocusEffect(
     useCallback(() => {
-      void queryClient.invalidateQueries({ queryKey: workoutKeys.lists() });
+      void queryClient.invalidateQueries({ queryKey: workoutPlanKeys.lists() });
     }, [queryClient]),
   );
 
-  const handleCardPress = (workoutId: number) => {
+  const handleCardPress = (workoutPlanId: number) => {
     router.push({
       pathname: "/workout-detail",
-      params: { id: String(workoutId) },
+      params: { id: String(workoutPlanId) },
     });
+  };
+
+  const handleGeneratePress = () => {
+    router.push("/workout-generate");
   };
 
   const handleCreatePress = () => {
@@ -60,18 +64,18 @@ const WorkoutsTab: React.FC = () => {
         />
       )}
 
-      {error && !isLoading && (
+      {error && !data && (
         <Text style={[styles.errorText, { color: "#E57373" }]}>
           Failed to load workouts.
         </Text>
       )}
 
-      {!isLoading && !error && (
+      {data && (
         <FlatList
-          data={data?.items ?? []}
+          data={data.items}
           keyExtractor={(item) => String(item.id)}
           renderItem={({ item }) => (
-            <WorkoutCard workout={item} onPress={handleCardPress} />
+            <WorkoutPlanCard workoutPlan={item} onPress={handleCardPress} />
           )}
           contentContainerStyle={styles.listContent}
           ListEmptyComponent={
@@ -80,12 +84,25 @@ const WorkoutsTab: React.FC = () => {
                 You haven't created any workouts yet.
               </Text>
               <Text style={[styles.emptySubtext, { color: colors.text }]}>
-                Tap + to create your first one.
+                Tap + to build one, or Generate with AI.
               </Text>
             </View>
           }
         />
       )}
+
+      <Pressable
+        onPress={handleGeneratePress}
+        style={({ pressed }) => [
+          styles.generatePill,
+          { opacity: pressed ? 0.85 : 1 },
+        ]}
+        accessibilityRole="button"
+        accessibilityLabel="Generate workout with AI"
+      >
+        <Ionicons name="sparkles-outline" size={18} color="#FFFFFF" />
+        <Text style={styles.generateText}>Generate with AI</Text>
+      </Pressable>
 
       <Pressable
         onPress={handleCreatePress}
@@ -118,6 +135,24 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: 8,
   },
+  generatePill: {
+    position: "absolute",
+    right: 24,
+    bottom: 96,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    height: 40,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    backgroundColor: "#007AFF",
+    shadowColor: "#000",
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 5,
+  },
+  generateText: { color: "#FFFFFF", fontSize: 14, fontWeight: "600" },
   fab: {
     position: "absolute",
     right: 24,

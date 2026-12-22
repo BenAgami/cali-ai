@@ -4,10 +4,11 @@ import { StatusCodes } from "http-status-codes";
 
 import { useAuth } from "@src/context/AuthContext";
 import { authApi, ApiError } from "@src/api";
+import { GENERIC_ERROR_MESSAGE } from "@src/constants/messages";
 import type { RegisterValues } from "@repo/common";
 
 export const useRegister = () => {
-  const { setToken } = useAuth();
+  const { startSession } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const { returnTo } = useLocalSearchParams<{ returnTo?: string }>();
 
@@ -15,9 +16,12 @@ export const useRegister = () => {
     setError(null);
     try {
       const result = await authApi.register(data);
-      await setToken(result.token, result.refreshToken);
+      await startSession(result);
       const destination = returnTo?.startsWith("/") ? returnTo : "/";
-      router.replace(destination);
+      router.replace({
+        pathname: "/onboarding-body-metrics",
+        params: { returnTo: destination },
+      });
     } catch (err) {
       if (
         err instanceof ApiError &&
@@ -25,7 +29,7 @@ export const useRegister = () => {
       ) {
         setError("An account with this email already exists.");
       } else {
-        setError("Something went wrong. Please try again.");
+        setError(GENERIC_ERROR_MESSAGE);
       }
     }
   };

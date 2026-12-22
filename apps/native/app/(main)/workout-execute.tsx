@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useCallback } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -9,15 +9,26 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 
 import { useTheme } from "@src/context/ThemeContext";
-import { useWorkoutDetail } from "@src/hooks/queries/useWorkoutDetail";
-import { useWorkoutExecution } from "@src/hooks/useWorkoutExecution";
-import { useStartWorkout } from "@src/hooks/mutations/useStartWorkout";
+import { useWorkoutPlanDetail } from "@src/hooks/queries/useWorkoutPlanDetail";
+import { useWorkoutPlanExecution } from "@src/hooks/useWorkoutPlanExecution";
+import { useCompleteWorkoutRun } from "@src/hooks/mutations/useCompleteWorkoutRun";
 import RestTimer from "@src/components/RestTimer";
+import RecordedSetCard from "@src/components/formAnalysis/RecordedSetCard";
+import ShowEarlierSetsButton from "@src/components/formAnalysis/ShowEarlierSetsButton";
+import { useWorkoutPlanRecordedSets } from "@src/hooks/useWorkoutPlanRecordedSets";
+import { consumeRecordedSetDone } from "@src/state/recordedSetStore";
+import { isFormAnalysisExercise } from "@repo/common";
+import { parsePositiveIntParam } from "@src/utils/parsePositiveIntParam";
+import {
+  RUN_NOT_STARTED_MESSAGE,
+  SAVE_RUN_FAILED_MESSAGE,
+  SAVE_RUN_FAILED_TITLE,
+} from "@src/constants/workoutRunMessages";
 
-type ExecuteParams = { id?: string };
+type ExecuteParams = { id?: string; runId?: string };
 
 const formatElapsed = (s: number): string => {
   const h = Math.floor(s / 3600);
@@ -44,46 +55,66 @@ const formatRepsOrDuration = (
   return "—";
 };
 
-const WorkoutExecuteScreen: React.FC = () => {
+const WorkoutPlanExecuteScreen: React.FC = () => {
   const { colors } = useTheme();
   const params = useLocalSearchParams<ExecuteParams>();
-  const id = params.id ? Number(params.id) : undefined;
-  const { data: workout, isLoading, error } = useWorkoutDetail(id);
-  const execution = useWorkoutExecution(workout);
-  const startMutation = useStartWorkout();
+  const id = parsePositiveIntParam(params.id) ?? undefined;
+  const { data: workoutPlan, isLoading } = useWorkoutPlanDetail(id);
+  const execution = useWorkoutPlanExecution(workoutPlan);
+  const runId = parsePositiveIntParam(params.runId);
+  const completeMutation = useCompleteWorkoutRun();
+  const recorded = useWorkoutPlanRecordedSets(id, runId ?? undefined);
+  const { phase, currentSet, completeSet } = execution;
+
+  // Returning from a submitted recording completes the set and starts rest.
+  useFocusEffect(
+    useCallback(() => {
+      if (id === undefined || phase !== "working") return;
+      if (
+        consumeRecordedSetDone({ workoutPlanId: id, setNumber: currentSet })
+      ) {
+        completeSet();
+      }
+    }, [id, phase, currentSet, completeSet]),
+  );
+
+  const handleOpenResult = (recordedSetId: number) => {
+    router.push({
+      pathname: "/analysis-result",
+      params: { recordedSetId: String(recordedSetId) },
+    });
+  };
 
   const handleDone = () => {
-    if (!id || !workout) return;
-    startMutation.mutate(
-      {
-        workoutId: id,
-        data: {
-          durationSecs: execution.totalElapsedSecs,
-          completedAt: new Date().toISOString(),
+    if (!id || !workoutPlan) return;
+    if (runId === null) {
+      Alert.alert(SAVE_RUN_FAILED_TITLE, RUN_NOT_STARTED_MESSAGE, [
+        {
+          text: "OK",
+          onPress: () => router.replace("/(main)/(tabs)/workouts"),
         },
-      },
+      ]);
+      return;
+    }
+    completeMutation.mutate(
+      { workoutPlanId: id, runId },
       {
         onSuccess: () => {
-          // Pop back to the workouts tab — the list will refetch via useFocusEffect.
           router.replace("/(main)/(tabs)/workouts");
         },
         onError: () => {
-          Alert.alert(
-            "Could not save",
-            "We couldn't record this workout, but your time is shown above.",
-            [
-              {
-                text: "OK",
-                onPress: () => router.replace("/(main)/(tabs)/workouts"),
-              },
-            ],
-          );
+          Alert.alert(SAVE_RUN_FAILED_TITLE, SAVE_RUN_FAILED_MESSAGE, [
+            {
+              text: "OK",
+              onPress: () => router.replace("/(main)/(tabs)/workouts"),
+            },
+          ]);
         },
       },
     );
   };
 
-  if (isLoading || !workout) {
+  if (isLoading) {
     return (
       <SafeAreaView
         style={[styles.safeArea, { backgroundColor: colors.background }]}
@@ -97,7 +128,7 @@ const WorkoutExecuteScreen: React.FC = () => {
     );
   }
 
-  if (error) {
+  if (!workoutPlan) {
     return (
       <SafeAreaView
         style={[styles.safeArea, { backgroundColor: colors.background }]}
@@ -109,7 +140,6 @@ const WorkoutExecuteScreen: React.FC = () => {
     );
   }
 
-  // ───────── Completion summary (D-18) ─────────
   if (execution.phase === "complete") {
     return (
       <SafeAreaView
@@ -120,7 +150,7 @@ const WorkoutExecuteScreen: React.FC = () => {
             Workout complete
           </Text>
           <Text style={[styles.summaryName, { color: colors.text }]}>
-            {workout.name}
+            {workoutPlan.name}
           </Text>
           <View
             style={[styles.summaryStat, { backgroundColor: colors.surface }]}
@@ -144,24 +174,24 @@ const WorkoutExecuteScreen: React.FC = () => {
               Exercises completed
             </Text>
             <Text style={[styles.summaryStatValue, { color: colors.text }]}>
-              {workout.exercises.length}
+              {workoutPlan.exercises.length}
             </Text>
           </View>
           <Pressable
             onPress={handleDone}
-            disabled={startMutation.isPending}
+            disabled={completeMutation.isPending}
             style={({ pressed }) => [
               styles.doneButton,
               {
                 backgroundColor: pressed ? "#006EE6" : "#007AFF",
-                opacity: startMutation.isPending ? 0.7 : 1,
+                opacity: completeMutation.isPending ? 0.7 : 1,
               },
             ]}
             accessibilityRole="button"
             accessibilityLabel="Done"
           >
             <Text style={styles.doneButtonText}>
-              {startMutation.isPending ? "Saving…" : "Done"}
+              {completeMutation.isPending ? "Saving…" : "Done"}
             </Text>
           </Pressable>
         </ScrollView>
@@ -169,7 +199,6 @@ const WorkoutExecuteScreen: React.FC = () => {
     );
   }
 
-  // ───────── Active set / rest (D-15, D-17) ─────────
   const ex = execution.currentExercise!;
   return (
     <SafeAreaView
@@ -192,7 +221,7 @@ const WorkoutExecuteScreen: React.FC = () => {
       <View style={styles.body}>
         <Text style={[styles.exerciseIndex, { color: colors.text }]}>
           Exercise {execution.currentExerciseIndex + 1} of{" "}
-          {workout.exercises.length}
+          {workoutPlan.exercises.length}
         </Text>
         <Text style={[styles.exerciseName, { color: colors.text }]}>
           {ex.exercise.displayName}
@@ -221,12 +250,59 @@ const WorkoutExecuteScreen: React.FC = () => {
             <Text style={styles.completeButtonText}>Complete set</Text>
           </Pressable>
         )}
+
+        {execution.phase === "working" &&
+          isFormAnalysisExercise(ex.exercise.code) && (
+            <Pressable
+              onPress={() =>
+                router.push({
+                  pathname: "/record-set",
+                  params: {
+                    workoutPlanId: String(id),
+                    setNumber: String(execution.currentSet),
+                    exerciseCode: ex.exercise.code,
+                    exerciseDisplayName: ex.exercise.displayName,
+                    ...(runId !== null && { runId: String(runId) }),
+                    source: "execute",
+                  },
+                })
+              }
+              style={({ pressed }) => [
+                styles.recordButton,
+                { borderColor: colors.text + "44", opacity: pressed ? 0.7 : 1 },
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel="Record this set for form feedback"
+            >
+              <Text style={[styles.recordButtonText, { color: colors.text }]}>
+                Record this set
+              </Text>
+            </Pressable>
+          )}
+
+        <ScrollView style={styles.recordedRows}>
+          {recorded.items.map((item) => (
+            <RecordedSetCard
+              key={item.recordedSetId}
+              item={item}
+              onOpen={handleOpenResult}
+              onRetry={(recordedSetId) => void recorded.retrySet(recordedSetId)}
+              isRetrying={recorded.retryingIds.has(item.recordedSetId)}
+            />
+          ))}
+          {recorded.hasMore && (
+            <ShowEarlierSetsButton
+              isLoading={recorded.isLoadingMore}
+              onPress={recorded.loadMore}
+            />
+          )}
+        </ScrollView>
       </View>
     </SafeAreaView>
   );
 };
 
-export default WorkoutExecuteScreen;
+export default WorkoutPlanExecuteScreen;
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
@@ -278,6 +354,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: 24,
   },
+  recordButton: {
+    paddingVertical: 16,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: "center",
+    marginTop: 12,
+  },
+  recordButtonText: { fontSize: 16, fontWeight: "600" },
+  recordedRows: { flex: 1, marginTop: 16 },
   completeButtonText: { color: "#FFFFFF", fontSize: 17, fontWeight: "700" },
 
   summaryContainer: { padding: 32, paddingTop: 64, alignItems: "center" },
