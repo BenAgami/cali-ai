@@ -1,6 +1,6 @@
 # @repo/common
 
-Zod schemas and inferred types shared by `apps/api` and `apps/native`. The single source of truth for request and response shapes.
+The contract between `apps/api` and `apps/native`: Zod schemas with their inferred types, plus the constants and pure functions both sides must agree on.
 
 ## Usage
 
@@ -10,30 +10,67 @@ import { loginSchema, type LoginValues } from "@repo/common";
 const parseLogin = (body: unknown): LoginValues => loginSchema.parse(body);
 ```
 
+The API validates request bodies with these schemas in middleware and builds its OpenAPI spec from them. The app uses them for form validation and response types.
+
 ## Contents
 
-All files live in `src/validations/` and are re-exported from `src/index.ts`.
+Everything is imported from `@repo/common`; there are no subpath imports.
 
-| File             | Exports                                                              |
-| ---------------- | -------------------------------------------------------------------- |
-| `auth`           | login, register, refresh-token, logout schemas                       |
-| `user`           | profile update, goal upsert, `UserProfile`, experience/goal enums    |
-| `workout`        | create/update/log inputs, `WorkoutWithExercises`, list/log responses |
-| `workoutSession` | create-session input, including `videoMeta` size/duration limits     |
-| `exercise`       | `ExerciseSummary`, `ExerciseDetail`, list response, type enum        |
-| `pagination`     | `paginatedSchema(item)`, `PageMeta`                                  |
+| Folder       | Holds                                           |
+| ------------ | ----------------------------------------------- |
+| `schemas/`   | Data that crosses the API                       |
+| `logic/`     | Pure functions that compute or decide something |
+| `constants/` | Fixed values that the other two share           |
 
-`src/constants/messages.ts` holds the auth validation messages (internal, not exported from the index).
+Imports go one way: `logic` → `schemas` → `constants`. A one-line guard stays beside the type it checks.
+
+### API shapes (`src/schemas/`)
+
+| File                | Covers                                                                  |
+| ------------------- | ----------------------------------------------------------------------- |
+| `auth`              | Login, register, refresh and logout inputs; token and session responses |
+| `user`              | Profile update, goal upsert, account deletion; `UserProfile`            |
+| `bodyMetric`        | Height and weight input and response                                    |
+| `exercise`          | `ExerciseSummary`, `ExerciseDetail`, list response                      |
+| `workoutPlan`       | Plan create/update inputs, route params, plan and workout run responses |
+| `workoutGeneration` | AI plan generation input and preview                                    |
+| `recordedSet`       | Recorded set creation, detail and list responses                        |
+| `poseCapture`       | Keypoint upload payload and accepted response, `CAPTURE_LIMITS`         |
+| `analysis`          | Status stream (SSE) event, processing statuses, stages, failure reasons |
+| `formAnalysis`      | Form analysis response, recorded set summary and page                   |
+| `aiConsent`         | AI consent input, `AI_CONSENT_VERSION`                                  |
+| `pagination`        | `paginatedSchema(item)`, `PageMeta`                                     |
+
+### Shared logic (`src/logic/`)
+
+| File              | Covers                                                                                                                 |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `formSetup`       | `evaluateSetup` gates the Start button on camera framing; `exitEdgeOf` names the edge the body left by                 |
+| `formSetEnd`      | `evaluateSetEnd` detects that a set is over, so recording stops without a tap                                          |
+| `poseCapture`     | `buildPoseCapturePayload` prepares the upload; `quantizeCapture` rounds it to save space                               |
+| `formFeedback`    | `bandFromScore` turns a score into a band; `buildUntrackableAdvice` words the advice for a set that couldn't be scored |
+| `aiPrerequisites` | `getMissingAiPrerequisites` lists what a user still needs to use generation                                            |
+
+### Constants (`src/constants/`)
+
+- `apiErrors`: the error `code` values clients branch on, and the analysis limit messages.
+- `form`: supported exercises, camera setup, BlazePose joints, bands, dimensions, and untrackable reasons with their advice text.
+- `messages`: auth validation messages. Internal, not exported from the index.
 
 ## Rules
 
-- **Framework-agnostic.** No `.openapi()` calls — `apps/native` consumes these too. OpenAPI metadata is added at the registration site in `apps/api/src/openapi/schemas.ts`.
-- **Define once.** Response shapes live here; never re-declare them in `apps/native/src/types/` or the OpenAPI registry.
-- **Dates are ISO strings** in response schemas.
-- **Enum arrays** (`EXERCISE_TYPES`, `GOAL_TYPES`, `EXPERIENCE_LEVELS`) mirror the Prisma enums by hand — update both together.
+- **Define once.** Never re-declare a response shape in `apps/native/src/types/` or in the OpenAPI registry.
+- **Stay framework-agnostic.** No React, Express or Node imports, and no `.openapi()` calls. OpenAPI metadata is added in `apps/api/src/openapi/schemas.ts`.
+- **Keep functions pure.** No I/O and no clock reads; callers pass the time in.
+- **Dates are strings in responses**, because that is what JSON delivers.
+- **Keep enum arrays in sync with Prisma by hand.** `EXERCISE_TYPES`, `GOAL_TYPES`, `EXPERIENCE_LEVELS`, `PROCESSING_STATUSES`, `ANALYSIS_STAGES` and `ANALYSIS_OUTCOMES` mirror `packages/database/prisma/enums.prisma`. The app can't import `@repo/db`, so change both together.
 
-## Adding a schema
+## Making a change
 
-1. Create or extend a file in `src/validations/`; export the schema and its `z.infer` type.
-2. Export it from `src/index.ts`.
-3. Rebuild with `yarn workspace @repo/common build` — consumers import `dist`.
+1. Add or edit a file in the folder that fits (see [Contents](#contents)). Export each schema with its `z.infer` type.
+2. Export a new file from `src/index.ts`.
+3. Run `yarn workspace @repo/common build`. Consumers import `dist/`, so they don't see source changes until then. `yarn dev` from the repo root rebuilds on save.
+
+## Testing
+
+This package has no test runner. Its tests live in `apps/api/tests/unit/common/`, mirroring the folders in `src/`, and run with `yarn workspace api test:unit`.
