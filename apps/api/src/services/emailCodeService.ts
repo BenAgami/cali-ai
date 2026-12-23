@@ -24,7 +24,7 @@ import { lockUserRow } from "../utils/lockUserRow";
 import { toError } from "../utils/toError";
 
 const CODE_LENGTH = 6;
-const DAILY_CAP_WINDOW_MS = ms("24h");
+const DAILY_LIMIT_WINDOW_MS = ms("24h");
 
 const TEMPLATE_BY_PURPOSE = {
   EMAIL_VERIFICATION: "verification-code",
@@ -59,8 +59,9 @@ export class EmailCodeService {
   }
 
   /**
-   * Emails the user a new code, which replaces any earlier one. Earlier codes
-   * are kept for a day, so that the daily cap can count them.
+   * Emails the user a new code, which replaces any earlier one. Codes are kept
+   * for a day, whatever happens to their emails, so that the daily limits can
+   * count them.
    */
   async issueCode(userId: number, purpose: EmailCodePurpose): Promise<void> {
     const code = generateCode();
@@ -90,11 +91,8 @@ export class EmailCodeService {
         );
       }
 
-      const capWindowStart = new Date(now - DAILY_CAP_WINDOW_MS);
-      const issuedLast24hCount = await tx.emailCode.count({
-        where: { userId, purpose, createdAt: { gte: capWindowStart } },
-      });
-      if (issuedLast24hCount >= env.emailCode.dailyCap) {
+      const windowStart = new Date(now - DAILY_LIMIT_WINDOW_MS);
+      if (await this.hasReachedDailyLimit(tx, userId, purpose, windowStart)) {
         throw new TooManyRequestsError(
           "You've asked for too many codes today. Try again tomorrow.",
           API_ERROR_CODES.EMAIL_CODE_DAILY_LIMIT_REACHED,
@@ -102,7 +100,7 @@ export class EmailCodeService {
       }
 
       await tx.emailCode.deleteMany({
-        where: { userId, purpose, createdAt: { lt: capWindowStart } },
+        where: { userId, purpose, createdAt: { lt: windowStart } },
       });
       const { id } = await tx.emailCode.create({
         data: {
@@ -174,16 +172,37 @@ export class EmailCodeService {
     return activeCode?.id === codeId;
   }
 
-  /**
-   * Deletes a code whose email couldn't be sent. The user can then ask again
-   * without waiting for the cooldown or losing part of the daily cap, and the
-   * previous code works again. A used code is kept: its email did arrive, and
-   * deleting it would bring the previous code back.
-   */
-  async discardUnsentCode(codeId: number): Promise<void> {
-    await this.prisma.emailCode.deleteMany({
-      where: { id: codeId, consumedAt: null },
+  /** Makes the code's email count towards the daily cap. */
+  async markCodeSent(codeId: number): Promise<void> {
+    await this.prisma.emailCode.updateMany({
+      where: { id: codeId },
+      data: { sentAt: new Date() },
     });
+  }
+
+  /**
+   * The cap on emails counts only sent ones, so an outage can't lock the user
+   * out. The limit on wrong guesses counts every code, because even an email
+   * that seemed to fail leaves a code that can be guessed.
+   */
+  private async hasReachedDailyLimit(
+    tx: Prisma.TransactionClient,
+    userId: number,
+    purpose: EmailCodePurpose,
+    windowStart: Date,
+  ): Promise<boolean> {
+    const where = { userId, purpose, createdAt: { gte: windowStart } };
+    const sentCount = await tx.emailCode.count({
+      where: { ...where, sentAt: { not: null } },
+    });
+    const { _sum: sum } = await tx.emailCode.aggregate({
+      where,
+      _sum: { attempts: true },
+    });
+    return (
+      sentCount >= env.emailCode.dailyCap ||
+      (sum.attempts ?? 0) >= env.emailCode.dailyMaxWrongGuesses
+    );
   }
 
   /** Only the newest code can be active, even if an earlier one hasn't expired. */
@@ -213,8 +232,8 @@ export class EmailCodeService {
   }
 
   /**
-   * Discards the code if its email can't be queued. If the job is queued late
-   * anyway, the worker skips it.
+   * Keeps the code if queueing fails: after a timeout the job may still be
+   * queued, and its email must then hold a working code.
    */
   private async enqueueCodeEmail({
     codeId,
@@ -247,7 +266,6 @@ export class EmailCodeService {
         { err: toError(error), codeId, purpose },
         "Failed to enqueue code email",
       );
-      await this.discardUnsentCode(codeId);
       throw new ServiceUnavailableError(
         "We couldn't send the code, please retry shortly",
       );

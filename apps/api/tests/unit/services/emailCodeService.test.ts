@@ -68,6 +68,7 @@ beforeEach(() => {
   prisma.user.findUnique.mockResolvedValue({ email: "user@example.com" });
   prisma.emailCode.findFirst.mockResolvedValue(null);
   prisma.emailCode.count.mockResolvedValue(0);
+  prisma.emailCode.aggregate.mockResolvedValue({ _sum: { attempts: null } });
   prisma.emailCode.create.mockResolvedValue({ id: 1 });
   prisma.emailCode.updateMany.mockResolvedValue({ count: 1 });
   mockAdd.mockResolvedValue({});
@@ -135,15 +136,20 @@ describe("EmailCodeService.issueCode", () => {
     expect(mockAdd).not.toHaveBeenCalled();
   });
 
-  it("deletes the code when its email can't be queued, so no cooldown applies", async () => {
+  it("keeps the code when its email can't be queued", async () => {
     mockAdd.mockRejectedValue(new Error("redis down"));
 
     await expect(service.issueCode(USER_ID, PURPOSE)).rejects.toBeInstanceOf(
       ServiceUnavailableError,
     );
 
-    expect(prisma.emailCode.deleteMany).toHaveBeenLastCalledWith({
-      where: { id: 1, consumedAt: null },
+    expect(prisma.emailCode.deleteMany).toHaveBeenCalledTimes(1);
+    expect(prisma.emailCode.deleteMany).toHaveBeenCalledWith({
+      where: {
+        userId: USER_ID,
+        purpose: PURPOSE,
+        createdAt: { lt: new Date("2026-12-20T12:00:00.000Z") },
+      },
     });
     expect(JSON.stringify(mockLogger.error.mock.calls)).not.toContain(
       issuedCode(),

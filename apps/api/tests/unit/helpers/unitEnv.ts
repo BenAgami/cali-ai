@@ -35,6 +35,7 @@ export const unitEnv = {
   EMAIL_CODE_MAX_ATTEMPTS: "5",
   EMAIL_CODE_RESEND_COOLDOWN: "60s",
   EMAIL_CODE_DAILY_CAP: "10",
+  EMAIL_CODE_DAILY_MAX_WRONG_GUESSES: "50",
   R2_ACCOUNT_ID: "unit-account-id",
   R2_ACCESS_KEY_ID: "unit-access-key-id",
   R2_SECRET_ACCESS_KEY: "unit-secret-access-key",

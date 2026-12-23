@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import { StatusCodes } from "http-status-codes";
 import ms from "ms";
 
 import { API_ERROR_CODES } from "@repo/common";
@@ -38,13 +39,7 @@ describe("emailCodeService (real Redis + Postgres)", () => {
     return user.id;
   };
 
-  /** Issues a code and reads it back from the queued email. */
-  const issueCode = async (
-    purpose: EmailCodePurpose = PURPOSE,
-    forUserId = userId,
-  ): Promise<string> => {
-    await resetEmailQueue();
-    await emailCodeService.issueCode(forUserId, purpose);
+  const queuedCode = async (): Promise<string> => {
     const [job] = await emailQueue.getWaiting();
     const variables = job?.data.variables;
     if (!variables || !("code" in variables)) {
@@ -53,12 +48,46 @@ describe("emailCodeService (real Redis + Postgres)", () => {
     return variables.code;
   };
 
+  /** Issues a code and reads it back from the queued email. */
+  const issueCode = async (
+    purpose: EmailCodePurpose = PURPOSE,
+    forUserId = userId,
+  ): Promise<string> => {
+    await resetEmailQueue();
+    await emailCodeService.issueCode(forUserId, purpose);
+    return queuedCode();
+  };
+
   const setCodeAge = (ageMs: number) =>
     prisma.emailCode.updateMany({
       data: { createdAt: new Date(Date.now() - ageMs) },
     });
 
   const skipCooldown = () => setCodeAge(ms(env.emailCode.resendCooldown));
+
+  /** Runs the workers until the queue has no email job left. */
+  const processEmails = async () => {
+    await startWorkers();
+    try {
+      await vi.waitFor(
+        async () => {
+          const counts = await emailQueue.getJobCounts();
+          expect(Object.values(counts).every((count) => count === 0)).toBe(
+            true,
+          );
+        },
+        { timeout: 20_000, interval: 100 },
+      );
+    } finally {
+      await stopWorkers();
+      await maintenanceQueue.obliterate({ force: true });
+    }
+  };
+
+  const failSends = () =>
+    vi
+      .spyOn(getEmailTransport(), "send")
+      .mockRejectedValue(new EmailSendError("quota exceeded", false));
 
   const newestCodeId = async () => {
     const { id } = await prisma.emailCode.findFirstOrThrow({
@@ -92,6 +121,10 @@ describe("emailCodeService (real Redis + Postgres)", () => {
     await prisma.user.deleteMany();
     await resetEmailQueue();
     userId = await createUser();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   afterAll(async () => {
@@ -184,9 +217,10 @@ describe("emailCodeService (real Redis + Postgres)", () => {
     await expect(verify(oldCode)).rejects.toThrow();
   });
 
-  it("caps the codes issued per purpose in 24 hours", async () => {
-    for (let issued = 0; issued < env.emailCode.dailyCap; issued++) {
+  it("caps the emails sent per purpose in 24 hours", async () => {
+    for (let sent = 0; sent < env.emailCode.dailyCap; sent++) {
       await issueCode();
+      await emailCodeService.markCodeSent(await newestCodeId());
       await skipCooldown();
     }
 
@@ -204,20 +238,56 @@ describe("emailCodeService (real Redis + Postgres)", () => {
     );
   });
 
-  it("keeps the previous code and its attempts when a resend can't be queued", async () => {
-    const code = await issueCode();
-    await expect(verify(wrongCode(code))).rejects.toThrow();
+  it("doesn't count failed or skipped emails towards the cap", async () => {
+    const send = failSends();
+    for (let issued = 0; issued <= env.emailCode.dailyCap; issued++) {
+      await emailCodeService.issueCode(userId, PURPOSE);
+      await skipCooldown();
+    }
+
+    await processEmails();
+
+    expect(send).toHaveBeenCalledTimes(1);
+    await expect(issueCode()).resolves.toBeDefined();
+  });
+
+  it("limits wrong guesses across codes in 24 hours, even if no email is sent", async () => {
+    const { maxAttempts, dailyMaxWrongGuesses } = env.emailCode;
+    for (let guesses = 0; guesses < dailyMaxWrongGuesses; ) {
+      const code = await issueCode();
+      for (let attempt = 0; attempt < maxAttempts; attempt++, guesses++) {
+        await expect(verify(wrongCode(code))).rejects.toThrow();
+      }
+      await skipCooldown();
+    }
+
+    await expect(
+      emailCodeService.issueCode(userId, PURPOSE),
+    ).rejects.toMatchObject({
+      code: API_ERROR_CODES.EMAIL_CODE_DAILY_LIMIT_REACHED,
+    });
+    await expect(issueCode("PASSWORD_RESET")).resolves.toBeDefined();
+
+    await setCodeAge(ms("25h"));
+    await expect(issueCode()).resolves.toBeDefined();
+  });
+
+  it("accepts a code that was queued although queueing reported a failure", async () => {
+    const oldCode = await issueCode();
+    await resetEmailQueue();
     await skipCooldown();
+    const add = emailQueue.add.bind(emailQueue);
+    vi.spyOn(emailQueue, "add").mockImplementationOnce(async (...args) => {
+      await add(...args);
+      throw new Error("timed out");
+    });
 
-    const add = vi
-      .spyOn(emailQueue, "add")
-      .mockRejectedValueOnce(new Error("redis down"));
-    await expect(emailCodeService.issueCode(userId, PURPOSE)).rejects.toThrow();
-    add.mockRestore();
+    await expect(
+      emailCodeService.issueCode(userId, PURPOSE),
+    ).rejects.toMatchObject({ status: StatusCodes.SERVICE_UNAVAILABLE });
 
-    const row = await prisma.emailCode.findFirstOrThrow();
-    expect(row.attempts).toBe(1);
-    await expect(verify(code)).resolves.toBeUndefined();
+    await expect(verify(oldCode)).rejects.toThrow();
+    await expect(verify(await queuedCode())).resolves.toBeUndefined();
   });
 
   it("treats a replaced, expired, used or deleted code as inactive", async () => {
@@ -284,44 +354,19 @@ describe("emailCodeService (real Redis + Postgres)", () => {
     expect(await prisma.emailCode.count()).toBe(0);
   });
 
-  it("keeps a used code when its email is reported as unsent", async () => {
-    const oldCode = await issueCode();
-    await skipCooldown();
-    await verify(await issueCode());
+  it("keeps the code, its guesses and the cooldown when its email fails", async () => {
+    const code = await issueCode();
+    await expect(verify(wrongCode(code))).rejects.toThrow();
+    failSends();
 
-    await emailCodeService.discardUnsentCode(await newestCodeId());
+    await processEmails();
 
-    expect(await prisma.emailCode.count()).toBe(2);
-    await expect(verify(oldCode)).rejects.toThrow();
-  });
-
-  it("discards the code when the worker can't send its email", async () => {
-    const previousCode = await issueCode();
-    await skipCooldown();
-    await issueCode();
-    const unsentId = await newestCodeId();
-    const send = vi
-      .spyOn(getEmailTransport(), "send")
-      .mockRejectedValue(new EmailSendError("quota exceeded", false));
-
-    await startWorkers();
-    try {
-      await vi.waitFor(
-        async () => {
-          expect(
-            await prisma.emailCode.findUnique({ where: { id: unsentId } }),
-          ).toBeNull();
-        },
-        { timeout: 20_000, interval: 100 },
-      );
-    } finally {
-      await stopWorkers();
-      await maintenanceQueue.obliterate({ force: true });
-      send.mockRestore();
-    }
-
-    await expect(verify(previousCode)).resolves.toBeUndefined();
-    await expect(issueCode()).resolves.toBeDefined();
+    const row = await prisma.emailCode.findFirstOrThrow();
+    expect(row).toMatchObject({ attempts: 1, sentAt: null });
+    await expect(
+      emailCodeService.issueCode(userId, PURPOSE),
+    ).rejects.toMatchObject({ code: API_ERROR_CODES.EMAIL_CODE_COOLDOWN });
+    await expect(verify(code)).resolves.toBeUndefined();
   });
 
   it("delivers the code through the worker and keeps no job behind", async () => {
@@ -332,19 +377,11 @@ describe("emailCodeService (real Redis + Postgres)", () => {
     const code = await issueCode();
     const [job] = await emailQueue.getWaiting();
 
-    await startWorkers();
-    try {
-      await vi.waitFor(
-        async () => {
-          expect(await emailQueue.getJob(job?.id ?? "")).toBeUndefined();
-        },
-        { timeout: 20_000, interval: 100 },
-      );
-    } finally {
-      await stopWorkers();
-      await maintenanceQueue.obliterate({ force: true });
-    }
+    await processEmails();
 
+    expect(await emailQueue.getJob(job?.id ?? "")).toBeUndefined();
+    const row = await prisma.emailCode.findFirstOrThrow();
+    expect(row.sentAt).toBeInstanceOf(Date);
     const [email] = transport.sentEmails;
     expect(email?.idempotencyKey).toBe(job?.id);
     expect(email?.text).toContain(code);

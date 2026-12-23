@@ -5,6 +5,7 @@ import { renderEmail } from "../lib/email/templates";
 import { logger } from "../lib/logger";
 import type { EmailJobData } from "../lib/queues";
 import emailCodeService from "../services/emailCodeService";
+import { toError } from "../utils/toError";
 
 const createJobLogger = (job: Job<EmailJobData>) =>
   logger.child({ jobId: job.id ?? "", template: job.data.template });
@@ -35,13 +36,21 @@ export const processEmailJob = async (
     throw error;
   }
 
-  createJobLogger(job).info("Email sent");
+  const log = createJobLogger(job);
+  log.info("Email sent");
+
+  if (codeId === undefined) return;
+  try {
+    await emailCodeService.markCodeSent(codeId);
+  } catch (error) {
+    log.error({ err: toError(error), codeId }, "Failed to mark code as sent");
+  }
 };
 
-export const onEmailJobFailed = async (
+export const onEmailJobFailed = (
   job: Job<EmailJobData> | undefined,
   error: Error,
-): Promise<void> => {
+): void => {
   if (!job) return;
 
   const log = createJobLogger(job);
@@ -54,7 +63,4 @@ export const onEmailJobFailed = async (
     return;
   }
   log.error({ err: error }, "Email failed permanently");
-
-  const { codeId } = job.data;
-  if (codeId !== undefined) await emailCodeService.discardUnsentCode(codeId);
 };

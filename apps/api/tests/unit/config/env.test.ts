@@ -231,6 +231,7 @@ describe("email env", () => {
     expect(parsed.EMAIL_CODE_MAX_ATTEMPTS).toBe(5);
     expect(parsed.EMAIL_CODE_RESEND_COOLDOWN).toBe("60s");
     expect(parsed.EMAIL_CODE_DAILY_CAP).toBe(10);
+    expect(parsed.EMAIL_CODE_DAILY_MAX_WRONG_GUESSES).toBe(50);
   });
 
   it("accepts the resend transport with a key in production", () => {
@@ -261,6 +262,11 @@ describe("email env", () => {
 
   it("rejects a code lifetime that email retries could outlast", () => {
     expectIssueOn("EMAIL_CODE_TTL", { EMAIL_CODE_TTL: "4m" });
+  });
+
+  it("limits the code lifetime to an hour", () => {
+    expect(() => parse({ EMAIL_CODE_TTL: "1h" })).not.toThrow();
+    expectIssueOn("EMAIL_CODE_TTL", { EMAIL_CODE_TTL: "61m" });
   });
 
   it.for(["60", "0", "-60s", "29s", "11m"])(

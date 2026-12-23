@@ -17,6 +17,7 @@ const DELEGATE_METHODS = [
   "delete",
   "deleteMany",
   "count",
+  "aggregate",
 ] as const;
 
 const MODELS = [

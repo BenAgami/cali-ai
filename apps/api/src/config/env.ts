@@ -13,6 +13,7 @@ const ANALYSIS_COMPUTE_MARGIN_MS = 15_000;
 const ANALYSIS_MAX_PROCESSING_MS = 180_000;
 
 const EMAIL_CODE_MIN_TTL = "5m";
+const EMAIL_CODE_MAX_TTL = "1h";
 const EMAIL_CODE_MIN_RESEND_COOLDOWN = "30s";
 
 export const envSchema = z
@@ -84,6 +85,11 @@ export const envSchema = z
     EMAIL_CODE_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(5),
     EMAIL_CODE_RESEND_COOLDOWN: durationString().default("60s" as StringValue),
     EMAIL_CODE_DAILY_CAP: z.coerce.number().int().min(1).max(50).default(10),
+    EMAIL_CODE_DAILY_MAX_WRONG_GUESSES: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .default(50),
   })
   .superRefine((v, ctx) => {
     if (v.NODE_ENV === "production" && !v.ANTHROPIC_API_KEY) {
@@ -118,6 +124,14 @@ export const envSchema = z
         code: "custom",
         path: ["EMAIL_CODE_TTL"],
         message: `EMAIL_CODE_TTL must be at least ${EMAIL_CODE_MIN_TTL}, so email retries finish before the code expires`,
+      });
+    }
+
+    if (ms(v.EMAIL_CODE_TTL) > ms(EMAIL_CODE_MAX_TTL)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["EMAIL_CODE_TTL"],
+        message: `EMAIL_CODE_TTL must be at most ${EMAIL_CODE_MAX_TTL}`,
       });
     }
 
@@ -229,6 +243,7 @@ export const env = {
     maxAttempts: parsedData.EMAIL_CODE_MAX_ATTEMPTS,
     resendCooldown: parsedData.EMAIL_CODE_RESEND_COOLDOWN,
     dailyCap: parsedData.EMAIL_CODE_DAILY_CAP,
+    dailyMaxWrongGuesses: parsedData.EMAIL_CODE_DAILY_MAX_WRONG_GUESSES,
   },
   r2: {
     accountId: parsedData.R2_ACCOUNT_ID,

@@ -27,7 +27,7 @@ last_mapped_at: 2026-12-13
 - Sends transactional email from `mail.cali-ai.com` through the `EmailTransport` type in `apps/api/src/lib/email/`. Only `resendTransport.ts` imports the `resend` SDK; `FakeTransport` keeps messages in memory for development and tests.
 - `EMAIL_TRANSPORT` selects the transport (default `fake`). Production requires `resend` and `RESEND_API_KEY`.
 - Templates: plain functions in `apps/api/src/lib/email/templates/`, rendered by the worker.
-- One-time codes: `apps/api/src/services/emailCodeService.ts` issues and verifies them, stored as HMAC-SHA256 hashes keyed with `EMAIL_CODE_SECRET` in `EmailCode`. Only the newest code per user and purpose works, and `EMAIL_CODE_DAILY_CAP` (default 10) limits how many are issued in 24 hours. A code whose email can't be queued or sent is deleted, so it doesn't count. No endpoint uses it yet (#91).
+- One-time codes: `apps/api/src/services/emailCodeService.ts` issues and verifies them, stored as HMAC-SHA256 hashes keyed with `EMAIL_CODE_SECRET` in `EmailCode`. Only the newest code per user and purpose works, even if its email failed. Two separate limits apply per user and purpose over 24 hours: `EMAIL_CODE_DAILY_CAP` (default 10) counts only emails that Resend accepted (`sentAt`), and `EMAIL_CODE_DAILY_MAX_WRONG_GUESSES` (default 50) counts wrong guesses on every code. The cooldown applies to every issued code. A code is never deleted because its email failed. No endpoint uses it yet (#91).
 
 **Form pose estimation (on device, no server call):**
 
