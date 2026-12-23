@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { emailVerificationStatusSchema } from "./auth";
 import { bodyMetricSchema } from "./bodyMetric";
 
 export const EXPERIENCE_LEVELS = [
@@ -50,7 +51,7 @@ export const goalSchema = z.object({
 });
 export type Goal = z.infer<typeof goalSchema>;
 
-export const userProfileSchema = z.object({
+export const userProfileSchema = emailVerificationStatusSchema.extend({
   uuid: z.uuid(),
   username: z.string(),
   email: z.email(),
