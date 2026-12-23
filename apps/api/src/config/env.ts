@@ -12,6 +12,10 @@ const durationString = () =>
 const ANALYSIS_COMPUTE_MARGIN_MS = 15_000;
 const ANALYSIS_MAX_PROCESSING_MS = 180_000;
 
+const EMAIL_CODE_MIN_TTL = "5m";
+const EMAIL_CODE_MAX_TTL = "1h";
+const EMAIL_CODE_MIN_RESEND_COOLDOWN = "30s";
+
 export const envSchema = z
   .object({
     NODE_ENV: z
@@ -70,6 +74,22 @@ export const envSchema = z
       .min(1)
       .max(10)
       .default(5),
+    EMAIL_TRANSPORT: z.enum(["resend", "fake"]).default("fake"),
+    RESEND_API_KEY: z.string().min(1).optional(),
+    EMAIL_FROM: z.string().min(1).default("Cali AI <noreply@mail.cali-ai.com>"),
+    EMAIL_REPLY_TO: z.string().min(1).default("support@cali-ai.com"),
+    EMAIL_CODE_SECRET: z
+      .string()
+      .min(32, "EMAIL_CODE_SECRET must be at least 32 characters"),
+    EMAIL_CODE_TTL: durationString().default("10m" as StringValue),
+    EMAIL_CODE_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(5),
+    EMAIL_CODE_RESEND_COOLDOWN: durationString().default("60s" as StringValue),
+    EMAIL_CODE_DAILY_CAP: z.coerce.number().int().min(1).max(50).default(10),
+    EMAIL_CODE_DAILY_MAX_WRONG_GUESSES: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .default(50),
   })
   .superRefine((v, ctx) => {
     if (v.NODE_ENV === "production" && !v.ANTHROPIC_API_KEY) {
@@ -77,6 +97,53 @@ export const envSchema = z
         code: "custom",
         path: ["ANTHROPIC_API_KEY"],
         message: "ANTHROPIC_API_KEY is required in production",
+      });
+    }
+
+    if (v.NODE_ENV === "production" && v.EMAIL_TRANSPORT !== "resend") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["EMAIL_TRANSPORT"],
+        message: "EMAIL_TRANSPORT must be resend in production",
+      });
+    }
+
+    const isResendKeyRequired =
+      v.NODE_ENV === "production" || v.EMAIL_TRANSPORT === "resend";
+    if (isResendKeyRequired && !v.RESEND_API_KEY) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["RESEND_API_KEY"],
+        message:
+          "RESEND_API_KEY is required in production and when EMAIL_TRANSPORT is resend",
+      });
+    }
+
+    if (ms(v.EMAIL_CODE_TTL) < ms(EMAIL_CODE_MIN_TTL)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["EMAIL_CODE_TTL"],
+        message: `EMAIL_CODE_TTL must be at least ${EMAIL_CODE_MIN_TTL}, so email retries finish before the code expires`,
+      });
+    }
+
+    if (ms(v.EMAIL_CODE_TTL) > ms(EMAIL_CODE_MAX_TTL)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["EMAIL_CODE_TTL"],
+        message: `EMAIL_CODE_TTL must be at most ${EMAIL_CODE_MAX_TTL}`,
+      });
+    }
+
+    const cooldownMs = ms(v.EMAIL_CODE_RESEND_COOLDOWN);
+    if (
+      cooldownMs < ms(EMAIL_CODE_MIN_RESEND_COOLDOWN) ||
+      cooldownMs > ms(v.EMAIL_CODE_TTL)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["EMAIL_CODE_RESEND_COOLDOWN"],
+        message: `EMAIL_CODE_RESEND_COOLDOWN must be at least ${EMAIL_CODE_MIN_RESEND_COOLDOWN} and at most EMAIL_CODE_TTL; a number without a unit means milliseconds`,
       });
     }
 
@@ -163,6 +230,20 @@ export const env = {
   formAnalysis: {
     dailyCap: parsedData.FORM_ANALYSIS_DAILY_CAP,
     dailyRetryCap: parsedData.FORM_ANALYSIS_DAILY_RETRY_CAP,
+  },
+  email: {
+    transport: parsedData.EMAIL_TRANSPORT,
+    resendApiKey: parsedData.RESEND_API_KEY,
+    from: parsedData.EMAIL_FROM,
+    replyTo: parsedData.EMAIL_REPLY_TO,
+  },
+  emailCode: {
+    secret: parsedData.EMAIL_CODE_SECRET,
+    ttl: parsedData.EMAIL_CODE_TTL,
+    maxAttempts: parsedData.EMAIL_CODE_MAX_ATTEMPTS,
+    resendCooldown: parsedData.EMAIL_CODE_RESEND_COOLDOWN,
+    dailyCap: parsedData.EMAIL_CODE_DAILY_CAP,
+    dailyMaxWrongGuesses: parsedData.EMAIL_CODE_DAILY_MAX_WRONG_GUESSES,
   },
   r2: {
     accountId: parsedData.R2_ACCOUNT_ID,

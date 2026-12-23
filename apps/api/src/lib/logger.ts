@@ -16,6 +16,10 @@ const REDACT_PATHS = [
   "*.refreshToken",
   "apiKey",
   "*.apiKey",
+  "code",
+  "variables.code",
+  "*.variables.code",
+  "err.command.args",
 ];
 
 export const logger = pino({

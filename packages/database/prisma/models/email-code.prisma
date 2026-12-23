@@ -1,0 +1,18 @@
+model EmailCode {
+  id Int @id @default(autoincrement())
+
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId Int  @map("user_id")
+
+  purpose  EmailCodePurpose
+  codeHash String           @map("code_hash")
+  attempts Int              @default(0)
+
+  expiresAt  DateTime  @map("expires_at")
+  sentAt     DateTime? @map("sent_at")
+  consumedAt DateTime? @map("consumed_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@index([userId, purpose], map: "idx_email_codes_user_purpose")
+  @@map("email_codes")
+}

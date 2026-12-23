@@ -22,6 +22,13 @@ last_mapped_at: 2026-12-13
 - Tests: `apps/api/tests/unit/lib/llm/anthropicProvider.test.ts` (unit, no network). The CI key is a dummy value.
 - Eval and calibration tooling: `apps/api/scripts/workout-eval/` (`yarn eval:workouts`, reads `apps/api/.env`, writes results to a gitignored folder) and `apps/api/scripts/form-calibration/` (`yarn calibrate:form`).
 
+**Email (Resend):**
+
+- Sends transactional email from `mail.cali-ai.com` through the `EmailTransport` type in `apps/api/src/lib/email/`. Only `resendTransport.ts` imports the `resend` SDK; `FakeTransport` keeps messages in memory for development and tests.
+- `EMAIL_TRANSPORT` selects the transport (default `fake`). Production requires `resend` and `RESEND_API_KEY`.
+- Templates: plain functions in `apps/api/src/lib/email/templates/`, rendered by the worker.
+- One-time codes: `apps/api/src/services/emailCodeService.ts` issues and verifies them, stored as HMAC-SHA256 hashes keyed with `EMAIL_CODE_SECRET` in `EmailCode`. Only the newest code per user and purpose works, even if its email failed. Two separate limits apply per user and purpose over 24 hours: `EMAIL_CODE_DAILY_CAP` (default 10) counts only emails that Resend accepted (`sentAt`), and `EMAIL_CODE_DAILY_MAX_WRONG_GUESSES` (default 50) counts wrong guesses on every code. The cooldown applies to every issued code. A code is never deleted because its email failed. No endpoint uses it yet (#91).
+
 **Form pose estimation (on device, no server call):**
 
 - MediaPipe pose landmarker (`react-native-mediapipe-posedetection`) runs on the phone.
@@ -82,7 +89,8 @@ last_mapped_at: 2026-12-13
   - `form-analysis` (job `analyze-capture`, payload `{ recordedSetId, captureId }`): default attempts `ANALYSIS_MAX_ATTEMPTS` (default 3), exponential backoff from `ANALYSIS_BACKOFF_DELAY_MS` (default 2000), `removeOnComplete` count 1000, `removeOnFail` count 5000
   - `analysis-maintenance` (job `reap-stuck-analyses`): single attempt; runs the stuck-job reaper every `ANALYSIS_REAPER_INTERVAL_MS` (default 15000), marking PROCESSING jobs stuck beyond `ANALYSIS_STUCK_TIMEOUT_MS` (default 150000) as failed and deleting PENDING sets with no capture older than `ANALYSIS_PENDING_TIMEOUT_MS` (default 3600000)
   - `account-cleanup` (job `delete-user-files`): runs 15 minutes after an account deletion and removes the user's files from R2; 10 attempts with exponential backoff, failed jobs are kept
-- Worker: `apps/api/src/workers/index.ts` (`startWorkers`). Analysis worker concurrency 5; maintenance and account cleanup workers concurrency 1. Processors: `apps/api/src/workers/analysisProcessor.ts`, `apps/api/src/workers/reaperProcessor.ts`.
+  - `email` (job `send-email`, payload `{ to, codeId?, template, variables }`): 5 attempts over about 2 minutes, permanent Resend errors are not retried, the job ID is the idempotency key, sends are limited to 5 a second, a job whose code is no longer active is skipped, and finished jobs are removed at once because they can hold a code
+- Worker: `apps/api/src/workers/index.ts` (`startWorkers`). Analysis and email worker concurrency 5; maintenance and account cleanup workers concurrency 1. Processors: `apps/api/src/workers/analysisProcessor.ts`, `apps/api/src/workers/reaperProcessor.ts`.
 - Worker process: same bundle with `SERVICE_NAME=worker` (see `apps/api/.env.example`).
 - Logging in worker uses a child logger per job (see `apps/api/src/lib/logger.ts`).
 
@@ -137,14 +145,14 @@ last_mapped_at: 2026-12-13
 
 **Required env vars (API, per `apps/api/src/config/env.ts`):**
 
-- `DATABASE_URL`, `JWT_SECRET`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_DOMAIN`
-- `ANTHROPIC_API_KEY` (required in production)
+- `DATABASE_URL`, `JWT_SECRET`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_DOMAIN`, `EMAIL_CODE_SECRET`
+- `ANTHROPIC_API_KEY`, `RESEND_API_KEY` and `EMAIL_TRANSPORT=resend` (required in production)
 
 **Required env vars (native):**
 
 - `EXPO_PUBLIC_API_BASE_URL`
 
-**Optional with defaults:** `PORT`, `SERVICE_NAME`, `LOG_LEVEL`, `NODE_ENV`, `JWT_EXPIRES_IN`, `REFRESH_TOKEN_EXPIRES_IN`, `REDIS_URL`, `CORS_ALLOWED_ORIGINS`, `ANALYSIS_*`, `LLM_*`, `AI_GENERATION_*`, `FORM_ANALYSIS_*`. Full list in `apps/api/.env.example`.
+**Optional with defaults:** `PORT`, `SERVICE_NAME`, `LOG_LEVEL`, `NODE_ENV`, `JWT_EXPIRES_IN`, `REFRESH_TOKEN_EXPIRES_IN`, `REDIS_URL`, `CORS_ALLOWED_ORIGINS`, `ANALYSIS_*`, `LLM_*`, `AI_GENERATION_*`, `FORM_ANALYSIS_*`, `EMAIL_*`. Full list in `apps/api/.env.example`.
 
 **Secrets location:**
 
@@ -161,7 +169,7 @@ last_mapped_at: 2026-12-13
 
 **Outgoing:**
 
-- None. The API calls Anthropic and Cloudflare R2 only.
+- None. The API calls Anthropic, Cloudflare R2 and Resend only.
 
 ## Real-Time Streaming
 

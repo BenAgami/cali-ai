@@ -206,6 +206,18 @@ last_mapped_at: 2026-12-13
 - Limit: Each process holds all channel subscriptions. Redis pub/sub has no delivery guarantee, so an event published during a reconnect is lost. The stream falls back to a snapshot only when it first connects.
 - Scaling path: Add a periodic snapshot refresh to the SSE stream, or use Redis Streams.
 
+**Resend free plan:**
+
+- Current capacity: 100 emails a day and 3,000 a month (checked 2026-12-21).
+- Limit: Past the cap, every send fails permanently until the quota resets. The only signal is an `error` log ("Email failed permanently"); nothing alerts on it. Once unverified users are blocked (#91), this stops new users from signing up.
+- Scaling path: Add an alert on that log line, and upgrade to Resend Pro before any launch push.
+
+**Stale email codes stay until the user asks again:**
+
+- Current capacity: At most `EMAIL_CODE_DAILY_CAP` rows per user for each of the three purposes, so 30 rows per user with the default cap of 10.
+- Limit: `issueCode` deletes a user's codes older than 24h for a purpose only when it issues a new one for that purpose, and the `User` cascade removes them on account deletion. No job sweeps them, so an inactive user's last codes are kept indefinitely. They are harmless: each is expired or consumed, and `codeHash` is an HMAC keyed by `EMAIL_CODE_SECRET`.
+- Scaling path: None needed now. Add a sweep that deletes codes older than 24h, next to `processReapJob`, only if the `email_codes` table becomes a noticeable share of database storage and we want the space back.
+
 ## Dependencies at Risk
 
 **Anthropic SDK model defaults:**

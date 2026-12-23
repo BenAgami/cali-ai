@@ -24,6 +24,7 @@ const cleanupDatabase = async (prisma: ReturnType<typeof getPrismaClient>) => {
   await prisma.milestoneDefinition.deleteMany();
   await prisma.exercise.deleteMany();
   await prisma.refreshToken.deleteMany();
+  await prisma.emailCode.deleteMany();
   await prisma.user.deleteMany();
 };
 

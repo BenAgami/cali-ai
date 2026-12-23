@@ -14,6 +14,7 @@ env:
   ANTHROPIC_API_KEY: "ci-only-dummy-key-not-a-real-key"
   REFRESH_TOKEN_EXPIRES_IN: "7d"
   CORS_ALLOWED_ORIGINS: "http://localhost:8081"
+  EMAIL_CODE_SECRET: "ci-only-email-code-secret-do-not-use-in-prod"
   R2_ACCOUNT_ID: "ci-account-id"
   R2_ACCESS_KEY_ID: "ci-access-key-id"
   R2_SECRET_ACCESS_KEY: "ci-secret-access-key"
@@ -91,6 +92,9 @@ jobs:
 
       - name: Boot smoke test (apps/api production build)
         working-directory: apps/api
+        env:
+          EMAIL_TRANSPORT: resend
+          RESEND_API_KEY: "ci-only-dummy-key-not-a-real-key"
         run: |
           set -e
           NODE_ENV=production node dist/index.js &

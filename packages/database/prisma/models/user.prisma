@@ -27,6 +27,7 @@ model User {
   workoutRuns        WorkoutRun[]
   refreshTokens      RefreshToken[]
   workoutGenerations WorkoutGeneration[]
+  emailCodes         EmailCode[]
 
   @@map("users")
 }

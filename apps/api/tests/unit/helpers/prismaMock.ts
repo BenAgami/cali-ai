@@ -17,11 +17,13 @@ const DELEGATE_METHODS = [
   "delete",
   "deleteMany",
   "count",
+  "aggregate",
 ] as const;
 
 const MODELS = [
   "user",
   "refreshToken",
+  "emailCode",
   "exercise",
   "workoutPlan",
   "workoutExercise",
