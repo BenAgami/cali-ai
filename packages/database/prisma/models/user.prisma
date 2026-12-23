@@ -7,6 +7,8 @@ model User {
   fullName     String @map("full_name")
   passwordHash String @map("password_hash")
 
+  emailVerifiedAt DateTime? @map("email_verified_at")
+
   role Role @default(USER)
 
   avatarUrl String? @map("avatar_url")
