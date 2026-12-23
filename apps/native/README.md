@@ -43,7 +43,7 @@ You need a **new build** after changing anything native: a package with native c
 
 ```
 app/                screens; each file is a route
-├── (auth)/         login and register
+├── (auth)/         login, register and email verification
 └── (main)/         everything behind login
     └── (tabs)/     home, workouts and settings
 src/
@@ -69,7 +69,7 @@ Import with `@src/*` and `@assets/*` instead of long relative paths.
 - **Server data goes through React Query.** Add the call in `src/api/endpoints/`, its key in `src/api/keys.ts` and a hook in `src/hooks/queries/` or `mutations/`. The client attaches the token and refreshes it when it expires.
 - **API types come from [`@repo/common`](../../packages/common/README.md).** Don't re-declare them here.
 - **Theme colours come from `useTheme()`**, so screens work in light and dark mode.
-- **Screens under `(main)` need a login.** Its layout redirects to the login screen.
+- **Screens under `(main)` need a login.** Its layout redirects to the login screen, or to `verify-email` once the API answers `EMAIL_NOT_VERIFIED`.
 
 ## Checking your work
 

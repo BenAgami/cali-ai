@@ -10,7 +10,7 @@ import {
   teardownIntegrationTest,
 } from "../helpers/testSetup";
 import { getMyUser } from "../helpers/requestSender/usersRequests";
-import { registerUser } from "../helpers/requestSender/authRequests";
+import { registerVerifiedUser } from "../helpers/requestSender/authRequests";
 
 import {
   RegisterUserBuilder,
@@ -32,7 +32,7 @@ describe("GET /api/me", () => {
   it("should return the current user if token is valid", async () => {
     const registerUserDto: RegisterUserDto = new RegisterUserBuilder().build();
 
-    const res = await registerUser(app, registerUserDto);
+    const res = await registerVerifiedUser(app, registerUserDto);
 
     const token = res.body.data.token;
     const user = res.body.data.user;

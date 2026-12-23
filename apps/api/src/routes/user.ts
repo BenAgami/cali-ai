@@ -11,7 +11,10 @@ import {
 
 import { accountDeletionRateLimiter } from "../middlewares/rateLimiters";
 import validateSchema from "../middlewares/validateSchema";
-import { authenticateToken } from "../middlewares/auth";
+import {
+  authenticateAllowingUnverified,
+  authenticateToken,
+} from "../middlewares/auth";
 
 import {
   getMyUser,
@@ -29,7 +32,7 @@ const router: Router = Router();
  * GET /me
  * Get current authenticated user's profile
  */
-router.get("/me", authenticateToken, getMyUser);
+router.get("/me", authenticateAllowingUnverified, getMyUser);
 
 /**
  * PATCH /me
@@ -87,7 +90,7 @@ router.post(
  */
 router.post(
   "/me/deletion",
-  authenticateToken,
+  authenticateAllowingUnverified,
   accountDeletionRateLimiter,
   validateSchema(z.object({ body: deleteAccountSchema })),
   deleteMyAccount,

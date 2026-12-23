@@ -1,8 +1,10 @@
 import bcrypt from "bcrypt";
+import { API_ERROR_CODES } from "@repo/common";
 import { getPrismaClient, Role } from "@repo/db";
 
 import { ConflictError, UnauthorizedError } from "../../../src/errors";
 import generateJwtToken from "../../../src/utils/generateJwtToken";
+import emailVerificationService from "../../../src/services/emailVerificationService";
 import refreshTokenService from "../../../src/services/refreshTokenService";
 
 import {
@@ -22,6 +24,9 @@ vi.mock("bcrypt", () => ({
 vi.mock("../../../src/utils/generateJwtToken", () => ({
   default: vi.fn(() => "signed.jwt.token"),
 }));
+vi.mock("../../../src/services/emailVerificationService", () => ({
+  default: { trySendCode: vi.fn() },
+}));
 vi.mock("../../../src/services/refreshTokenService", () => ({
   default: {
     createRefreshToken: vi.fn(() => Promise.resolve("raw-refresh-token")),
@@ -40,6 +45,7 @@ const createdUser = {
   username: "user1234",
   createdAt: new Date(),
   role: Role.USER,
+  emailVerifiedAt: null,
 };
 
 const registerDto = {
@@ -55,6 +61,7 @@ beforeEach(() => {
   vi.mocked(getPrismaClient).mockReturnValue(asPrismaClient(prisma));
   vi.mocked(bcrypt.hash).mockResolvedValue("hashed-password" as never);
   vi.mocked(bcrypt.compare).mockResolvedValue(true as never);
+  vi.mocked(emailVerificationService.trySendCode).mockResolvedValue(true);
   vi.mocked(generateJwtToken).mockReturnValue("signed.jwt.token");
   vi.mocked(refreshTokenService.createRefreshToken).mockResolvedValue(
     "raw-refresh-token",
@@ -66,7 +73,10 @@ describe("authService.register", () => {
     prisma.user.findUnique.mockResolvedValue({ id: 1 });
 
     await expect(authService.register(registerDto)).rejects.toThrow(
-      new ConflictError("User with this email already exists"),
+      new ConflictError(
+        "User with this email already exists",
+        API_ERROR_CODES.EMAIL_TAKEN,
+      ),
     );
 
     expect(prisma.user.create).not.toHaveBeenCalled();
@@ -158,18 +168,33 @@ describe("authService.register", () => {
 
     const result = await authService.register(registerDto);
 
+    const { emailVerifiedAt: _, ...user } = createdUser;
     expect(result).toEqual({
-      user: createdUser,
+      user: { ...user, isEmailVerified: false },
       token: "signed.jwt.token",
       refreshToken: "raw-refresh-token",
     });
     expect(generateJwtToken).toHaveBeenCalledWith({
       uuid: createdUser.uuid,
       role: createdUser.role,
+      isEmailVerified: false,
     });
     expect(refreshTokenService.createRefreshToken).toHaveBeenCalledWith(
       createdUser.id,
     );
+  });
+
+  it("sends the verification code, and succeeds when that fails", async () => {
+    prisma.user.findUnique.mockResolvedValue(null);
+    prisma.user.create.mockResolvedValue(createdUser);
+    vi.mocked(emailVerificationService.trySendCode).mockResolvedValue(false);
+
+    const result = await authService.register(registerDto);
+
+    expect(emailVerificationService.trySendCode).toHaveBeenCalledWith(
+      createdUser.id,
+    );
+    expect(result.token).toBe("signed.jwt.token");
   });
 
   describe("unique constraint mapping", () => {
@@ -249,6 +274,33 @@ describe("authService.login", () => {
   });
 });
 
+describe("authService.login email claim", () => {
+  it.for([
+    ["unverified", null, false],
+    ["verified", new Date(), true],
+  ] as const)(
+    "signs the claim for an %s user and hides the date",
+    async ([_label, emailVerifiedAt, isEmailVerified]) => {
+      prisma.user.findUnique.mockResolvedValue({
+        ...createdUser,
+        passwordHash: "hashed-password",
+        emailVerifiedAt,
+      });
+
+      const { user } = await authService.login({
+        email: "user@example.com",
+        password: "Password123!",
+      });
+
+      expect(generateJwtToken).toHaveBeenCalledWith(
+        expect.objectContaining({ isEmailVerified }),
+      );
+      expect(user.isEmailVerified).toBe(isEmailVerified);
+      expect(user).not.toHaveProperty("emailVerifiedAt");
+    },
+  );
+});
+
 describe("authService.refresh", () => {
   beforeEach(() => {
     vi.mocked(refreshTokenService.rotateRefreshToken).mockResolvedValue({
@@ -282,6 +334,7 @@ describe("authService.refresh", () => {
     prisma.user.findUnique.mockResolvedValue({
       uuid: "uuid-1",
       role: Role.ADMIN,
+      emailVerifiedAt: new Date(),
     });
 
     const result = await authService.refresh("incoming-raw");
@@ -289,8 +342,10 @@ describe("authService.refresh", () => {
     expect(generateJwtToken).toHaveBeenCalledWith({
       uuid: "uuid-1",
       role: Role.ADMIN,
+      isEmailVerified: true,
     });
     expect(result).toEqual({
+      user: { uuid: "uuid-1", isEmailVerified: true },
       token: "signed.jwt.token",
       refreshToken: "rotated-refresh-token",
     });

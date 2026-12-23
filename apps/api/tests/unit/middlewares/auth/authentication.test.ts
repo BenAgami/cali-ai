@@ -1,8 +1,12 @@
 import jwt from "jsonwebtoken";
+import { API_ERROR_CODES } from "@repo/common";
 import { Role } from "@repo/db";
 
-import authenticateToken from "../../../../src/middlewares/auth/authentication";
-import { UnauthorizedError } from "../../../../src/errors";
+import {
+  authenticateAllowingUnverified,
+  authenticateToken,
+} from "../../../../src/middlewares/auth/authentication";
+import { ForbiddenError, UnauthorizedError } from "../../../../src/errors";
 import { env } from "../../../../src/config/env";
 import userService from "../../../../src/services/userService";
 
@@ -17,15 +21,26 @@ vi.mock("../../../../src/services/userService", () => ({
 }));
 
 const signed = (options: jwt.SignOptions = {}, secret = env.jwt.secret) =>
-  jwt.sign({ sub: "uuid-1", role: Role.USER }, secret, options);
+  jwt.sign(
+    { sub: "uuid-1", role: Role.USER, isEmailVerified: true },
+    secret,
+    options,
+  );
 
-const run = async (authorization?: string) => {
+/** Without a value, the token has no claim, like one issued before it existed. */
+const signedWithClaim = (isEmailVerified?: boolean) =>
+  jwt.sign({ sub: "uuid-1", role: Role.USER, isEmailVerified }, env.jwt.secret);
+
+const run = async (
+  authorization?: string,
+  authenticate = authenticateToken,
+) => {
   const req = createMockRequest({
     headers: authorization ? { authorization } : {},
   });
   const next = createMockNext();
 
-  const error: unknown = await authenticateToken(
+  const error: unknown = await authenticate(
     req,
     createMockResponse(),
     next,
@@ -116,5 +131,46 @@ describe("authenticateToken", () => {
       expect(error).toBeInstanceOf(UnauthorizedError);
       expect(userService.isExistingUser).not.toHaveBeenCalled();
     });
+  });
+
+  describe("email verification", () => {
+    it.for([
+      ["false", false],
+      ["missing", undefined],
+    ] as const)("returns 403 when the claim is %s", async ([_label, claim]) => {
+      const { req, next, error } = await run(
+        `Bearer ${signedWithClaim(claim)}`,
+      );
+
+      expect(error).toBeInstanceOf(ForbiddenError);
+      expect(error).toMatchObject({ code: API_ERROR_CODES.EMAIL_NOT_VERIFIED });
+      expect(req.user).toBeUndefined();
+      expect(next).not.toHaveBeenCalled();
+    });
+  });
+});
+
+describe("authenticateAllowingUnverified", () => {
+  it.for([
+    ["true", true],
+    ["false", false],
+    ["missing", undefined],
+  ] as const)("accepts a token whose claim is %s", async ([_label, claim]) => {
+    const { req, next } = await run(
+      `Bearer ${signedWithClaim(claim)}`,
+      authenticateAllowingUnverified,
+    );
+
+    expect(req.user?.sub).toBe("uuid-1");
+    expect(next).toHaveBeenCalledWith();
+  });
+
+  it("still returns 401 for an invalid token", async () => {
+    const { error } = await run(
+      "Bearer not-a-jwt",
+      authenticateAllowingUnverified,
+    );
+
+    expect(error).toBeInstanceOf(UnauthorizedError);
   });
 });

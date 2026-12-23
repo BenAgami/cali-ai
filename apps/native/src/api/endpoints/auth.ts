@@ -1,4 +1,11 @@
-import type { AuthSession, LoginValues, RegisterValues } from "@repo/common";
+import type {
+  AuthSession,
+  ChangeEmailResponse,
+  ChangeEmailValues,
+  ConfirmEmailValues,
+  LoginValues,
+  RegisterValues,
+} from "@repo/common";
 
 import { tokenStore } from "../tokenStore";
 import { apiClient } from "../client";
@@ -10,6 +17,20 @@ export const authApi = {
 
   register: (data: RegisterValues): Promise<AuthSession> =>
     apiClient.post<AuthSession>(AUTH_ROUTES.register, data),
+
+  sendEmailVerificationCode: (): Promise<void> =>
+    apiClient.post<void>(AUTH_ROUTES.emailVerification, {}),
+
+  confirmEmail: (data: ConfirmEmailValues): Promise<AuthSession> =>
+    apiClient.post<AuthSession>(AUTH_ROUTES.confirmEmail, data),
+
+  changeUnverifiedEmail: (
+    data: ChangeEmailValues,
+  ): Promise<ChangeEmailResponse> =>
+    apiClient.patch<ChangeEmailResponse>(
+      AUTH_ROUTES.changeUnverifiedEmail,
+      data,
+    ),
 
   logout: async (): Promise<void> => {
     const refreshToken = await tokenStore.getRefreshToken();

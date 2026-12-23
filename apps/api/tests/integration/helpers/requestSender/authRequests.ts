@@ -7,6 +7,9 @@ import type {
   RefreshTokenValues,
   LogoutValues,
 } from "@repo/common";
+import { getPrismaClient } from "@repo/db";
+
+import generateJwtToken from "../../../../src/utils/generateJwtToken";
 
 export const registerUser = async (
   app: Application,
@@ -17,6 +20,27 @@ export const registerUser = async (
     .post("/api/auth/register")
     .set("Content-Type", "application/json")
     .send(userRegisterData);
+};
+
+/** Registers a user, verifies them and puts a verified token in the response. */
+export const registerVerifiedUser = async (
+  app: Application,
+  userRegisterData: Partial<RegisterValues>,
+) => {
+  const response = await registerUser(app, userRegisterData);
+  const { id, uuid, role } = response.body.data.user;
+
+  await getPrismaClient().user.update({
+    where: { id },
+    data: { emailVerifiedAt: new Date() },
+  });
+  response.body.data.token = generateJwtToken({
+    uuid,
+    role,
+    isEmailVerified: true,
+  });
+
+  return response;
 };
 
 export const loginUser = async (

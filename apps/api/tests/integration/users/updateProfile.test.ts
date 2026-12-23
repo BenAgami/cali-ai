@@ -12,7 +12,7 @@ import {
   patchMyProfile,
   postMyGoal,
 } from "../helpers/requestSender/usersRequests";
-import { registerUser } from "../helpers/requestSender/authRequests";
+import { registerVerifiedUser } from "../helpers/requestSender/authRequests";
 
 import {
   RegisterUserBuilder,
@@ -33,7 +33,7 @@ describe("PATCH /api/users/me", () => {
 
   it("should update username", async () => {
     const dto: RegisterUserDto = new RegisterUserBuilder().build();
-    const registerRes = await registerUser(app, dto);
+    const registerRes = await registerVerifiedUser(app, dto);
     const token = registerRes.body.data.token;
 
     const response = await patchMyProfile(
@@ -49,7 +49,7 @@ describe("PATCH /api/users/me", () => {
 
   it("should update experienceLevel", async () => {
     const dto: RegisterUserDto = new RegisterUserBuilder().build();
-    const registerRes = await registerUser(app, dto);
+    const registerRes = await registerVerifiedUser(app, dto);
     const token = registerRes.body.data.token;
 
     const response = await patchMyProfile(
@@ -67,8 +67,8 @@ describe("PATCH /api/users/me", () => {
     const dto1: RegisterUserDto = new RegisterUserBuilder().build();
     const dto2: RegisterUserDto = new RegisterUserBuilder().build();
 
-    const registerRes1 = await registerUser(app, dto1);
-    const registerRes2 = await registerUser(app, dto2);
+    const registerRes1 = await registerVerifiedUser(app, dto1);
+    const registerRes2 = await registerVerifiedUser(app, dto2);
 
     const token2 = registerRes2.body.data.token;
     const username1 = registerRes1.body.data.user.username;
@@ -80,7 +80,7 @@ describe("PATCH /api/users/me", () => {
 
   it("should reject empty body with 400", async () => {
     const dto: RegisterUserDto = new RegisterUserBuilder().build();
-    const registerRes = await registerUser(app, dto);
+    const registerRes = await registerVerifiedUser(app, dto);
     const token = registerRes.body.data.token;
 
     const response = await patchMyProfile(app, {}, token);
@@ -90,7 +90,7 @@ describe("PATCH /api/users/me", () => {
 
   it("should reject username shorter than 3 chars", async () => {
     const dto: RegisterUserDto = new RegisterUserBuilder().build();
-    const registerRes = await registerUser(app, dto);
+    const registerRes = await registerVerifiedUser(app, dto);
     const token = registerRes.body.data.token;
 
     const response = await patchMyProfile(app, { username: "ab" }, token);
@@ -100,7 +100,7 @@ describe("PATCH /api/users/me", () => {
 
   it("should return avatarUrl and experienceLevel in GET /me", async () => {
     const dto: RegisterUserDto = new RegisterUserBuilder().build();
-    const registerRes = await registerUser(app, dto);
+    const registerRes = await registerVerifiedUser(app, dto);
     const token = registerRes.body.data.token;
 
     await patchMyProfile(app, { experienceLevel: "INTERMEDIATE" }, token);
@@ -114,7 +114,7 @@ describe("PATCH /api/users/me", () => {
 
   it("should return active goal in GET /me after creating one", async () => {
     const dto: RegisterUserDto = new RegisterUserBuilder().build();
-    const registerRes = await registerUser(app, dto);
+    const registerRes = await registerVerifiedUser(app, dto);
     const token = registerRes.body.data.token;
 
     await postMyGoal(

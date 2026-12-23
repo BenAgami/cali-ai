@@ -63,9 +63,9 @@ last_mapped_at: 2026-12-13
 
 **Rate limiting is per process, IP-based and incomplete:**
 
-- Risk: `authRateLimiter` uses `express-rate-limit` with its default in-memory store. It applies only to `/auth/register` and `/auth/login`, not to `/auth/refresh` or `/auth/logout`. The app does not set `trust proxy`, so behind a load balancer every client may share one IP key.
-- Files: `apps/api/src/middlewares/rateLimiters/auth.ts`, `apps/api/src/routes/auth.ts`, `apps/api/src/app.ts`
-- Current mitigation: 10 requests per 15 minutes per key on register and login.
+- Risk: `authRateLimiter` uses `express-rate-limit` with its default in-memory store. It covers `/auth/register` and `/auth/login`; two more limiters of the same kind cover confirming and changing an email under `/auth/email-verification`. None covers `/auth/refresh` or `/auth/logout`. The app does not set `trust proxy`, so behind a load balancer every client may share one IP key.
+- Files: `apps/api/src/middlewares/rateLimiters/`, `apps/api/src/routes/auth.ts`, `apps/api/src/routes/emailVerification.ts`, `apps/api/src/app.ts`
+- Current mitigation: 10 requests per 15 minutes per key on register, login and changing an unverified email, and 20 on confirming one.
 - Recommendations: Set `trust proxy` to the real hop count, back the limiter with Redis when running more than one API instance, and add limits to refresh.
 
 **Access tokens cannot be revoked:**
@@ -209,7 +209,7 @@ last_mapped_at: 2026-12-13
 **Resend free plan:**
 
 - Current capacity: 100 emails a day and 3,000 a month (checked 2026-12-21).
-- Limit: Past the cap, every send fails permanently until the quota resets. The only signal is an `error` log ("Email failed permanently"); nothing alerts on it. Once unverified users are blocked (#91), this stops new users from signing up.
+- Limit: Past the cap, every send fails permanently until the quota resets. The only signal is an `error` log ("Email failed permanently"); nothing alerts on it. Unverified users are blocked, so this stops new users from getting into the app.
 - Scaling path: Add an alert on that log line, and upgrade to Resend Pro before any launch push.
 
 **Stale email codes stay until the user asks again:**

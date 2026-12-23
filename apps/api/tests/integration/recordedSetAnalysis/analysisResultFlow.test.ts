@@ -15,7 +15,7 @@ import {
 } from "../helpers/testSetup";
 import { closeQueueConnections, resetAnalysisQueue } from "../helpers/queue";
 import { openSse, type SseConnection } from "../helpers/sseClient";
-import { registerUser } from "../helpers/requestSender/authRequests";
+import { registerVerifiedUser } from "../helpers/requestSender/authRequests";
 import { createRecordedSet } from "../helpers/requestSender/recordedSetsRequests";
 import {
   getRecordedSetAnalysis,
@@ -45,7 +45,7 @@ describe("recorded set analysis result flow (FORM-08)", () => {
     baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
     const dto = new RegisterUserBuilder().build();
-    const res = await registerUser(app, dto);
+    const res = await registerVerifiedUser(app, dto);
     token = res.body.data.token as string;
     const user = await prisma.user.findUniqueOrThrow({
       where: { email: dto.email },

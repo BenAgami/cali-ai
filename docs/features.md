@@ -95,6 +95,7 @@ decided before launch. If the answer is opt-in:
 
 - Register
 - Login
+- Email verification with a 6-digit code. Until it is done, the user can only verify, change the address, log out or delete the account
 - JWT-based recorded set
 
 ## 2.2 Profile

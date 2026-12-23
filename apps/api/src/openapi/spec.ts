@@ -24,7 +24,7 @@ export const spec = new OpenApiGeneratorV31(
     title: "Cali AI API",
     version: "0.5.1",
     description:
-      "REST API for Cali AI — AI-powered calisthenics form feedback.\n\nAuthenticate via the `/auth/login` endpoint to obtain a Bearer token, then include it as `Authorization: Bearer <token>` on all protected routes.",
+      "REST API for Cali AI — AI-powered calisthenics form feedback.\n\nAuthenticate via the `/auth/login` endpoint to obtain a Bearer token, then include it as `Authorization: Bearer <token>` on all protected routes. Until the user verifies their email, those routes return 403 with the code `EMAIL_NOT_VERIFIED`, except `GET /users/me`, `POST /users/me/deletion` and the `/auth/email-verification` routes.",
   },
   servers: [{ url: "/api" }],
 });

@@ -57,13 +57,12 @@ export const loginUser = async (req: Request, res: Response) => {
 export const refreshUserToken = async (req: Request, res: Response) => {
   const { refreshToken } = req.body as RefreshTokenValues;
 
-  const { token, refreshToken: newRefreshToken } =
-    await authService.refresh(refreshToken);
+  const session = await authService.refresh(refreshToken);
 
   res.status(StatusCodes.OK).json({
     success: true,
     message: "Token refreshed successfully",
-    data: { token, refreshToken: newRefreshToken },
+    data: session,
   });
 };
 

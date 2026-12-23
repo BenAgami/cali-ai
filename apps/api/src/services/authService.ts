@@ -1,7 +1,11 @@
 import bcrypt from "bcrypt";
 
 import { getPrismaClient } from "@repo/db";
-import type { RegisterValues, LoginValues } from "@repo/common";
+import {
+  API_ERROR_CODES,
+  type RegisterValues,
+  type LoginValues,
+} from "@repo/common";
 
 import { ConflictError, UnauthorizedError } from "../errors";
 
@@ -12,7 +16,9 @@ import {
 } from "../utils/prismaErrorCodes";
 import { normalizeString } from "../utils/normalizeString";
 
+import emailVerificationService from "./emailVerificationService";
 import refreshTokenService from "./refreshTokenService";
+import sessionService from "./sessionService";
 
 class AuthService {
   private static readonly BCRYPT_ROUNDS = 10;
@@ -56,7 +62,10 @@ class AuthService {
     });
 
     if (existingUser) {
-      throw new ConflictError("User with this email already exists");
+      throw new ConflictError(
+        "User with this email already exists",
+        API_ERROR_CODES.EMAIL_TAKEN,
+      );
     }
 
     const baseUsername = normalizedEmail.split("@")[0];
@@ -82,15 +91,13 @@ class AuthService {
           username: true,
           createdAt: true,
           role: true,
+          emailVerifiedAt: true,
         },
       });
 
-      const token = generateJwtToken({ uuid: user.uuid, role: user.role });
-      const refreshToken = await refreshTokenService.createRefreshToken(
-        user.id,
-      );
+      await emailVerificationService.trySendCode(user.id);
 
-      return { user, token, refreshToken };
+      return await sessionService.createSession(user);
     } catch (error) {
       if (isPrismaKnownRequestError(error)) {
         if (
@@ -122,12 +129,9 @@ class AuthService {
       throw new UnauthorizedError(AuthService.INVALID_CREDENTIALS_MESSAGE);
     }
 
-    const token = generateJwtToken({ uuid: user.uuid, role: user.role });
-    const refreshToken = await refreshTokenService.createRefreshToken(user.id);
-
     const { passwordHash: _, ...userWithoutPassword } = user;
 
-    return { user: userWithoutPassword, token, refreshToken };
+    return sessionService.createSession(userWithoutPassword);
   }
 
   async refresh(incomingRaw: string) {
@@ -136,14 +140,20 @@ class AuthService {
 
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { uuid: true, role: true },
+      select: { uuid: true, role: true, emailVerifiedAt: true },
     });
 
     if (!user) throw new UnauthorizedError("Invalid refresh token");
 
-    const token = generateJwtToken({ uuid: user.uuid, role: user.role });
+    const { uuid, role } = user;
+    const isEmailVerified = user.emailVerifiedAt !== null;
+    const token = generateJwtToken({ uuid, role, isEmailVerified });
 
-    return { token, refreshToken: newRefreshToken };
+    return {
+      user: { uuid, isEmailVerified },
+      token,
+      refreshToken: newRefreshToken,
+    };
   }
 }
 

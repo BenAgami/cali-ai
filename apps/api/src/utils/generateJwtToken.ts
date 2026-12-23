@@ -6,6 +6,7 @@ import type { Role } from "@repo/db";
 interface SignedPayload {
   uuid: string;
   role: Role;
+  isEmailVerified: boolean;
 }
 
 const generateJwtToken = (user: SignedPayload) => {
@@ -13,6 +14,7 @@ const generateJwtToken = (user: SignedPayload) => {
     {
       sub: user.uuid,
       role: user.role,
+      isEmailVerified: user.isEmailVerified,
     },
     env.jwt.secret,
     { expiresIn: env.jwt.expiresIn },
