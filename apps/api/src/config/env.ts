@@ -11,7 +11,7 @@ const durationString = () =>
 
 const ANALYSIS_COMPUTE_MARGIN_MS = 15_000;
 const ANALYSIS_MAX_PROCESSING_MS = 180_000;
-/** Leaves room for the email queue's retries, which span ~2 minutes. */
+
 const EMAIL_CODE_MIN_TTL = "5m";
 const EMAIL_CODE_MIN_RESEND_COOLDOWN = "30s";
 

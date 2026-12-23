@@ -16,11 +16,9 @@ const REDACT_PATHS = [
   "*.refreshToken",
   "apiKey",
   "*.apiKey",
-  // Not `*.code`: that would also hide `err.code`, such as ECONNREFUSED.
   "code",
   "variables.code",
   "*.variables.code",
-  // ioredis attaches the rejected command, whose args hold the whole job.
   "err.command.args",
 ];
 

@@ -10,10 +10,8 @@ import {
 const RESEND_TIMEOUT_MS = 10_000;
 
 /**
- * The SDK reports network failures and unreadable responses as
- * `application_error`, the same name the API uses for its own 500. Quota
- * errors share status 429 with `rate_limit_exceeded`, so only the name tells
- * them apart.
+ * `application_error` includes network failures. Rate limits are matched by
+ * name because quota errors, which aren't retryable, are also 429.
  */
 const RETRYABLE_ERROR_NAMES: ReadonlySet<string> = new Set([
   "application_error",
@@ -22,9 +20,8 @@ const RETRYABLE_ERROR_NAMES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * The SDK returns any JSON error body as is, without the HTTP status. A body
- * with neither a name nor a status didn't come from Resend but from something
- * in front of it, such as a gateway, so it is worth retrying.
+ * Resend's own errors have a name and a status. An error with neither likely
+ * came from a gateway in front of it, so it is worth retrying.
  */
 const toEmailSendError = ({
   name,

@@ -26,7 +26,7 @@ import { processReapJob } from "./reaperProcessor";
 
 const ANALYSIS_WORKER_CONCURRENCY = 5;
 const EMAIL_WORKER_CONCURRENCY = 5;
-/** Half of Resend's default limit, which all of the team's API keys share. */
+/** Resend allows 10 requests/s per team; the rest is left for other API keys. */
 const EMAIL_RATE_LIMIT = { max: 5, duration: 1000 };
 const REAPER_SCHEDULER_ID = "reap-stuck-analyses";
 
