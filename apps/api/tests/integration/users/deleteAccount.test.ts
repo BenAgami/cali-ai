@@ -32,7 +32,7 @@ import {
 } from "../helpers/queue";
 import {
   refreshToken,
-  registerUser,
+  registerVerifiedUser,
 } from "../helpers/requestSender/authRequests";
 import {
   getMyUser,
@@ -54,7 +54,7 @@ describe("POST /api/users/me/deletion", () => {
   const register = async (email?: string) => {
     const builder = new RegisterUserBuilder().setPassword(PASSWORD);
     const dto = (email ? builder.setEmail(email) : builder).build();
-    const response = await registerUser(app, dto);
+    const response = await registerVerifiedUser(app, dto);
     expect(response.status).toBe(StatusCodes.CREATED);
 
     const session = (response.body as { data: AuthSession }).data;
@@ -64,21 +64,16 @@ describe("POST /api/users/me/deletion", () => {
     return { ...session, id, uuid: session.user.uuid, email: dto.email ?? "" };
   };
 
-  /** Gives the user a row in every table that holds user data. */
+  /**
+   * Gives the user a row in every table that holds user data. Registration
+   * already created the refresh token and the email code.
+   */
   const seedUserData = async (userId: number) => {
     await prisma.userGoal.create({
       data: { userId, goalType: "STRENGTH", title: "Goal" },
     });
     await prisma.bodyMetric.create({
       data: { userId, heightCm: 180, weightKg: 75 },
-    });
-    await prisma.emailCode.create({
-      data: {
-        userId,
-        purpose: "ACCOUNT_DELETION",
-        codeHash: "hash",
-        expiresAt: new Date(),
-      },
     });
     const generation = await prisma.workoutGeneration.create({
       data: { userId, goalText: "Goal", promptVersion: "v1" },
@@ -240,6 +235,9 @@ describe("POST /api/users/me/deletion", () => {
       ["post", "/api/users/me/body-metrics"],
       ["post", "/api/users/me/ai-consent"],
       ["post", "/api/users/me/deletion"],
+      ["post", "/api/auth/email-verification"],
+      ["post", "/api/auth/email-verification/confirm"],
+      ["patch", "/api/auth/email-verification/email"],
       ["get", "/api/workout-plans"],
       ["post", "/api/workout-plans"],
       ["post", "/api/workout-plans/generate"],

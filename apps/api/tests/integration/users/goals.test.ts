@@ -8,7 +8,7 @@ import {
   teardownIntegrationTest,
 } from "../helpers/testSetup";
 import { postMyGoal } from "../helpers/requestSender/usersRequests";
-import { registerUser } from "../helpers/requestSender/authRequests";
+import { registerVerifiedUser } from "../helpers/requestSender/authRequests";
 
 import {
   RegisterUserBuilder,
@@ -29,7 +29,7 @@ describe("POST /api/users/me/goals", () => {
 
   it("should create a goal with goalType and title", async () => {
     const dto: RegisterUserDto = new RegisterUserBuilder().build();
-    const registerRes = await registerUser(app, dto);
+    const registerRes = await registerVerifiedUser(app, dto);
     const token = registerRes.body.data.token;
 
     const response = await postMyGoal(
@@ -46,7 +46,7 @@ describe("POST /api/users/me/goals", () => {
 
   it("should create a goal with targetValue and targetUnit", async () => {
     const dto: RegisterUserDto = new RegisterUserBuilder().build();
-    const registerRes = await registerUser(app, dto);
+    const registerRes = await registerVerifiedUser(app, dto);
     const token = registerRes.body.data.token;
 
     const response = await postMyGoal(
@@ -68,7 +68,7 @@ describe("POST /api/users/me/goals", () => {
 
   it("should reject missing goalType with 400", async () => {
     const dto: RegisterUserDto = new RegisterUserBuilder().build();
-    const registerRes = await registerUser(app, dto);
+    const registerRes = await registerVerifiedUser(app, dto);
     const token = registerRes.body.data.token;
 
     const response = await postMyGoal(app, { title: "test" }, token);
@@ -78,7 +78,7 @@ describe("POST /api/users/me/goals", () => {
 
   it("should reject title longer than 100 chars with 400", async () => {
     const dto: RegisterUserDto = new RegisterUserBuilder().build();
-    const registerRes = await registerUser(app, dto);
+    const registerRes = await registerVerifiedUser(app, dto);
     const token = registerRes.body.data.token;
 
     const longTitle = "a".repeat(101);

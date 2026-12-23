@@ -127,6 +127,22 @@ describe("EmailCodeService.issueCode", () => {
     expect(mockAdd).toHaveBeenCalledTimes(2);
   });
 
+  it("can skip the cooldown, but not the daily limit", async () => {
+    await service.issueCode(USER_ID, PURPOSE);
+    stubStoredCode();
+    const options = { shouldSkipCooldown: true };
+
+    await service.issueCode(USER_ID, PURPOSE, options);
+    expect(mockAdd).toHaveBeenCalledTimes(2);
+
+    prisma.emailCode.count.mockResolvedValue(10);
+    await expect(
+      service.issueCode(USER_ID, PURPOSE, options),
+    ).rejects.toMatchObject({
+      code: API_ERROR_CODES.EMAIL_CODE_DAILY_LIMIT_REACHED,
+    });
+  });
+
   it("rejects an unknown user", async () => {
     prisma.user.findUnique.mockResolvedValue(null);
 

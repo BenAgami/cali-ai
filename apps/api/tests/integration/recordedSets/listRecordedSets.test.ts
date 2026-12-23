@@ -7,7 +7,7 @@ import {
   setupIntegrationTest,
   teardownIntegrationTest,
 } from "../helpers/testSetup";
-import { registerUser } from "../helpers/requestSender/authRequests";
+import { registerVerifiedUser } from "../helpers/requestSender/authRequests";
 import {
   listRecordedSets,
   createRecordedSet,
@@ -24,7 +24,7 @@ describe("GET /api/recorded-sets", () => {
 
   const registerReadyUser = async () => {
     const dto = new RegisterUserBuilder().build();
-    const res = await registerUser(app, dto);
+    const res = await registerVerifiedUser(app, dto);
     const user = await prisma.user.findUniqueOrThrow({
       where: { email: dto.email },
       select: { id: true },

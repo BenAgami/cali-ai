@@ -7,7 +7,7 @@ import {
   setupIntegrationTest,
   teardownIntegrationTest,
 } from "../helpers/testSetup";
-import { registerUser } from "../helpers/requestSender/authRequests";
+import { registerVerifiedUser } from "../helpers/requestSender/authRequests";
 import { getRecordedSets } from "../helpers/requestSender/workoutPlansRequests";
 import { createExercise } from "../helpers/db/exerciseHelper";
 import { createWorkoutPlanFixture } from "../helpers/db/workoutPlanHelper";
@@ -21,7 +21,7 @@ describe("GET /api/workout-plans/:id/recorded-sets", () => {
 
   const newUser = async () => {
     const dto = new RegisterUserBuilder().build();
-    const res = await registerUser(app, dto);
+    const res = await registerVerifiedUser(app, dto);
     const user = await prisma.user.findUniqueOrThrow({
       where: { email: dto.email },
       select: { id: true },

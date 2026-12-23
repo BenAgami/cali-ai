@@ -1,7 +1,9 @@
 import type { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 
-import { UnauthorizedError } from "../../errors";
+import { API_ERROR_CODES } from "@repo/common";
+
+import { ForbiddenError, UnauthorizedError } from "../../errors";
 
 import type MyJwtPayload from "../../types/myJwtPayload";
 import { env } from "../../config/env";
@@ -23,11 +25,7 @@ const verifyToken = (token: string): MyJwtPayload => {
  * A token stays valid until it expires, even after its user is deleted, so the
  * user is looked up on every request.
  */
-const authenticateToken = async (
-  req: Request,
-  _: Response,
-  next: NextFunction,
-) => {
+const authenticateRequest = async (req: Request): Promise<MyJwtPayload> => {
   const authHeader = req.headers.authorization;
 
   if (!authHeader?.startsWith("Bearer ")) {
@@ -43,8 +41,36 @@ const authenticateToken = async (
     throw new UnauthorizedError("Invalid token");
   }
 
+  return payload;
+};
+
+/** Rejects unverified users. A token without the claim counts as unverified. */
+export const authenticateToken = async (
+  req: Request,
+  _: Response,
+  next: NextFunction,
+) => {
+  const payload = await authenticateRequest(req);
+  if (payload.isEmailVerified !== true) {
+    throw new ForbiddenError(
+      "Verify your email address to continue.",
+      API_ERROR_CODES.EMAIL_NOT_VERIFIED,
+    );
+  }
+
   req.user = payload;
   next();
 };
 
-export default authenticateToken;
+/**
+ * Only for routes that unverified users need. Each one must also be on the
+ * allowlist in `tests/unit/routes/unverifiedAccess.test.ts`.
+ */
+export const authenticateAllowingUnverified = async (
+  req: Request,
+  _: Response,
+  next: NextFunction,
+) => {
+  req.user = await authenticateRequest(req);
+  next();
+};

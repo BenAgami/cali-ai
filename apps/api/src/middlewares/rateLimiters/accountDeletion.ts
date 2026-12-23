@@ -1,6 +1,6 @@
 import { createRateLimiter } from "./createRateLimiter";
 
-/** Must be mounted after `authenticateToken`: the limit is per user. */
+/** Must be mounted after authentication: the limit is per user. */
 const accountDeletionRateLimiter = createRateLimiter({
   limit: 5,
   keyGenerator: (req) => req.user?.sub ?? "unauthenticated",

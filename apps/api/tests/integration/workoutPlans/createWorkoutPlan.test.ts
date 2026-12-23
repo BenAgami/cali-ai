@@ -7,7 +7,7 @@ import {
   setupIntegrationTest,
   teardownIntegrationTest,
 } from "../helpers/testSetup";
-import { registerUser } from "../helpers/requestSender/authRequests";
+import { registerVerifiedUser } from "../helpers/requestSender/authRequests";
 import { createExercise } from "../helpers/db/exerciseHelper";
 import { createWorkoutPlan } from "../helpers/requestSender/workoutPlansRequests";
 import { WorkoutPlanBuilder } from "../builders/workoutPlanBuilder";
@@ -27,7 +27,7 @@ describe("POST /api/workout-plans", () => {
 
   it("should create a workout with one dynamic exercise", async () => {
     const registerUserDto = new RegisterUserBuilder().build();
-    const registerRes = await registerUser(app, registerUserDto);
+    const registerRes = await registerVerifiedUser(app, registerUserDto);
     const token = registerRes.body.data.token;
 
     const exercise = await createExercise(prisma, {
@@ -61,7 +61,7 @@ describe("POST /api/workout-plans", () => {
 
   it("should create a workout with multiple exercises in declared order", async () => {
     const registerUserDto = new RegisterUserBuilder().build();
-    const registerRes = await registerUser(app, registerUserDto);
+    const registerRes = await registerVerifiedUser(app, registerUserDto);
     const token = registerRes.body.data.token;
 
     const ex1 = await createExercise(prisma);
@@ -90,7 +90,7 @@ describe("POST /api/workout-plans", () => {
 
   it("should accept Static Hold exercise with durationSecs (no reps)", async () => {
     const registerUserDto = new RegisterUserBuilder().build();
-    const registerRes = await registerUser(app, registerUserDto);
+    const registerRes = await registerVerifiedUser(app, registerUserDto);
     const token = registerRes.body.data.token;
 
     const exercise = await createExercise(prisma, {
@@ -124,7 +124,7 @@ describe("POST /api/workout-plans", () => {
 
   it("should return 400 for missing name", async () => {
     const registerUserDto = new RegisterUserBuilder().build();
-    const registerRes = await registerUser(app, registerUserDto);
+    const registerRes = await registerVerifiedUser(app, registerUserDto);
     const token = registerRes.body.data.token;
 
     const exercise = await createExercise(prisma);
@@ -138,7 +138,7 @@ describe("POST /api/workout-plans", () => {
 
   it("should return 400 for empty exercises array", async () => {
     const registerUserDto = new RegisterUserBuilder().build();
-    const registerRes = await registerUser(app, registerUserDto);
+    const registerRes = await registerVerifiedUser(app, registerUserDto);
     const token = registerRes.body.data.token;
 
     const response = await createWorkoutPlan(app, token, {
@@ -152,7 +152,7 @@ describe("POST /api/workout-plans", () => {
 
   it("should return 400 for invalid exerciseId (not a number)", async () => {
     const registerUserDto = new RegisterUserBuilder().build();
-    const registerRes = await registerUser(app, registerUserDto);
+    const registerRes = await registerVerifiedUser(app, registerUserDto);
     const token = registerRes.body.data.token;
 
     const response = await createWorkoutPlan(app, token, {
@@ -165,7 +165,7 @@ describe("POST /api/workout-plans", () => {
 
   it("should return 404 for non-existent exerciseId", async () => {
     const registerUserDto = new RegisterUserBuilder().build();
-    const registerRes = await registerUser(app, registerUserDto);
+    const registerRes = await registerVerifiedUser(app, registerUserDto);
     const token = registerRes.body.data.token;
 
     const workoutPlanDto = new WorkoutPlanBuilder()
