@@ -44,7 +44,7 @@ const authenticateRequest = async (req: Request): Promise<MyJwtPayload> => {
   return payload;
 };
 
-/** Rejects unverified users. A token without the claim counts as unverified. */
+/** Rejects unverified users. */
 export const authenticateToken = async (
   req: Request,
   _: Response,

@@ -84,7 +84,7 @@ describe("listExercises", () => {
   it("honours includeInactive=true for an admin", async () => {
     const { res } = await runListExercises(
       { includeInactive: true },
-      { sub: "uuid-1", role: Role.ADMIN },
+      { sub: "uuid-1", role: Role.ADMIN, isEmailVerified: true },
     );
 
     expect(exerciseService.listExercises).toHaveBeenCalledWith(
@@ -94,7 +94,10 @@ describe("listExercises", () => {
   });
 
   it.for<[string, Request["user"]]>([
-    ["a non-admin user", { sub: "uuid-1", role: Role.USER }],
+    [
+      "a non-admin user",
+      { sub: "uuid-1", role: Role.USER, isEmailVerified: true },
+    ],
     ["an anonymous request", undefined],
   ])("rejects includeInactive for %s", async ([_label, user]) => {
     const { error } = await runListExercises({ includeInactive: true }, user);
@@ -116,7 +119,11 @@ describe("listExercises", () => {
 
 describe("getExerciseByCode", () => {
   it("grants inactive exercises to any authenticated user", async () => {
-    await runGetExercise({ sub: "uuid-1", role: Role.USER });
+    await runGetExercise({
+      sub: "uuid-1",
+      role: Role.USER,
+      isEmailVerified: true,
+    });
 
     expect(exerciseService.getExerciseByCode).toHaveBeenCalledWith(
       "push_up",

@@ -18,7 +18,11 @@ vi.mock("../../../src/services/recordedSetService", () => ({
 const { createRecordedSet, listRecordedSets } =
   await import("../../../src/controllers/recordedSet");
 
-const USER: Request["user"] = { sub: "uuid-1", role: Role.USER };
+const USER: Request["user"] = {
+  sub: "uuid-1",
+  role: Role.USER,
+  isEmailVerified: true,
+};
 
 const runCreateRecordedSet = async (user: Request["user"] | undefined) => {
   const res = createMockResponse();

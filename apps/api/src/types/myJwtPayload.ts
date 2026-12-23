@@ -3,8 +3,7 @@ import type { Role } from "@repo/db";
 
 interface MyJwtPayload extends JwtPayload {
   role: Role;
-  /** Missing from tokens issued before email verification existed. */
-  isEmailVerified?: boolean;
+  isEmailVerified: boolean;
 }
 
 export default MyJwtPayload;

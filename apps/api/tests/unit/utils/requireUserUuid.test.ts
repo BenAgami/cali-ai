@@ -11,7 +11,11 @@ const requestWithUser = (user: Request["user"]): Request =>
 describe("requireUserUuid", () => {
   it("returns the uuid and leaves the response untouched", () => {
     const res = createMockResponse();
-    const req = requestWithUser({ sub: "uuid-1", role: Role.USER });
+    const req = requestWithUser({
+      sub: "uuid-1",
+      role: Role.USER,
+      isEmailVerified: true,
+    });
 
     expect(requireUserUuid(req, res)).toBe("uuid-1");
     expect(res.status).not.toHaveBeenCalled();
@@ -20,8 +24,11 @@ describe("requireUserUuid", () => {
 
   it.for<[string, Request["user"]]>([
     ["req.user is absent", undefined],
-    ["sub is undefined", { role: Role.USER }],
-    ["sub is an empty string", { sub: "", role: Role.USER }],
+    ["sub is undefined", { role: Role.USER, isEmailVerified: true }],
+    [
+      "sub is an empty string",
+      { sub: "", role: Role.USER, isEmailVerified: true },
+    ],
   ])("responds 401 and returns null when %s", ([_label, user]) => {
     const res = createMockResponse();
 
