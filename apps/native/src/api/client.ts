@@ -1,6 +1,10 @@
 import StatusCode from "http-status-codes";
 import { gzipSync, strToU8 } from "fflate";
-import { authTokensSchema, type AuthTokens } from "@repo/common";
+import {
+  API_ERROR_CODES,
+  authTokensSchema,
+  type AuthTokens,
+} from "@repo/common";
 
 import { tokenStore } from "./tokenStore";
 import { ApiError } from "./errors";
@@ -30,6 +34,12 @@ let onUnauthenticated: (() => void) | null = null;
 
 export const registerUnauthenticatedHandler = (fn: () => void) => {
   onUnauthenticated = fn;
+};
+
+let onEmailNotVerified: (() => void) | null = null;
+
+export const registerEmailNotVerifiedHandler = (fn: () => void) => {
+  onEmailNotVerified = fn;
 };
 
 const resolveMessage = (status: number, backendMessage?: string): string =>
@@ -205,6 +215,21 @@ const tryRefreshAndRetry = async <T>(
   throw createUnauthorizedError();
 };
 
+/** Gets a new token pair, whose claims match the user's current state. */
+export const refreshSession = async (): Promise<void> => {
+  const sessionId = tokenStore.getSessionId();
+  const outcome = await refreshTokensOnce(sessionId);
+  assertSessionIsCurrent(sessionId);
+  if (outcome === "refreshed") return;
+
+  onUnauthenticated?.();
+  throw createUnauthorizedError();
+};
+
+const isEmailNotVerifiedError = (error: unknown): boolean =>
+  error instanceof ApiError &&
+  error.code === API_ERROR_CODES.EMAIL_NOT_VERIFIED;
+
 type RequestOptions = { timeoutMs?: number };
 
 const request = async <T>(
@@ -213,11 +238,25 @@ const request = async <T>(
   options?: RequestOptions,
 ): Promise<T> => {
   const sessionId = tokenStore.getSessionId();
-  const res = await sendRequest(path, init, true, options?.timeoutMs);
-  if (res.status === StatusCode.UNAUTHORIZED) {
-    return tryRefreshAndRetry<T>(path, init, sessionId, options?.timeoutMs);
+  try {
+    const res = await sendRequest(path, init, true, options?.timeoutMs);
+    if (res.status === StatusCode.UNAUTHORIZED) {
+      return await tryRefreshAndRetry<T>(
+        path,
+        init,
+        sessionId,
+        options?.timeoutMs,
+      );
+    }
+    return parseResponse<T>(res);
+  } catch (error) {
+    // A late response from an earlier session says nothing about this one.
+    const isCurrentSession = sessionId === tokenStore.getSessionId();
+    if (isCurrentSession && isEmailNotVerifiedError(error)) {
+      onEmailNotVerified?.();
+    }
+    throw error;
   }
-  return parseResponse<T>(res);
 };
 
 export const apiClient = {
