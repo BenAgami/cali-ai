@@ -36,6 +36,13 @@ last_mapped_at: 2026-12-13
 - Impact: A route rename would break refresh silently.
 - Fix approach: Import the refresh path from `constants/routes.ts`.
 
+**Repeated route prefixes in the integration request senders:**
+
+- Issue: Every helper in `apps/api/tests/integration/helpers/requestSender/` spells out its full path (`"/api/workout-plans"`, `` `/api/workout-plans/${id}` ``), and most wrap a one-chain call in a block body with `return` (`workoutPlansRequests.ts` mixes both styles).
+- Files: `apps/api/tests/integration/helpers/requestSender/*.ts`
+- Impact: A route prefix rename means editing every helper in the file by hand, and the block bodies add noise.
+- Fix approach: In each file, hoist the prefix into a `BASE_PATH` constant, build paths from it (`` `${BASE_PATH}/confirm` ``), and use expression-bodied arrows where the helper is a single chain. Do all files in one change so they stay consistent.
+
 **Lint escape hatches in the native app:**
 
 - Issue: `useWorkoutPlanExecution.ts` disables `react-hooks/exhaustive-deps`. `apps/native/src` has five `console.*` calls.
