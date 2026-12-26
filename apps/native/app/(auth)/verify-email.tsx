@@ -169,7 +169,7 @@ const VerifyEmailScreen: React.FC = () => {
               label={
                 verification.isEditingEmail
                   ? "Cancel"
-                  : "Wrong email? Change it"
+                  : "Use a different email"
               }
               onPress={verification.toggleEmailForm}
               isDisabled={isBusy}
