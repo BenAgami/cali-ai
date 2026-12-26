@@ -1,6 +1,8 @@
 import { API_ERROR_CODES, type ChangeEmailResponse } from "@repo/common";
 import { getPrismaClient } from "@repo/db";
+import ms from "ms";
 
+import { env } from "../config/env";
 import { ConflictError, NotFoundError } from "../errors";
 import { logger } from "../lib/logger";
 import { lockUserRow } from "../utils/lockUserRow";
@@ -72,6 +74,29 @@ export class EmailVerificationService {
       omit: { passwordHash: true },
     });
     return sessionService.createSession(user);
+  }
+
+  /**
+   * Deletes the account if nobody verified it and it has had no live code for
+   * a whole code lifetime, so a signup that is still being verified is kept.
+   * The lock makes a code sent at the same moment count.
+   */
+  async deleteIfAbandoned(userId: number): Promise<boolean> {
+    const now = Date.now();
+    return this.prisma.$transaction(async (tx) => {
+      await lockUserRow(tx, userId);
+      const { count } = await tx.user.deleteMany({
+        where: {
+          id: userId,
+          emailVerifiedAt: null,
+          createdAt: { lt: new Date(now - ms(env.emailCode.ttl)) },
+          emailCodes: {
+            none: { purpose: PURPOSE, expiresAt: { gt: new Date(now) } },
+          },
+        },
+      });
+      return count > 0;
+    });
   }
 
   /**

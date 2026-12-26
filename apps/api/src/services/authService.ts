@@ -20,6 +20,12 @@ import emailVerificationService from "./emailVerificationService";
 import refreshTokenService from "./refreshTokenService";
 import sessionService from "./sessionService";
 
+const createEmailTakenError = () =>
+  new ConflictError(
+    "User with this email already exists",
+    API_ERROR_CODES.EMAIL_TAKEN,
+  );
+
 class AuthService {
   private static readonly BCRYPT_ROUNDS = 10;
   private static readonly MAX_USERNAME_ATTEMPTS = 10;
@@ -59,13 +65,14 @@ class AuthService {
 
     const existingUser = await this.prisma.user.findUnique({
       where: { email: normalizedEmail },
+      select: { id: true },
     });
 
     if (existingUser) {
-      throw new ConflictError(
-        "User with this email already exists",
-        API_ERROR_CODES.EMAIL_TAKEN,
+      const isDeleted = await emailVerificationService.deleteIfAbandoned(
+        existingUser.id,
       );
+      if (!isDeleted) throw createEmailTakenError();
     }
 
     const baseUsername = normalizedEmail.split("@")[0];
@@ -99,12 +106,13 @@ class AuthService {
 
       return await sessionService.createSession(user);
     } catch (error) {
-      if (isPrismaKnownRequestError(error)) {
-        if (
-          error.code === PrismaErrorCode.UNIQUE_CONSTRAINT_VIOLATION &&
-          Array.isArray(error.meta?.target) &&
-          error.meta.target.includes("username")
-        )
+      if (
+        isPrismaKnownRequestError(error) &&
+        error.code === PrismaErrorCode.UNIQUE_CONSTRAINT_VIOLATION &&
+        Array.isArray(error.meta?.target)
+      ) {
+        if (error.meta.target.includes("email")) throw createEmailTakenError();
+        if (error.meta.target.includes("username"))
           throw new ConflictError("Username already taken");
       }
       throw error;

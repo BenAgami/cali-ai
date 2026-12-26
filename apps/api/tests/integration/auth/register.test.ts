@@ -96,6 +96,77 @@ describe("POST /api/auth/register", () => {
     expect(response.body.message).toBe("User with this email already exists");
   });
 
+  describe("an abandoned unverified account", () => {
+    const email = "abandoned@example.com";
+    const longAgo = new Date(Date.now() - 60 * 60 * 1000);
+
+    const registerAbandoned = async () => {
+      await registerUser(
+        app,
+        new RegisterUserBuilder().setEmail(email).build(),
+      );
+      const { id } = await prisma.user.findUniqueOrThrow({ where: { email } });
+      await prisma.user.update({
+        where: { id },
+        data: { createdAt: longAgo },
+      });
+      await prisma.emailCode.updateMany({
+        where: { userId: id },
+        data: { createdAt: longAgo, expiresAt: longAgo },
+      });
+      return { id };
+    };
+
+    afterEach(async () => {
+      await prisma.user.deleteMany({ where: { email } });
+    });
+
+    it("is replaced by a new signup once it has no live code", async () => {
+      const abandoned = await registerAbandoned();
+
+      const response = await registerUser(
+        app,
+        new RegisterUserBuilder().setEmail(email).build(),
+      );
+
+      expect(response.status).toBe(StatusCodes.CREATED);
+      expect(response.body.data.user.id).not.toBe(abandoned.id);
+      expect(
+        await prisma.user.findUnique({ where: { id: abandoned.id } }),
+      ).toBeNull();
+    });
+
+    it("is kept while it has a live code", async () => {
+      const abandoned = await registerAbandoned();
+      await prisma.emailCode.updateMany({
+        where: { userId: abandoned.id },
+        data: { expiresAt: new Date(Date.now() + 60 * 1000) },
+      });
+
+      const response = await registerUser(
+        app,
+        new RegisterUserBuilder().setEmail(email).build(),
+      );
+
+      expect(response.status).toBe(StatusCodes.CONFLICT);
+    });
+
+    it("is kept once verified", async () => {
+      const abandoned = await registerAbandoned();
+      await prisma.user.update({
+        where: { id: abandoned.id },
+        data: { emailVerifiedAt: new Date() },
+      });
+
+      const response = await registerUser(
+        app,
+        new RegisterUserBuilder().setEmail(email).build(),
+      );
+
+      expect(response.status).toBe(StatusCodes.CONFLICT);
+    });
+  });
+
   it("should return 400 for missing password", async () => {
     const user: RegisterUserDto = new RegisterUserBuilder()
       .setPassword(undefined)

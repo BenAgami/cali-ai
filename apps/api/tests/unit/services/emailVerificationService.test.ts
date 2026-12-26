@@ -105,3 +105,37 @@ describe("EmailVerificationService.changeEmail", () => {
     expect(emailCodeService.issueCode).not.toHaveBeenCalled();
   });
 });
+
+describe("EmailVerificationService.deleteIfAbandoned", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("deletes only an unverified account with no code in the last code lifetime", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-26T12:00:00Z") });
+    prisma.user.deleteMany.mockResolvedValue({ count: 1 });
+
+    await expect(service.deleteIfAbandoned(1)).resolves.toBe(true);
+
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.user.deleteMany).toHaveBeenCalledWith({
+      where: {
+        id: 1,
+        emailVerifiedAt: null,
+        createdAt: { lt: new Date("2026-12-26T11:50:00Z") },
+        emailCodes: {
+          none: {
+            purpose: "EMAIL_VERIFICATION",
+            expiresAt: { gt: new Date("2026-12-26T12:00:00Z") },
+          },
+        },
+      },
+    });
+  });
+
+  it("reports when the account is kept", async () => {
+    prisma.user.deleteMany.mockResolvedValue({ count: 0 });
+
+    await expect(service.deleteIfAbandoned(1)).resolves.toBe(false);
+  });
+});

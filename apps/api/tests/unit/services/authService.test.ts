@@ -25,7 +25,7 @@ vi.mock("../../../src/utils/generateJwtToken", () => ({
   default: vi.fn(() => "signed.jwt.token"),
 }));
 vi.mock("../../../src/services/emailVerificationService", () => ({
-  default: { trySendCode: vi.fn() },
+  default: { trySendCode: vi.fn(), deleteIfAbandoned: vi.fn() },
 }));
 vi.mock("../../../src/services/refreshTokenService", () => ({
   default: {
@@ -62,6 +62,9 @@ beforeEach(() => {
   vi.mocked(bcrypt.hash).mockResolvedValue("hashed-password" as never);
   vi.mocked(bcrypt.compare).mockResolvedValue(true as never);
   vi.mocked(emailVerificationService.trySendCode).mockResolvedValue(true);
+  vi.mocked(emailVerificationService.deleteIfAbandoned).mockResolvedValue(
+    false,
+  );
   vi.mocked(generateJwtToken).mockReturnValue("signed.jwt.token");
   vi.mocked(refreshTokenService.createRefreshToken).mockResolvedValue(
     "raw-refresh-token",
@@ -79,7 +82,21 @@ describe("authService.register", () => {
       ),
     );
 
+    expect(emailVerificationService.deleteIfAbandoned).toHaveBeenCalledWith(1);
     expect(prisma.user.create).not.toHaveBeenCalled();
+  });
+
+  it("signs up over an abandoned account with the same email", async () => {
+    prisma.user.findUnique.mockResolvedValueOnce({ id: 1 });
+    prisma.user.findUnique.mockResolvedValue(null);
+    vi.mocked(emailVerificationService.deleteIfAbandoned).mockResolvedValue(
+      true,
+    );
+    prisma.user.create.mockResolvedValue(createdUser);
+
+    await authService.register(registerDto);
+
+    expect(prisma.user.create).toHaveBeenCalledTimes(1);
   });
 
   it("normalizes the email before looking it up", async () => {
@@ -91,6 +108,7 @@ describe("authService.register", () => {
 
     expect(prisma.user.findUnique).toHaveBeenCalledWith({
       where: { email: "user@example.com" },
+      select: { id: true },
     });
   });
 
@@ -211,8 +229,17 @@ describe("authService.register", () => {
       );
     });
 
+    it("converts a P2002 on email into the email taken error", async () => {
+      // Only reachable by losing a race with another signup for the same email.
+      prisma.user.create.mockRejectedValue(prismaError("P2002", ["email"]));
+
+      await expect(authService.register(registerDto)).rejects.toMatchObject({
+        code: API_ERROR_CODES.EMAIL_TAKEN,
+      });
+    });
+
     it.for([
-      ["the target is a different column", prismaError("P2002", ["email"])],
+      ["the target is a different column", prismaError("P2002", ["uuid"])],
       ["the target is not an array", prismaError("P2002", "username")],
       ["the code is not P2002", prismaError("P2003", ["username"])],
       ["the error is not a Prisma error", new Error("network down")],
