@@ -72,7 +72,7 @@ last_mapped_at: 2026-12-13
 
 - Risk: `authRateLimiter` uses `express-rate-limit` with its default in-memory store. It covers `/auth/register` and `/auth/login`; two more limiters of the same kind cover confirming and changing an email under `/auth/email-verification`. None covers `/auth/refresh` or `/auth/logout`. The app does not set `trust proxy`, so behind a load balancer every client may share one IP key.
 - Files: `apps/api/src/middlewares/rateLimiters/`, `apps/api/src/routes/auth.ts`, `apps/api/src/routes/emailVerification.ts`, `apps/api/src/app.ts`
-- Current mitigation: 10 requests per 15 minutes per key on register and login, 20 per 15 minutes on confirming an email, and 5 per hour on changing an unverified email.
+- Current mitigation: 10 requests per 15 minutes per key on register, login and confirming an email, and 5 per hour on changing an unverified email.
 - Recommendations: Set `trust proxy` to the real hop count, back the limiter with Redis when running more than one API instance, and add limits to refresh.
 
 **Sent emails have no per-IP cap:**
