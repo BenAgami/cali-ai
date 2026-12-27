@@ -64,14 +64,12 @@ export const useEmailVerification = () => {
   const [error, setError] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const [isEditingEmail, setIsEditingEmail] = useState(false);
-  // Only sign-up sends a code by itself; everyone else asks for one here.
   const [hasSentCode, setHasSentCode] = useState(isNewUser);
 
   useEffect(() => {
     if (isNewUser) start();
   }, [isNewUser, start]);
 
-  // Confirming also refetches the profile, which would leave a second time.
   const hasLeft = useRef(false);
 
   const leave = useCallback(() => {

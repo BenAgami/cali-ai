@@ -250,7 +250,6 @@ const request = async <T>(
     }
     return parseResponse<T>(res);
   } catch (error) {
-    // A late response from an earlier session says nothing about this one.
     const isCurrentSession = sessionId === tokenStore.getSessionId();
     if (isCurrentSession && isEmailNotVerifiedError(error)) {
       onEmailNotVerified?.();
