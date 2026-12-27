@@ -152,7 +152,9 @@ export class EmailVerificationService {
         });
         if (count === 0) throw createAlreadyVerifiedError();
 
+        // Any code sent to the old address could otherwise verify the new one.
         await emailCodeService.invalidateCodes(tx, userId, PURPOSE);
+        await emailCodeService.invalidateCodes(tx, userId, "PASSWORD_RESET");
       });
     } catch (error) {
       if (

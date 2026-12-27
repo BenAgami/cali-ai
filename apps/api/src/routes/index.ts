@@ -5,6 +5,7 @@ import { env } from "../config/env";
 import healthRoutes from "./health";
 import authRoutes from "./auth";
 import emailVerificationRoutes from "./emailVerification";
+import passwordResetRoutes from "./passwordReset";
 import userRoutes from "./user";
 import recordedSetRoutes from "./recordedSet";
 import recordedSetAnalysisRoutes from "./recordedSetAnalysis";
@@ -15,6 +16,7 @@ import openapiRoutes from "./openapi";
 const registerPublicRoutes = (router: Router): void => {
   router.use("/auth", authRoutes);
   router.use("/auth/email-verification", emailVerificationRoutes);
+  router.use("/auth/password-reset", passwordResetRoutes);
   router.use("/users", userRoutes);
   router.use("/exercises", exerciseRoutes);
   router.use("/workout-plans", workoutPlanRoutes);

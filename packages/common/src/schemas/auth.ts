@@ -62,6 +62,19 @@ export type ConfirmEmailValues = z.infer<typeof confirmEmailSchema>;
 export const changeEmailSchema = z.object({ email: emailSchema });
 export type ChangeEmailValues = z.infer<typeof changeEmailSchema>;
 
+export const requestPasswordResetSchema = z.object({ email: emailSchema });
+export type RequestPasswordResetValues = z.infer<
+  typeof requestPasswordResetSchema
+>;
+
+export const confirmPasswordResetSchema = confirmEmailSchema.extend({
+  email: emailSchema,
+  newPassword: strongPasswordSchema,
+});
+export type ConfirmPasswordResetValues = z.infer<
+  typeof confirmPasswordResetSchema
+>;
+
 export const changeEmailResponseSchema = z.object({
   email: z.email(),
   isCodeSent: z.boolean(),
