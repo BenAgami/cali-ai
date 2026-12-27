@@ -69,16 +69,15 @@ describe("refreshTokenService.createRefreshToken", () => {
     expect(data.userId).toBe(42);
   });
 
-  it("reuses an explicit familyId without generating a new one", async () => {
-    prisma.refreshToken.create.mockResolvedValue({});
-    const randomUUID = vi.spyOn(crypto, "randomUUID");
+  it("uses the caller's transaction instead of opening one", async () => {
+    const tx = createPrismaMock();
+    tx.user.findUnique.mockResolvedValue({ sessionVersion: 0 });
 
-    await refreshTokenService.createRefreshToken(42, 0, "family-1");
+    await refreshTokenService.createRefreshToken(42, 0, asPrismaClient(tx));
 
-    expect(prisma.refreshToken.create.mock.calls[0][0].data.familyId).toBe(
-      "family-1",
-    );
-    expect(randomUUID).not.toHaveBeenCalled();
+    expect(tx.refreshToken.create).toHaveBeenCalledTimes(1);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(prisma.refreshToken.create).not.toHaveBeenCalled();
   });
 
   it("generates a fresh familyId per call when none is given", async () => {

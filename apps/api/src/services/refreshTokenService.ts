@@ -57,29 +57,30 @@ export class RefreshTokenService {
   /**
    * Rejects if the user was signed out everywhere after `sessionVersion` was
    * read. The lock means that sign-out either sees this token or is seen here.
+   * Pass `tx` to create the token together with the caller's own changes.
    */
   async createRefreshToken(
     userId: number,
     sessionVersion: number,
-    familyId?: string,
+    tx?: Prisma.TransactionClient,
   ): Promise<string> {
-    return this.prisma.$transaction(async (tx) => {
-      await lockUserRow(tx, userId);
-
-      const user = await tx.user.findUnique({
-        where: { id: userId },
-        select: { sessionVersion: true },
-      });
-      if (user?.sessionVersion !== sessionVersion) {
-        throw new UnauthorizedError("Please sign in again.");
-      }
-
-      return this.insertRefreshToken(
-        tx,
-        userId,
-        familyId ?? crypto.randomUUID(),
+    if (!tx) {
+      return this.prisma.$transaction((newTx) =>
+        this.createRefreshToken(userId, sessionVersion, newTx),
       );
+    }
+
+    await lockUserRow(tx, userId);
+
+    const user = await tx.user.findUnique({
+      where: { id: userId },
+      select: { sessionVersion: true },
     });
+    if (user?.sessionVersion !== sessionVersion) {
+      throw new UnauthorizedError("Please sign in again.");
+    }
+
+    return this.insertRefreshToken(tx, userId, crypto.randomUUID());
   }
 
   /**

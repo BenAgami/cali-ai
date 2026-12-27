@@ -276,19 +276,25 @@ describe("/api/auth/password-reset", () => {
       expect(again.body.code).toBe(API_ERROR_CODES.INVALID_EMAIL_CODE);
     });
 
-    it("keeps the code usable when the password change fails", async () => {
-      const { email, password } = await createUser();
-      const code = await requestCode(email);
-      vi.spyOn(refreshTokenService, "revokeAllTokens").mockRejectedValueOnce(
-        new Error("database down"),
-      );
+    it.for([
+      ["password change", "revokeAllTokens"],
+      ["sign-in", "createRefreshToken"],
+    ] as const)(
+      "keeps the old password and the code when the %s fails",
+      async ([_label, method]) => {
+        const { email, password } = await createUser();
+        const code = await requestCode(email);
+        vi.spyOn(refreshTokenService, method).mockRejectedValueOnce(
+          new Error("database down"),
+        );
 
-      const failed = await reset(email, code);
+        const failed = await reset(email, code);
 
-      expect(failed.status).toBe(StatusCodes.INTERNAL_SERVER_ERROR);
-      await login(email, password);
-      expect((await reset(email, code)).status).toBe(StatusCodes.OK);
-    });
+        expect(failed.status).toBe(StatusCodes.INTERNAL_SERVER_ERROR);
+        await login(email, password);
+        expect((await reset(email, code)).status).toBe(StatusCodes.OK);
+      },
+    );
 
     it("lets exactly one of two parallel resets use the code", async () => {
       const { email } = await createUser();

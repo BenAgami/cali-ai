@@ -24,7 +24,11 @@ type AuthFormFieldsProps<T extends FieldValues> = {
   onSubmit: (values: T) => void | Promise<void>;
   /** `getValues` reads what the user has typed so far, valid or not. */
   renderExtraRow?: (getValues: () => T) => React.ReactNode;
-  renderSubmit: (submit: () => void) => React.ReactNode;
+  /** `clearField` empties one field and removes its error. */
+  renderSubmit: (
+    submit: () => void,
+    clearField: (name: Path<T>) => void,
+  ) => React.ReactNode;
 };
 
 const AuthFormFields = <T extends FieldValues>({
@@ -39,6 +43,7 @@ const AuthFormFields = <T extends FieldValues>({
     control,
     getValues,
     handleSubmit,
+    resetField,
     formState: { errors },
   } = useForm<T>({
     resolver: zodResolver(schema),
@@ -70,9 +75,12 @@ const AuthFormFields = <T extends FieldValues>({
 
       {renderExtraRow?.(getValues)}
 
-      {renderSubmit(() => {
-        void handleSubmit(onSubmit)();
-      })}
+      {renderSubmit(
+        () => {
+          void handleSubmit(onSubmit)();
+        },
+        (name) => resetField(name),
+      )}
     </View>
   );
 };

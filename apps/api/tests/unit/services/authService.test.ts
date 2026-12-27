@@ -206,6 +206,7 @@ describe("authService.register", () => {
     expect(refreshTokenService.createRefreshToken).toHaveBeenCalledWith(
       createdUser.id,
       createdUser.sessionVersion,
+      undefined,
     );
   });
 
@@ -348,7 +349,11 @@ describe("authService.login session version", () => {
       password: "Password123!",
     });
 
-    expect(refreshTokenService.createRefreshToken).toHaveBeenCalledWith(1, 3);
+    expect(refreshTokenService.createRefreshToken).toHaveBeenCalledWith(
+      1,
+      3,
+      undefined,
+    );
   });
 });
 

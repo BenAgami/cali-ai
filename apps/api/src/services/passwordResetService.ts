@@ -57,8 +57,8 @@ export class PasswordResetService {
    * one.
    *
    * The current password is refused only after the code is checked, so nobody
-   * can use this to test passwords. The code is used up together with the
-   * password change, so it stays usable for another try if either one fails.
+   * can use this to test passwords. Using up the code, changing the password and
+   * signing in happen together, so if one fails, the code still works.
    */
   async confirmReset({ email, code, newPassword }: ConfirmPasswordResetValues) {
     const account = await this.prisma.user.findUnique({
@@ -79,7 +79,7 @@ export class PasswordResetService {
 
     const passwordHash = await hashPassword(newPassword);
 
-    const user = await this.prisma.$transaction(async (tx) => {
+    const session = await this.prisma.$transaction(async (tx) => {
       await lockUserRow(tx, account.id);
       await emailCodeService.consumeCode(tx, account.id, PURPOSE, code);
 
@@ -95,14 +95,15 @@ export class PasswordResetService {
       });
       await refreshTokenService.revokeAllTokens(tx, account.id);
 
-      return tx.user.findUniqueOrThrow({
+      const user = await tx.user.findUniqueOrThrow({
         where: { id: account.id },
         omit: { passwordHash: true },
       });
+      return sessionService.createSession(user, tx);
     });
 
-    await this.trySendPasswordChangedNotice(user);
-    return sessionService.createSession(user);
+    await this.trySendPasswordChangedNotice(account);
+    return session;
   }
 
   private async trySendPasswordChangedNotice({

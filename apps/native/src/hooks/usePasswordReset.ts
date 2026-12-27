@@ -64,9 +64,10 @@ export const usePasswordReset = (email: string) => {
 
   useEffect(() => start(), [start]);
 
-  const handleResendCode = () =>
+  const handleResendCode = (clearCode: () => void) =>
     run(async () => {
       await authApi.requestPasswordReset({ email });
+      clearCode();
       start();
     });
 

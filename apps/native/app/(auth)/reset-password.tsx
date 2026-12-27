@@ -53,22 +53,26 @@ const ResetPasswordScreen: React.FC = () => {
         defaultValues={{ code: "", newPassword: "" }}
         fields={newPasswordFields}
         onSubmit={reset.handleResetPassword}
-        renderSubmit={(submit) => (
-          <PrimaryButton
-            label="Set new password"
-            onPress={submit}
-            isDisabled={reset.isBusy}
-          />
+        renderSubmit={(submit, clearField) => (
+          <>
+            <PrimaryButton
+              label="Set new password"
+              onPress={submit}
+              isDisabled={reset.isBusy}
+            />
+            <LinkButton
+              label={
+                reset.secondsUntilResend > 0
+                  ? `Resend code in ${reset.secondsUntilResend}s`
+                  : "Resend code"
+              }
+              onPress={() =>
+                void reset.handleResendCode(() => clearField("code"))
+              }
+              isDisabled={!reset.canResendCode}
+            />
+          </>
         )}
-      />
-      <LinkButton
-        label={
-          reset.secondsUntilResend > 0
-            ? `Resend code in ${reset.secondsUntilResend}s`
-            : "Resend code"
-        }
-        onPress={() => void reset.handleResendCode()}
-        isDisabled={!reset.canResendCode}
       />
     </AuthCardScreen>
   );

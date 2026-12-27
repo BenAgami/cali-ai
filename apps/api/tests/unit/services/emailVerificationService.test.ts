@@ -75,7 +75,11 @@ describe("EmailVerificationService.confirmEmail", () => {
 
     await service.confirmEmail(UUID, "123456");
 
-    expect(refreshTokenService.createRefreshToken).toHaveBeenCalledWith(1, 0);
+    expect(refreshTokenService.createRefreshToken).toHaveBeenCalledWith(
+      1,
+      0,
+      undefined,
+    );
   });
 });
 

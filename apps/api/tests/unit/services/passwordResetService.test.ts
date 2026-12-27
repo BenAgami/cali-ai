@@ -197,7 +197,11 @@ describe("PasswordResetService.confirmReset", () => {
       { to: EMAIL, template: "password-changed", variables: {} },
       { jobId: expect.any(String) as string },
     );
-    expect(refreshTokenService.createRefreshToken).toHaveBeenCalledWith(1, 1);
+    expect(refreshTokenService.createRefreshToken).toHaveBeenCalledWith(
+      1,
+      1,
+      prisma,
+    );
     expect(session.user).not.toHaveProperty("sessionVersion");
   });
 

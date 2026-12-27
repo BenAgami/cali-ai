@@ -1,4 +1,4 @@
-import type { Role } from "@repo/db";
+import type { Prisma, Role } from "@repo/db";
 
 import generateJwtToken from "../utils/generateJwtToken";
 
@@ -23,10 +23,12 @@ type Session<T extends SessionUser> = {
 class SessionService {
   /**
    * Signs the user in with a new token pair. `sessionVersion` must be the one
-   * read when the user proved who they are.
+   * read when the user proved who they are. Pass `tx` to sign in together with
+   * the caller's own changes.
    */
   async createSession<T extends SessionUser>(
     sessionUser: T,
+    tx?: Prisma.TransactionClient,
   ): Promise<Session<T>> {
     const { emailVerifiedAt, sessionVersion, ...user } = sessionUser;
     const isEmailVerified = emailVerifiedAt !== null;
@@ -40,6 +42,7 @@ class SessionService {
     const refreshToken = await refreshTokenService.createRefreshToken(
       sessionUser.id,
       sessionVersion,
+      tx,
     );
 
     return { user: { ...user, isEmailVerified }, token, refreshToken };
