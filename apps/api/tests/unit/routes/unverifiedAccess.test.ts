@@ -3,7 +3,11 @@ import {
   authenticateToken,
 } from "../../../src/middlewares/auth";
 
-import { loadRoutes, type MountedRoute } from "../helpers/mountedRoutes";
+import {
+  loadRoutes,
+  ROUTE_LOAD_TIMEOUT_MS,
+  type MountedRoute,
+} from "../helpers/mountedRoutes";
 
 vi.mock("../../../src/lib/redis", () => ({
   redisConnection: {},
@@ -30,9 +34,13 @@ const namesUsing = (routes: MountedRoute[], middleware: unknown) =>
     .sort();
 
 describe("routes open to unverified users", () => {
-  it("are exactly the ones on the allowlist", async () => {
-    const routes = await loadRoutes();
+  let routes: MountedRoute[];
 
+  beforeAll(async () => {
+    routes = await loadRoutes();
+  }, ROUTE_LOAD_TIMEOUT_MS);
+
+  it("are exactly the ones on the allowlist", () => {
     expect(namesUsing(routes, authenticateAllowingUnverified)).toEqual(
       ALLOWED_WHILE_UNVERIFIED,
     );

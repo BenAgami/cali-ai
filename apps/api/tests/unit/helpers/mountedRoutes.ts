@@ -3,6 +3,9 @@ import { vi } from "vitest";
 
 export type MountedRoute = { name: string; handlers: unknown[] };
 
+/** Importing every route is slow while the full suite competes for the CPU. */
+export const ROUTE_LOAD_TIMEOUT_MS = 30_000;
+
 /** Express doesn't keep mount paths, so they are recorded as routes load. */
 export const loadRoutes = async (): Promise<MountedRoute[]> => {
   const useSpy = vi.spyOn(
