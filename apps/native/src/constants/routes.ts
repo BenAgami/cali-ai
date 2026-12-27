@@ -5,6 +5,8 @@ export const AUTH_ROUTES = {
   emailVerification: "/api/auth/email-verification",
   confirmEmail: "/api/auth/email-verification/confirm",
   changeUnverifiedEmail: "/api/auth/email-verification/email",
+  passwordReset: "/api/auth/password-reset",
+  confirmPasswordReset: "/api/auth/password-reset/confirm",
 } as const;
 
 export const USER_ROUTES = {

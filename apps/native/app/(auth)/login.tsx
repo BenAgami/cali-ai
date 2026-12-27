@@ -102,15 +102,20 @@ const SignInScreen: React.FC = () => {
                   defaultValues={defaultFormData}
                   fields={signInFields}
                   onSubmit={handleSignIn}
-                  extraRow={
+                  renderExtraRow={(getValues) => (
                     <AuthRememberRow
                       shouldRememberMe={shouldRememberMe}
                       onToggleRemember={() =>
                         setShouldRememberMe(!shouldRememberMe)
                       }
-                      onForgotPassword={() => {}}
+                      onForgotPassword={() =>
+                        router.push({
+                          pathname: "/forgot-password",
+                          params: { email: getValues().email },
+                        })
+                      }
                     />
-                  }
+                  )}
                   renderSubmit={(submit) => (
                     <Pressable
                       style={({ pressed }) => [

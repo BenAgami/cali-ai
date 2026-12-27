@@ -22,7 +22,8 @@ type AuthFormFieldsProps<T extends FieldValues> = {
   defaultValues: DefaultValues<T>;
   fields: FieldConfig<T>[];
   onSubmit: (values: T) => void | Promise<void>;
-  extraRow?: React.ReactNode;
+  /** `getValues` reads what the user has typed so far, valid or not. */
+  renderExtraRow?: (getValues: () => T) => React.ReactNode;
   renderSubmit: (submit: () => void) => React.ReactNode;
 };
 
@@ -31,11 +32,12 @@ const AuthFormFields = <T extends FieldValues>({
   defaultValues,
   fields,
   onSubmit,
-  extraRow,
+  renderExtraRow,
   renderSubmit,
 }: AuthFormFieldsProps<T>) => {
   const {
     control,
+    getValues,
     handleSubmit,
     formState: { errors },
   } = useForm<T>({
@@ -45,33 +47,28 @@ const AuthFormFields = <T extends FieldValues>({
 
   return (
     <View style={styles.formContainer}>
-      {fields.map((f) => (
+      {fields.map(({ name, ...inputProps }) => (
         <Controller
-          key={f.name}
+          key={name}
           control={control}
-          name={f.name as Path<T>}
+          name={name as Path<T>}
           render={({ field }) => {
             const value = field.value;
-            const error = errors[f.name]?.message as string | undefined;
+            const error = errors[name]?.message as string | undefined;
             return (
               <AuthInput
-                label={f.label}
-                icon={f.icon}
-                placeholder={f.placeholder}
+                {...inputProps}
                 value={value}
                 onChangeText={field.onChange}
                 onBlur={field.onBlur}
                 error={error}
-                secureTextEntry={f.secureTextEntry}
-                keyboardType={f.keyboardType}
-                autoCapitalize={f.autoCapitalize}
               />
             );
           }}
         />
       ))}
 
-      {extraRow}
+      {renderExtraRow?.(getValues)}
 
       {renderSubmit(() => {
         void handleSubmit(onSubmit)();
