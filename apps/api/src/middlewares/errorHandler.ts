@@ -32,6 +32,8 @@ const errorHandler = (
       ? (error as { code: string }).code
       : "INTERNAL_ERROR";
 
+  res.locals.errorCode = code;
+
   res.status(status).json({
     success: false,
     message,

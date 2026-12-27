@@ -8,7 +8,9 @@ import {
 
 import {
   passwordResetConfirmationRateLimiter,
+  passwordResetRequestPerEmailRateLimiter,
   passwordResetRequestRateLimiter,
+  passwordResetWrongCodeRateLimiter,
 } from "../middlewares/rateLimiters";
 import validateSchema from "../middlewares/validateSchema";
 
@@ -27,6 +29,7 @@ router.post(
   "/",
   passwordResetRequestRateLimiter,
   validateSchema(z.object({ body: requestPasswordResetSchema })),
+  passwordResetRequestPerEmailRateLimiter,
   requestPasswordReset,
 );
 
@@ -38,6 +41,7 @@ router.post(
   "/confirm",
   passwordResetConfirmationRateLimiter,
   validateSchema(z.object({ body: confirmPasswordResetSchema })),
+  passwordResetWrongCodeRateLimiter,
   confirmPasswordReset,
 );
 

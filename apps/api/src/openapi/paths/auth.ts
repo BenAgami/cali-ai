@@ -171,7 +171,9 @@ registry.registerPath({
   responses: {
     202: messageResponse("Request accepted, whether or not the account exists"),
     400: errorResponse("Validation error"),
-    429: errorResponse("Too many requests from this IP"),
+    429: errorResponse(
+      "Too many requests from this IP, in total or for this email",
+    ),
     500: errorResponse("Internal server error"),
   },
 });
@@ -195,7 +197,9 @@ registry.registerPath({
       "Validation error, an unknown email, a wrong, expired or used code, or the current password",
     ),
     401: errorResponse("Another reset ended this session before it started"),
-    429: errorResponse("Too many attempts from this IP"),
+    429: errorResponse(
+      "Too many attempts from this IP, or too many wrong codes for this email",
+    ),
     500: errorResponse("Internal server error"),
   },
 });

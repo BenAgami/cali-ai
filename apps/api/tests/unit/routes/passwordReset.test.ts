@@ -1,6 +1,8 @@
 import {
   passwordResetConfirmationRateLimiter,
+  passwordResetRequestPerEmailRateLimiter,
   passwordResetRequestRateLimiter,
+  passwordResetWrongCodeRateLimiter,
 } from "../../../src/middlewares/rateLimiters";
 
 import {
@@ -33,5 +35,25 @@ describe("password reset routes", () => {
     expect(firstHandlerOf("POST /auth/password-reset/confirm")).toBe(
       passwordResetConfirmationRateLimiter,
     );
+  });
+
+  it("count per email once the body is validated", () => {
+    const limiterIndexIn = (name: string, limiter: unknown) =>
+      routes
+        .find((route) => route.name === name)
+        ?.handlers.findIndex((handler) => handler === limiter);
+
+    expect(
+      limiterIndexIn(
+        "POST /auth/password-reset/",
+        passwordResetRequestPerEmailRateLimiter,
+      ),
+    ).toBe(2);
+    expect(
+      limiterIndexIn(
+        "POST /auth/password-reset/confirm",
+        passwordResetWrongCodeRateLimiter,
+      ),
+    ).toBe(2);
   });
 });

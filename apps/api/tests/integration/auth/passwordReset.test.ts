@@ -5,6 +5,7 @@ import { StatusCodes } from "http-status-codes";
 import { API_ERROR_CODES } from "@repo/common";
 import type { getPrismaClient } from "@repo/db";
 
+import { env } from "../../../src/config/env";
 import { emailQueue } from "../../../src/lib/queues";
 import emailCodeService from "../../../src/services/emailCodeService";
 import refreshTokenService from "../../../src/services/refreshTokenService";
@@ -239,6 +240,30 @@ describe("/api/auth/password-reset", () => {
       const response = await reset(email, wrongCode, password);
 
       expect(response.body.code).toBe(API_ERROR_CODES.INVALID_EMAIL_CODE);
+    });
+
+    it("blocks an IP before its wrong guesses stop the code from working", async () => {
+      const { email } = await createUser();
+      const code = await requestCode(email);
+      const wrongCode = code === "000000" ? "000001" : "000000";
+
+      // The limiters are off under `test`.
+      const { runtimeEnv } = env;
+      env.runtimeEnv = "development";
+      try {
+        for (let guess = 0; guess < 4; guess++) {
+          expect((await reset(email, wrongCode)).status).toBe(
+            StatusCodes.BAD_REQUEST,
+          );
+        }
+        expect((await reset(email, wrongCode)).status).toBe(
+          StatusCodes.TOO_MANY_REQUESTS,
+        );
+      } finally {
+        env.runtimeEnv = runtimeEnv;
+      }
+
+      expect((await reset(email, code)).status).toBe(StatusCodes.OK);
     });
 
     it("rejects a code that was already used", async () => {
