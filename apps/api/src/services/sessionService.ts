@@ -11,9 +11,17 @@ type SessionUser = {
   emailVerifiedAt: Date | null;
 };
 
+type Session<T extends SessionUser> = {
+  user: Omit<T, "emailVerifiedAt"> & { isEmailVerified: boolean };
+  token: string;
+  refreshToken: string;
+};
+
 class SessionService {
   /** Signs the user in with a new token pair. */
-  async createSession<T extends SessionUser>(sessionUser: T) {
+  async createSession<T extends SessionUser>(
+    sessionUser: T,
+  ): Promise<Session<T>> {
     const { emailVerifiedAt, ...user } = sessionUser;
     const isEmailVerified = emailVerifiedAt !== null;
 
