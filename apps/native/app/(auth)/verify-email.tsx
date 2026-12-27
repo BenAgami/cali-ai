@@ -10,7 +10,7 @@ import {
 } from "react-native";
 
 import { LinearGradient } from "expo-linear-gradient";
-import { Redirect, useRouter } from "expo-router";
+import { Redirect } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 
 import {
@@ -82,7 +82,6 @@ const LinkButton: React.FC<ActionProps> = ({
 
 const VerifyEmailScreen: React.FC = () => {
   const { token, isLoading } = useAuth();
-  const router = useRouter();
   const verification = useEmailVerification();
   const { handleSignOut, isLoading: isSigningOut } = useLogout();
 
@@ -167,9 +166,7 @@ const VerifyEmailScreen: React.FC = () => {
 
             <LinkButton
               label={
-                verification.isEditingEmail
-                  ? "Cancel"
-                  : "Use a different email"
+                verification.isEditingEmail ? "Cancel" : "Use a different email"
               }
               onPress={verification.toggleEmailForm}
               isDisabled={isBusy}
@@ -180,10 +177,6 @@ const VerifyEmailScreen: React.FC = () => {
             label="Log out"
             onPress={() => void handleSignOut()}
             isDisabled={isSigningOut}
-          />
-          <LinkButton
-            label="Delete account"
-            onPress={() => router.push("/delete-unverified-account")}
           />
         </ScrollView>
       </LinearGradient>
