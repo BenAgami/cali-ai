@@ -7,7 +7,7 @@ import type MyJwtPayload from "../../types/myJwtPayload";
  */
 export const isCurrentToken = async ({
   sub,
-  sessionVersion = 0,
+  sessionVersion,
 }: MyJwtPayload): Promise<boolean> =>
   sub !== undefined &&
   (await userService.isCurrentSession(sub, sessionVersion));

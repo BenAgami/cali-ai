@@ -44,7 +44,7 @@ export class UserService {
       select: { sessionVersion: true },
     });
 
-    return user?.sessionVersion === sessionVersion;
+    return user !== null && user.sessionVersion === sessionVersion;
   }
 
   async getUserByUuid(uuid: string) {

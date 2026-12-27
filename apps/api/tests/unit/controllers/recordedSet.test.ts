@@ -22,6 +22,7 @@ const USER: Request["user"] = {
   sub: "uuid-1",
   role: Role.USER,
   isEmailVerified: true,
+  sessionVersion: 0,
 };
 
 const runCreateRecordedSet = async (user: Request["user"] | undefined) => {

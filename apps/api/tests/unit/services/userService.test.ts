@@ -33,6 +33,25 @@ beforeEach(() => {
   userService = new UserService();
 });
 
+describe("UserService.isCurrentSession", () => {
+  /** A signed token can lack the claim, whatever its type says. */
+  const missingClaim = undefined as unknown as number;
+
+  it.for([
+    ["accepts the current version", { sessionVersion: 4 }, 4, true],
+    ["rejects a stale version", { sessionVersion: 4 }, 3, false],
+    ["rejects a missing claim", { sessionVersion: 0 }, missingClaim, false],
+    ["rejects a deleted user", null, 0, false],
+    ["rejects a deleted user and missing claim", null, missingClaim, false],
+  ] as const)("%s", async ([_label, user, sessionVersion, expected]) => {
+    prisma.user.findUnique.mockResolvedValue(user);
+
+    await expect(
+      userService.isCurrentSession("uuid-1", sessionVersion),
+    ).resolves.toBe(expected);
+  });
+});
+
 describe("UserService.getUserByUuid", () => {
   it("throws when no user matches", async () => {
     prisma.user.findUnique.mockResolvedValue(null);

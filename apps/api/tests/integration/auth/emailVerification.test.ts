@@ -107,11 +107,11 @@ describe("/api/auth/email-verification", () => {
       expect(plans.status).toBe(StatusCodes.OK);
     });
 
-    it("rejects a token without the claim, even for a verified user", async () => {
+    it("rejects a token without the email claim, even for a verified user", async () => {
       const dto = new RegisterUserBuilder().build();
       const { body } = await registerVerifiedUser(app, dto);
       const oldToken = jwt.sign(
-        { sub: body.data.user.uuid, role: "USER" },
+        { sub: body.data.user.uuid, role: "USER", sessionVersion: 0 },
         env.jwt.secret,
       );
 

@@ -20,7 +20,12 @@ beforeEach(() => {
 
 const signed = (options: jwt.SignOptions = {}) =>
   jwt.sign(
-    { sub: "uuid-1", role: Role.USER, isEmailVerified: true },
+    {
+      sub: "uuid-1",
+      role: Role.USER,
+      isEmailVerified: true,
+      sessionVersion: 4,
+    },
     env.jwt.secret,
     options,
   );
@@ -66,7 +71,7 @@ describe("optionalAuth", () => {
 
     const { req, next } = await run(`Bearer ${signed()}`);
 
-    expect(userService.isCurrentSession).toHaveBeenCalledWith("uuid-1", 0);
+    expect(userService.isCurrentSession).toHaveBeenCalledWith("uuid-1", 4);
     expect(req.user).toBeUndefined();
     expect(next).toHaveBeenCalledWith();
   });
