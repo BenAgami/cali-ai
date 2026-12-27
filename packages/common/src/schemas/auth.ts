@@ -23,6 +23,15 @@ const strongPasswordSchema: ZodString = z
   .regex(/[0-9]/, AUTH_MESSAGES.passwordNumber)
   .regex(/[^A-Za-z0-9]/, AUTH_MESSAGES.passwordSpecialChar);
 
+/** bcrypt ignores everything after this many bytes. */
+const PASSWORD_MAX_BYTES = 72;
+
+/** Login doesn't use this, so that longer passwords set earlier still work. */
+const newPasswordSchema: ZodString = strongPasswordSchema.refine(
+  (val) => new TextEncoder().encode(val).length <= PASSWORD_MAX_BYTES,
+  AUTH_MESSAGES.passwordTooLong(PASSWORD_MAX_BYTES),
+);
+
 export const loginSchema = z.object({
   email: emailSchema,
   password: strongPasswordSchema,
@@ -32,7 +41,7 @@ export type LoginValues = z.infer<typeof loginSchema>;
 export const registerSchema = z.object({
   name: fullNameSchema,
   email: emailSchema,
-  password: strongPasswordSchema,
+  password: newPasswordSchema,
 });
 export type RegisterValues = z.infer<typeof registerSchema>;
 
@@ -69,7 +78,7 @@ export type RequestPasswordResetValues = z.infer<
 
 export const confirmPasswordResetSchema = confirmEmailSchema.extend({
   email: emailSchema,
-  newPassword: strongPasswordSchema,
+  newPassword: newPasswordSchema,
 });
 export type ConfirmPasswordResetValues = z.infer<
   typeof confirmPasswordResetSchema
