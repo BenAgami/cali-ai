@@ -38,6 +38,7 @@ export const registerVerifiedUser = async (
     uuid,
     role,
     isEmailVerified: true,
+    sessionVersion: 0,
   });
 
   return response;

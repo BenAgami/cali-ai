@@ -17,7 +17,7 @@ import {
 } from "../../helpers/expressMocks";
 
 vi.mock("../../../../src/services/userService", () => ({
-  default: { isExistingUser: vi.fn() },
+  default: { isCurrentSession: vi.fn() },
 }));
 
 const signed = (options: jwt.SignOptions = {}, secret = env.jwt.secret) =>
@@ -53,7 +53,7 @@ const run = async (
 };
 
 beforeEach(() => {
-  vi.mocked(userService.isExistingUser).mockResolvedValue(true);
+  vi.mocked(userService.isCurrentSession).mockResolvedValue(true);
 });
 
 describe("authenticateToken", () => {
@@ -112,16 +112,43 @@ describe("authenticateToken", () => {
   });
 
   describe("user lookup", () => {
-    it("returns 401 when the token's user was deleted", async () => {
-      vi.mocked(userService.isExistingUser).mockResolvedValue(false);
+    it("returns 401 when the user is gone or the version is stale", async () => {
+      vi.mocked(userService.isCurrentSession).mockResolvedValue(false);
 
       const { req, next, error } = await run(`Bearer ${signed()}`);
 
-      expect(userService.isExistingUser).toHaveBeenCalledWith("uuid-1");
+      expect(userService.isCurrentSession).toHaveBeenCalledWith("uuid-1", 0);
       expect(error).toBeInstanceOf(UnauthorizedError);
+      expect((error as Error).message).toBe("Invalid token");
       expect(req.user).toBeUndefined();
       expect(next).not.toHaveBeenCalled();
     });
+
+    it.for([
+      ["the claim", 4, 4],
+      ["version 0 without the claim", undefined, 0],
+    ] as const)(
+      "looks the session up by %s",
+      async ([_label, sessionVersion, expected]) => {
+        const token = jwt.sign(
+          {
+            sub: "uuid-1",
+            role: Role.USER,
+            isEmailVerified: true,
+            sessionVersion,
+          },
+          env.jwt.secret,
+        );
+
+        const { next } = await run(`Bearer ${token}`);
+
+        expect(userService.isCurrentSession).toHaveBeenCalledWith(
+          "uuid-1",
+          expected,
+        );
+        expect(next).toHaveBeenCalledWith();
+      },
+    );
 
     it("returns 401 without a lookup when the token names no user", async () => {
       const token = jwt.sign({ role: Role.USER }, env.jwt.secret);
@@ -129,7 +156,7 @@ describe("authenticateToken", () => {
       const { error } = await run(`Bearer ${token}`);
 
       expect(error).toBeInstanceOf(UnauthorizedError);
-      expect(userService.isExistingUser).not.toHaveBeenCalled();
+      expect(userService.isCurrentSession).not.toHaveBeenCalled();
     });
   });
 

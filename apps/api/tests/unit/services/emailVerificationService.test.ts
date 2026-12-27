@@ -31,6 +31,7 @@ const unverifiedUser = {
   role: Role.USER,
   email: "old@example.com",
   emailVerifiedAt: null,
+  sessionVersion: 0,
 };
 
 let prisma: PrismaMock;
@@ -61,6 +62,20 @@ describe("EmailVerificationService.confirmEmail", () => {
       data: { emailVerifiedAt: expect.any(Date) as Date },
     });
     expect(refreshTokenService.createRefreshToken).not.toHaveBeenCalled();
+  });
+
+  it("keeps the session version read before the code was checked", async () => {
+    // A password reset right after the update must not hand this caller a
+    // session of the new version.
+    prisma.user.findUniqueOrThrow.mockResolvedValue({
+      ...unverifiedUser,
+      emailVerifiedAt: new Date(),
+      sessionVersion: 1,
+    });
+
+    await service.confirmEmail(UUID, "123456");
+
+    expect(refreshTokenService.createRefreshToken).toHaveBeenCalledWith(1, 0);
   });
 });
 

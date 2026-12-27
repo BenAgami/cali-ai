@@ -25,6 +25,7 @@ export const createAdminUserWithToken = async (
     uuid: user.uuid,
     role: user.role,
     isEmailVerified: true,
+    sessionVersion: user.sessionVersion,
   });
 
   return { token };

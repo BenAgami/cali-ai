@@ -61,7 +61,8 @@ export class EmailVerificationService {
    * address can't verify a new one.
    */
   async confirmEmail(userUuid: string, code: string) {
-    const { id, email } = await this.getUnverifiedUser(userUuid);
+    const { id, email, sessionVersion } =
+      await this.getUnverifiedUser(userUuid);
     await emailCodeService.verifyCode(id, PURPOSE, code);
 
     const { count } = await this.prisma.user.updateMany({
@@ -74,7 +75,7 @@ export class EmailVerificationService {
       where: { id },
       omit: { passwordHash: true },
     });
-    return sessionService.createSession(user);
+    return sessionService.createSession({ ...user, sessionVersion });
   }
 
   /**
@@ -169,10 +170,15 @@ export class EmailVerificationService {
 
   private async getUnverifiedUser(
     uuid: string,
-  ): Promise<{ id: number; email: string }> {
+  ): Promise<{ id: number; email: string; sessionVersion: number }> {
     const user = await this.prisma.user.findUnique({
       where: { uuid },
-      select: { id: true, email: true, emailVerifiedAt: true },
+      select: {
+        id: true,
+        email: true,
+        emailVerifiedAt: true,
+        sessionVersion: true,
+      },
     });
     if (!user) throw new NotFoundError("User not found");
     if (user.emailVerifiedAt !== null) throw createAlreadyVerifiedError();

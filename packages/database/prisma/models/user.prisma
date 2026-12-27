@@ -9,6 +9,8 @@ model User {
 
   emailVerifiedAt DateTime? @map("email_verified_at")
 
+  sessionVersion Int @default(0) @map("session_version")
+
   role Role @default(USER)
 
   avatarUrl String? @map("avatar_url")

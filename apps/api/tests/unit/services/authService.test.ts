@@ -46,6 +46,7 @@ const createdUser = {
   createdAt: new Date(),
   role: Role.USER,
   emailVerifiedAt: null,
+  sessionVersion: 3,
 };
 
 const registerDto = {
@@ -186,7 +187,11 @@ describe("authService.register", () => {
 
     const result = await authService.register(registerDto);
 
-    const { emailVerifiedAt: _, ...user } = createdUser;
+    const {
+      emailVerifiedAt: _emailVerifiedAt,
+      sessionVersion: _sessionVersion,
+      ...user
+    } = createdUser;
     expect(result).toEqual({
       user: { ...user, isEmailVerified: false },
       token: "signed.jwt.token",
@@ -196,9 +201,11 @@ describe("authService.register", () => {
       uuid: createdUser.uuid,
       role: createdUser.role,
       isEmailVerified: false,
+      sessionVersion: 3,
     });
     expect(refreshTokenService.createRefreshToken).toHaveBeenCalledWith(
       createdUser.id,
+      createdUser.sessionVersion,
     );
   });
 
@@ -296,6 +303,7 @@ describe("authService.login", () => {
     const result = await authService.login(loginDto);
 
     expect(result.user).not.toHaveProperty("passwordHash");
+    expect(result.user).not.toHaveProperty("sessionVersion");
     expect(result.token).toBe("signed.jwt.token");
     expect(result.refreshToken).toBe("raw-refresh-token");
   });
@@ -328,48 +336,44 @@ describe("authService.login email claim", () => {
   );
 });
 
+describe("authService.login session version", () => {
+  it("creates the session with the version read with the password", async () => {
+    prisma.user.findUnique.mockResolvedValue({
+      ...createdUser,
+      passwordHash: "hashed-password",
+    });
+
+    await authService.login({
+      email: "user@example.com",
+      password: "Password123!",
+    });
+
+    expect(refreshTokenService.createRefreshToken).toHaveBeenCalledWith(1, 3);
+  });
+});
+
 describe("authService.refresh", () => {
-  beforeEach(() => {
+  it("issues an access token for the user the rotation read", async () => {
     vi.mocked(refreshTokenService.rotateRefreshToken).mockResolvedValue({
-      userId: 1,
+      user: {
+        uuid: "uuid-1",
+        role: Role.ADMIN,
+        emailVerifiedAt: new Date(),
+        sessionVersion: 2,
+      },
       newRefreshToken: "rotated-refresh-token",
-    });
-  });
-
-  it("delegates rotation to refreshTokenService", async () => {
-    prisma.user.findUnique.mockResolvedValue({
-      uuid: "uuid-1",
-      role: Role.USER,
-    });
-
-    await authService.refresh("incoming-raw");
-
-    expect(refreshTokenService.rotateRefreshToken).toHaveBeenCalledWith(
-      "incoming-raw",
-    );
-  });
-
-  it("rejects when the rotated token points at a user that no longer exists", async () => {
-    prisma.user.findUnique.mockResolvedValue(null);
-
-    await expect(authService.refresh("incoming-raw")).rejects.toThrow(
-      new UnauthorizedError("Invalid refresh token"),
-    );
-  });
-
-  it("issues an access token for the rotated user", async () => {
-    prisma.user.findUnique.mockResolvedValue({
-      uuid: "uuid-1",
-      role: Role.ADMIN,
-      emailVerifiedAt: new Date(),
     });
 
     const result = await authService.refresh("incoming-raw");
 
+    expect(refreshTokenService.rotateRefreshToken).toHaveBeenCalledWith(
+      "incoming-raw",
+    );
     expect(generateJwtToken).toHaveBeenCalledWith({
       uuid: "uuid-1",
       role: Role.ADMIN,
       isEmailVerified: true,
+      sessionVersion: 2,
     });
     expect(result).toEqual({
       user: { uuid: "uuid-1", isEmailVerified: true },

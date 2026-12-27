@@ -7,6 +7,7 @@ interface SignedPayload {
   uuid: string;
   role: Role;
   isEmailVerified: boolean;
+  sessionVersion: number;
 }
 
 const generateJwtToken = (user: SignedPayload) => {
@@ -15,6 +16,7 @@ const generateJwtToken = (user: SignedPayload) => {
       sub: user.uuid,
       role: user.role,
       isEmailVerified: user.isEmailVerified,
+      sessionVersion: user.sessionVersion,
     },
     env.jwt.secret,
     { expiresIn: env.jwt.expiresIn },

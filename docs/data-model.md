@@ -33,6 +33,7 @@ erDiagram
         string full_name
         string password_hash
         timestamp email_verified_at
+        int session_version
         string role
         string experience_level
         timestamp created_at
@@ -193,7 +194,8 @@ Fields:
 - `username` TEXT UNIQUE.
 - `full_name` TEXT.
 - `password_hash` TEXT.
-- `email_verified_at` TIMESTAMPTZ NULL (null until the user enters an emailed code; unverified users are blocked from most of the API).
+- `email_verified_at` TIMESTAMPTZ NULL (null until the user enters an emailed verification or password reset code; unverified users are blocked from most of the API).
+- `session_version` INT DEFAULT `0` (raised by a password reset; access tokens carrying another version are rejected).
 - `role` `Role` DEFAULT `USER`.
 - `experience_level` `ExperienceLevel` NULL (nullable; new users start unset and set it during onboarding or via Generate with AI).
 - `ai_consent_at` TIMESTAMPTZ NULL, `ai_consent_version` VARCHAR(20) NULL (consent to send profile data to the LLM provider).

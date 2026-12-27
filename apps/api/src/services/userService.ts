@@ -34,6 +34,19 @@ export class UserService {
     return user !== null;
   }
 
+  /** False when the user is gone, or signed out everywhere since the token. */
+  async isCurrentSession(
+    uuid: string,
+    sessionVersion: number,
+  ): Promise<boolean> {
+    const user = await this.prisma.user.findUnique({
+      where: { uuid },
+      select: { sessionVersion: true },
+    });
+
+    return user?.sessionVersion === sessionVersion;
+  }
+
   async getUserByUuid(uuid: string) {
     const user = await this.prisma.user.findUnique({
       where: { uuid },

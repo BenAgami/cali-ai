@@ -7,7 +7,8 @@ import { ForbiddenError, UnauthorizedError } from "../../errors";
 
 import type MyJwtPayload from "../../types/myJwtPayload";
 import { env } from "../../config/env";
-import userService from "../../services/userService";
+
+import { isCurrentToken } from "./isCurrentToken";
 
 const verifyToken = (token: string): MyJwtPayload => {
   try {
@@ -21,10 +22,6 @@ const verifyToken = (token: string): MyJwtPayload => {
   }
 };
 
-/**
- * A token stays valid until it expires, even after its user is deleted, so the
- * user is looked up on every request.
- */
 const authenticateRequest = async (req: Request): Promise<MyJwtPayload> => {
   const authHeader = req.headers.authorization;
 
@@ -34,10 +31,7 @@ const authenticateRequest = async (req: Request): Promise<MyJwtPayload> => {
 
   const payload = verifyToken(authHeader.split(" ")[1]);
 
-  const isExistingUser =
-    payload.sub !== undefined &&
-    (await userService.isExistingUser(payload.sub));
-  if (!isExistingUser) {
+  if (!(await isCurrentToken(payload))) {
     throw new UnauthorizedError("Invalid token");
   }
 
