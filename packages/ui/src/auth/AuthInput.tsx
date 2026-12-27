@@ -25,6 +25,9 @@ export const AuthInput: React.FC<AuthInputProps> = ({
   keyboardType = "default",
   secureTextEntry = false,
   autoCapitalize = "none",
+  textContentType,
+  autoComplete,
+  maxLength,
 }) => (
   <View style={{ marginBottom: 20 }}>
     <Text style={styles.label}>{label}</Text>
@@ -40,6 +43,9 @@ export const AuthInput: React.FC<AuthInputProps> = ({
         secureTextEntry={secureTextEntry}
         keyboardType={keyboardType}
         autoCapitalize={autoCapitalize}
+        textContentType={textContentType}
+        autoComplete={autoComplete}
+        maxLength={maxLength}
       />
     </View>
 

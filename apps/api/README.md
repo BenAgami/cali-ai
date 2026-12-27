@@ -61,11 +61,11 @@ A request goes route → controller → service → Prisma. Throw a typed error 
 
 The workers start with the API; there is no separate worker process. `SERVICE_NAME` only labels log lines.
 
-| Worker          | Purpose                                                                                |
-| --------------- | -------------------------------------------------------------------------------------- |
-| Form analysis   | Scores a capture and writes its feedback                                               |
-| Maintenance     | On a timer, fails stuck analyses and deletes recorded sets whose capture never arrived |
-| Account cleanup | Deletes a user's R2 files after they delete their account                              |
+| Worker          | Purpose                                                                                                                                        |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Form analysis   | Scores a capture and writes its feedback                                                                                                       |
+| Maintenance     | On a timer, fails stuck analyses, deletes recorded sets whose capture never arrived, and deletes accounts still unverified 7 days after signup |
+| Account cleanup | Deletes a user's R2 files after they delete their account                                                                                      |
 
 ## Adding an endpoint
 

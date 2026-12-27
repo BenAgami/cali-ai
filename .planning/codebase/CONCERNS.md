@@ -36,6 +36,13 @@ last_mapped_at: 2026-12-13
 - Impact: A route rename would break refresh silently.
 - Fix approach: Import the refresh path from `constants/routes.ts`.
 
+**Repeated route prefixes in the integration request senders:**
+
+- Issue: Every helper in `apps/api/tests/integration/helpers/requestSender/` spells out its full path (`"/api/workout-plans"`, `` `/api/workout-plans/${id}` ``), and most wrap a one-chain call in a block body with `return` (`workoutPlansRequests.ts` mixes both styles).
+- Files: `apps/api/tests/integration/helpers/requestSender/*.ts`
+- Impact: A route prefix rename means editing every helper in the file by hand, and the block bodies add noise.
+- Fix approach: In each file, hoist the prefix into a `BASE_PATH` constant, build paths from it (`` `${BASE_PATH}/confirm` ``), and use expression-bodied arrows where the helper is a single chain. Do all files in one change so they stay consistent.
+
 **Lint escape hatches in the native app:**
 
 - Issue: `useWorkoutPlanExecution.ts` disables `react-hooks/exhaustive-deps`. `apps/native/src` has five `console.*` calls.
@@ -63,10 +70,17 @@ last_mapped_at: 2026-12-13
 
 **Rate limiting is per process, IP-based and incomplete:**
 
-- Risk: `authRateLimiter` uses `express-rate-limit` with its default in-memory store. It applies only to `/auth/register` and `/auth/login`, not to `/auth/refresh` or `/auth/logout`. The app does not set `trust proxy`, so behind a load balancer every client may share one IP key.
-- Files: `apps/api/src/middlewares/rateLimiters/auth.ts`, `apps/api/src/routes/auth.ts`, `apps/api/src/app.ts`
-- Current mitigation: 10 requests per 15 minutes per key on register and login.
+- Risk: `authRateLimiter` uses `express-rate-limit` with its default in-memory store. It covers `/auth/register` and `/auth/login`; two more limiters of the same kind cover confirming and changing an email under `/auth/email-verification`. None covers `/auth/refresh` or `/auth/logout`. The app does not set `trust proxy`, so behind a load balancer every client may share one IP key.
+- Files: `apps/api/src/middlewares/rateLimiters/`, `apps/api/src/routes/auth.ts`, `apps/api/src/routes/emailVerification.ts`, `apps/api/src/app.ts`
+- Current mitigation: 10 requests per 15 minutes per key on register, login and confirming an email, and 5 per hour on changing an unverified email.
 - Recommendations: Set `trust proxy` to the real hop count, back the limiter with Redis when running more than one API instance, and add limits to refresh.
+
+**Sent emails have no per-IP cap:**
+
+- Risk: The only limit on sent emails is per account, `EMAIL_CODE_DAILY_CAP` (default 10 a day). Each request limiter counts its own route, so one IP can register 40 accounts an hour (each signup sends a code) and then spend each account's daily budget through resends and email changes. A few minutes of that from one IP can use up the Resend free plan's 100 emails a day, and then no new user can verify.
+- Files: `apps/api/src/services/emailCodeService.ts` (`issueCode`, through which every code email passes), `apps/api/src/services/emailVerificationService.ts`, `apps/api/src/middlewares/rateLimiters/`
+- Current mitigation: The per-account daily cap and resend cooldown, and the per-route IP limiters on register (10 per 15 minutes) and email change (5 per hour).
+- Recommendations: Count sent emails per IP in Redis, shared by every route that issues a code, and refuse to issue one past a small hourly cap (for example 10). This needs the client IP passed down to `issueCode`, and `trust proxy` set first so the IP is real. Add a global daily send cap below the Resend quota as a final safeguard.
 
 **Access tokens cannot be revoked:**
 
@@ -209,7 +223,7 @@ last_mapped_at: 2026-12-13
 **Resend free plan:**
 
 - Current capacity: 100 emails a day and 3,000 a month (checked 2026-12-21).
-- Limit: Past the cap, every send fails permanently until the quota resets. The only signal is an `error` log ("Email failed permanently"); nothing alerts on it. Once unverified users are blocked (#91), this stops new users from signing up.
+- Limit: Past the cap, every send fails permanently until the quota resets. The only signal is an `error` log ("Email failed permanently"); nothing alerts on it. Unverified users are blocked, so this stops new users from getting into the app.
 - Scaling path: Add an alert on that log line, and upgrade to Resend Pro before any launch push.
 
 **Stale email codes stay until the user asks again:**

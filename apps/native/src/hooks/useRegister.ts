@@ -19,8 +19,8 @@ export const useRegister = () => {
       await startSession(result);
       const destination = returnTo?.startsWith("/") ? returnTo : "/";
       router.replace({
-        pathname: "/onboarding-body-metrics",
-        params: { returnTo: destination },
+        pathname: "/verify-email",
+        params: { returnTo: destination, isNewUser: "true" },
       });
     } catch (err) {
       if (

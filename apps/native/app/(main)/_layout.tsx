@@ -6,10 +6,11 @@ import { AnalysisTrackerProvider } from "@src/context/AnalysisTrackerContext";
 import { useAuth } from "@src/context/AuthContext";
 
 const MainLayout: React.FC = () => {
-  const { token, isLoading } = useAuth();
+  const { token, isEmailVerified, isLoading } = useAuth();
 
   if (isLoading) return null;
   if (!token) return <Redirect href="/(auth)/login" />;
+  if (!isEmailVerified) return <Redirect href="/(auth)/verify-email" />;
 
   return (
     <AnalysisTrackerProvider>

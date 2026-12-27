@@ -1,4 +1,5 @@
 export * from "./constants/apiErrors";
+export * from "./constants/emailCode";
 export * from "./constants/form";
 
 export * from "./schemas/aiConsent";

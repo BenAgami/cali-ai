@@ -14,7 +14,7 @@ import {
   teardownIntegrationTest,
 } from "../helpers/testSetup";
 import { closeQueueConnections, resetAnalysisQueue } from "../helpers/queue";
-import { registerUser } from "../helpers/requestSender/authRequests";
+import { registerVerifiedUser } from "../helpers/requestSender/authRequests";
 import { createRecordedSet } from "../helpers/requestSender/recordedSetsRequests";
 import {
   submitCapture,
@@ -42,7 +42,10 @@ describe("POST /api/recorded-sets/:id/capture", () => {
   };
 
   const registerToken = async (): Promise<string> => {
-    const res = await registerUser(app, new RegisterUserBuilder().build());
+    const res = await registerVerifiedUser(
+      app,
+      new RegisterUserBuilder().build(),
+    );
     return res.body.data.token as string;
   };
 
@@ -287,7 +290,7 @@ describe("POST /api/recorded-sets/:id/capture", () => {
   describe("caps", () => {
     const newUser = async () => {
       const dto = new RegisterUserBuilder().build();
-      const res = await registerUser(app, dto);
+      const res = await registerVerifiedUser(app, dto);
       const user = await prisma.user.findUniqueOrThrow({
         where: { email: dto.email },
         select: { id: true },

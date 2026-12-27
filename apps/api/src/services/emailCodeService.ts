@@ -7,7 +7,7 @@ import {
 
 import ms from "ms";
 
-import { API_ERROR_CODES } from "@repo/common";
+import { API_ERROR_CODES, EMAIL_CODE_LENGTH } from "@repo/common";
 import { getPrismaClient, type EmailCodePurpose, type Prisma } from "@repo/db";
 
 import { env } from "../config/env";
@@ -23,7 +23,6 @@ import { enqueueJob } from "../utils/enqueueJob";
 import { lockUserRow } from "../utils/lockUserRow";
 import { toError } from "../utils/toError";
 
-const CODE_LENGTH = 6;
 const DAILY_LIMIT_WINDOW_MS = ms("24h");
 
 const TEMPLATE_BY_PURPOSE = {
@@ -33,9 +32,9 @@ const TEMPLATE_BY_PURPOSE = {
 } as const satisfies Record<EmailCodePurpose, string>;
 
 const generateCode = (): string =>
-  randomInt(10 ** CODE_LENGTH)
+  randomInt(10 ** EMAIL_CODE_LENGTH)
     .toString()
-    .padStart(CODE_LENGTH, "0");
+    .padStart(EMAIL_CODE_LENGTH, "0");
 
 /** The user and purpose are part of the hash, so it only fits its own row. */
 const hashCode = (
@@ -53,6 +52,15 @@ const isSameHash = (a: string, b: string): boolean => {
   return bufferA.length === bufferB.length && timingSafeEqual(bufferA, bufferB);
 };
 
+export const createInvalidCodeError = () =>
+  new BadRequestError(
+    "This code is wrong or has expired.",
+    API_ERROR_CODES.INVALID_EMAIL_CODE,
+  );
+
+/** Skipping the cooldown is only for an address that hasn't had a code yet. */
+export type IssueCodeOptions = { shouldSkipCooldown?: boolean };
+
 export class EmailCodeService {
   private get prisma() {
     return getPrismaClient();
@@ -63,7 +71,11 @@ export class EmailCodeService {
    * for a day, whatever happens to their emails, so that the daily limits can
    * count them.
    */
-  async issueCode(userId: number, purpose: EmailCodePurpose): Promise<void> {
+  async issueCode(
+    userId: number,
+    purpose: EmailCodePurpose,
+    { shouldSkipCooldown = false }: IssueCodeOptions = {},
+  ): Promise<void> {
     const code = generateCode();
 
     const { codeId, email } = await this.prisma.$transaction(async (tx) => {
@@ -76,14 +88,18 @@ export class EmailCodeService {
       if (!user) throw new NotFoundError("User not found");
 
       const now = Date.now();
-      const recentCode = await tx.emailCode.findFirst({
-        where: {
-          userId,
-          purpose,
-          createdAt: { gt: new Date(now - ms(env.emailCode.resendCooldown)) },
-        },
-        select: { id: true },
-      });
+      const recentCode = shouldSkipCooldown
+        ? null
+        : await tx.emailCode.findFirst({
+            where: {
+              userId,
+              purpose,
+              createdAt: {
+                gt: new Date(now - ms(env.emailCode.resendCooldown)),
+              },
+            },
+            select: { id: true },
+          });
       if (recentCode) {
         throw new TooManyRequestsError(
           "Please wait a moment before asking for another code.",
@@ -148,12 +164,22 @@ export class EmailCodeService {
       return isMatch && count === 1;
     });
 
-    if (!isAccepted) {
-      throw new BadRequestError(
-        "This code is wrong or has expired.",
-        API_ERROR_CODES.INVALID_EMAIL_CODE,
-      );
-    }
+    if (!isAccepted) throw createInvalidCodeError();
+  }
+
+  /**
+   * Stops the user's codes from working. The rows stay, so they still count
+   * towards the daily limits. The caller must hold the user's row lock.
+   */
+  async invalidateCodes(
+    tx: Prisma.TransactionClient,
+    userId: number,
+    purpose: EmailCodePurpose,
+  ): Promise<void> {
+    await tx.emailCode.updateMany({
+      where: { userId, purpose, consumedAt: null },
+      data: { consumedAt: new Date() },
+    });
   }
 
   /** Whether the code would still be accepted, so its email is worth sending. */

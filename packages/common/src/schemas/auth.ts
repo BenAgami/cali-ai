@@ -1,5 +1,6 @@
 import { z, type ZodEmail, type ZodString } from "zod";
 
+import { EMAIL_CODE_LENGTH } from "../constants/emailCode";
 import { AUTH_MESSAGES } from "../constants/messages";
 
 const fullNameSchema: ZodString = z
@@ -50,6 +51,28 @@ export const logoutSchema = z.object({
 });
 export type LogoutValues = z.infer<typeof logoutSchema>;
 
+export const confirmEmailSchema = z.object({
+  code: z
+    .string()
+    .length(EMAIL_CODE_LENGTH, AUTH_MESSAGES.emailCodeInvalid)
+    .regex(/^[0-9]+$/, AUTH_MESSAGES.emailCodeInvalid),
+});
+export type ConfirmEmailValues = z.infer<typeof confirmEmailSchema>;
+
+export const changeEmailSchema = z.object({ email: emailSchema });
+export type ChangeEmailValues = z.infer<typeof changeEmailSchema>;
+
+export const changeEmailResponseSchema = z.object({
+  email: z.email(),
+  isCodeSent: z.boolean(),
+});
+export type ChangeEmailResponse = z.infer<typeof changeEmailResponseSchema>;
+
+/** Part of every user object the API returns to its owner. */
+export const emailVerificationStatusSchema = z.object({
+  isEmailVerified: z.boolean(),
+});
+
 export const authTokensSchema = z.object({
   token: z.string(),
   refreshToken: z.string(),
@@ -57,6 +80,6 @@ export const authTokensSchema = z.object({
 export type AuthTokens = z.infer<typeof authTokensSchema>;
 
 export const authSessionSchema = authTokensSchema.extend({
-  user: z.object({ uuid: z.uuid() }),
+  user: emailVerificationStatusSchema.extend({ uuid: z.uuid() }),
 });
 export type AuthSession = z.infer<typeof authSessionSchema>;

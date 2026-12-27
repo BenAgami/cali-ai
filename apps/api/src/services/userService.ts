@@ -48,6 +48,7 @@ export class UserService {
         createdAt: true,
         updatedAt: true,
         role: true,
+        emailVerifiedAt: true,
         aiConsentAt: true,
         aiConsentVersion: true,
         goals: {
@@ -74,9 +75,13 @@ export class UserService {
       throw new NotFoundError("User not found");
     }
 
-    const { bodyMetrics, ...rest } = user;
+    const { bodyMetrics, emailVerifiedAt, ...rest } = user;
 
-    return { ...rest, bodyMetric: bodyMetrics[0] ?? null };
+    return {
+      ...rest,
+      isEmailVerified: emailVerifiedAt !== null,
+      bodyMetric: bodyMetrics[0] ?? null,
+    };
   }
 
   async getUserByEmail(email: string) {

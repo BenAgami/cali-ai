@@ -95,6 +95,7 @@ decided before launch. If the answer is opt-in:
 
 - Register
 - Login
+- Email verification with a 6-digit code. Until it is done, the user can only verify, change the address or log out. An account still unverified 7 days after signup is deleted, unless a code is live. A new signup can take over an unverified account's address once that account has had no live code for a whole code lifetime
 - JWT-based recorded set
 
 ## 2.2 Profile

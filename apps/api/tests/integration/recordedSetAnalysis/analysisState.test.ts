@@ -14,7 +14,7 @@ import {
   setupIntegrationTest,
   teardownIntegrationTest,
 } from "../helpers/testSetup";
-import { registerUser } from "../helpers/requestSender/authRequests";
+import { registerVerifiedUser } from "../helpers/requestSender/authRequests";
 import { createExercise } from "../helpers/db/exerciseHelper";
 import { RegisterUserBuilder } from "../builders/registerUserBuilder";
 
@@ -54,7 +54,7 @@ describe("recorded set processing status transitions", () => {
     service = new AnalysisStateService();
 
     const dto = new RegisterUserBuilder().build();
-    await registerUser(app, dto);
+    await registerVerifiedUser(app, dto);
     const user = await prisma.user.findFirstOrThrow({
       where: { email: dto.email },
     });

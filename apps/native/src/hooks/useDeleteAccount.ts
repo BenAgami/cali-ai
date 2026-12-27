@@ -7,9 +7,11 @@ import { ApiError, userApi } from "@src/api";
 import {
   DELETE_ACCOUNT_UNKNOWN_OUTCOME_MESSAGE,
   INCORRECT_PASSWORD_MESSAGE,
-  TOO_MANY_ATTEMPTS_MESSAGE,
 } from "@src/constants/accountDeletionMessages";
-import { GENERIC_ERROR_MESSAGE } from "@src/constants/messages";
+import {
+  GENERIC_ERROR_MESSAGE,
+  TOO_MANY_ATTEMPTS_MESSAGE,
+} from "@src/constants/messages";
 import { useAuth } from "@src/context/AuthContext";
 
 const NO_RESPONSE_STATUS = 0;

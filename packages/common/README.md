@@ -26,20 +26,20 @@ Imports go one way: `logic` → `schemas` → `constants`. A one-line guard stay
 
 ### API shapes (`src/schemas/`)
 
-| File                | Covers                                                                  |
-| ------------------- | ----------------------------------------------------------------------- |
-| `auth`              | Login, register, refresh and logout inputs; token and session responses |
-| `user`              | Profile update, goal upsert, account deletion; `UserProfile`            |
-| `bodyMetric`        | Height and weight input and response                                    |
-| `exercise`          | `ExerciseSummary`, `ExerciseDetail`, list response                      |
-| `workoutPlan`       | Plan create/update inputs, route params, plan and workout run responses |
-| `workoutGeneration` | AI plan generation input and preview                                    |
-| `recordedSet`       | Recorded set creation, detail and list responses                        |
-| `poseCapture`       | Keypoint upload payload and accepted response, `CAPTURE_LIMITS`         |
-| `analysis`          | Status stream (SSE) event, processing statuses, stages, failure reasons |
-| `formAnalysis`      | Form analysis response, recorded set summary and page                   |
-| `aiConsent`         | AI consent input, `AI_CONSENT_VERSION`                                  |
-| `pagination`        | `paginatedSchema(item)`, `PageMeta`                                     |
+| File                | Covers                                                                                      |
+| ------------------- | ------------------------------------------------------------------------------------------- |
+| `auth`              | Login, register, refresh, logout and email verification inputs; token and session responses |
+| `user`              | Profile update, goal upsert, account deletion; `UserProfile`                                |
+| `bodyMetric`        | Height and weight input and response                                                        |
+| `exercise`          | `ExerciseSummary`, `ExerciseDetail`, list response                                          |
+| `workoutPlan`       | Plan create/update inputs, route params, plan and workout run responses                     |
+| `workoutGeneration` | AI plan generation input and preview                                                        |
+| `recordedSet`       | Recorded set creation, detail and list responses                                            |
+| `poseCapture`       | Keypoint upload payload and accepted response, `CAPTURE_LIMITS`                             |
+| `analysis`          | Status stream (SSE) event, processing statuses, stages, failure reasons                     |
+| `formAnalysis`      | Form analysis response, recorded set summary and page                                       |
+| `aiConsent`         | AI consent input, `AI_CONSENT_VERSION`                                                      |
+| `pagination`        | `paginatedSchema(item)`, `PageMeta`                                                         |
 
 ### Shared logic (`src/logic/`)
 
@@ -54,6 +54,7 @@ Imports go one way: `logic` → `schemas` → `constants`. A one-line guard stay
 ### Constants (`src/constants/`)
 
 - `apiErrors`: the error `code` values clients branch on, and the analysis limit messages.
+- `emailCode`: the length of emailed codes.
 - `form`: supported exercises, camera setup, BlazePose joints, bands, dimensions, and untrackable reasons with their advice text.
 - `messages`: auth validation messages. Internal, not exported from the index.
 

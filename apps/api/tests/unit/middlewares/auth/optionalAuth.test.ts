@@ -10,7 +10,11 @@ import {
 } from "../../helpers/expressMocks";
 
 const signed = (options: jwt.SignOptions = {}) =>
-  jwt.sign({ sub: "uuid-1", role: Role.USER }, env.jwt.secret, options);
+  jwt.sign(
+    { sub: "uuid-1", role: Role.USER, isEmailVerified: true },
+    env.jwt.secret,
+    options,
+  );
 
 const run = (authorization?: string) => {
   const req = createMockRequest({
@@ -49,6 +53,24 @@ describe("optionalAuth", () => {
     expect(result!.next).toHaveBeenCalledTimes(1);
     expect(result!.next).toHaveBeenCalledWith();
   });
+
+  it.for([
+    ["false", false],
+    ["missing", undefined],
+  ] as const)(
+    "continues anonymously when the email claim is %s",
+    ([_label, isEmailVerified]) => {
+      const token = jwt.sign(
+        { sub: "uuid-1", role: Role.ADMIN, isEmailVerified },
+        env.jwt.secret,
+      );
+
+      const { req, next } = run(`Bearer ${token}`);
+
+      expect(req.user).toBeUndefined();
+      expect(next).toHaveBeenCalledWith();
+    },
+  );
 
   it("continues anonymously for an expired token", () => {
     const { req, next } = run(`Bearer ${signed({ expiresIn: "-1s" })}`);

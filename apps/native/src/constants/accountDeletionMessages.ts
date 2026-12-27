@@ -13,7 +13,5 @@ export const DELETE_ACCOUNT_REMINDERS_NOTE =
   "phone, turn them off there first.";
 
 export const INCORRECT_PASSWORD_MESSAGE = "Incorrect password.";
-export const TOO_MANY_ATTEMPTS_MESSAGE =
-  "Too many attempts. Please try again later.";
 export const DELETE_ACCOUNT_UNKNOWN_OUTCOME_MESSAGE =
   "We couldn't confirm that your account was deleted. Please try again.";

@@ -9,7 +9,10 @@ import React, {
 
 import type { AuthSession } from "@repo/common";
 
-import { registerUnauthenticatedHandler } from "@src/api/client";
+import {
+  registerEmailNotVerifiedHandler,
+  registerUnauthenticatedHandler,
+} from "@src/api/client";
 import { queryClient } from "@src/api/queryClient";
 import { tokenStore } from "@src/api/tokenStore";
 import {
@@ -24,6 +27,9 @@ type EndSessionOptions = { shouldCancelReminders: boolean };
 
 type AuthContextType = {
   token: string | null;
+  /** True until the API says otherwise, since a stored token may be old. */
+  isEmailVerified: boolean;
+  markEmailVerified: () => void;
   startSession: (session: AuthSession) => Promise<void>;
   /** Never rejects: every cleanup step runs even if another one fails. */
   endSession: (options: EndSessionOptions) => Promise<void>;
@@ -32,6 +38,8 @@ type AuthContextType = {
 
 const AuthContext = createContext<AuthContextType>({
   token: null,
+  isEmailVerified: true,
+  markEmailVerified: () => {},
   startSession: async () => {},
   endSession: async () => {},
   isLoading: true,
@@ -41,6 +49,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
   children,
 }) => {
   const [token, setToken] = useState<string | null>(null);
+  const [isEmailVerified, setIsEmailVerified] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -65,8 +74,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
       console.warn("[AuthContext] Failed to check reminder owner", e);
     }
     await tokenStore.startSession(session);
+    setIsEmailVerified(session.user.isEmailVerified);
     setToken(session.token);
   }, []);
+
+  const markEmailVerified = useCallback(() => setIsEmailVerified(true), []);
 
   const endSession = useCallback(
     async ({ shouldCancelReminders }: EndSessionOptions) => {
@@ -95,9 +107,20 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
     });
   }, [endSession]);
 
+  useEffect(() => {
+    registerEmailNotVerifiedHandler(() => setIsEmailVerified(false));
+  }, []);
+
   return (
     <AuthContext.Provider
-      value={{ token, startSession, endSession, isLoading }}
+      value={{
+        token,
+        isEmailVerified,
+        markEmailVerified,
+        startSession,
+        endSession,
+        isLoading,
+      }}
     >
       {children}
     </AuthContext.Provider>

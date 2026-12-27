@@ -8,7 +8,7 @@ import {
   teardownIntegrationTest,
 } from "../helpers/testSetup";
 import { postAvatarUploadUrl } from "../helpers/requestSender/usersRequests";
-import { registerUser } from "../helpers/requestSender/authRequests";
+import { registerVerifiedUser } from "../helpers/requestSender/authRequests";
 
 import {
   RegisterUserBuilder,
@@ -37,7 +37,7 @@ describe("POST /api/users/me/avatar-upload-url", () => {
 
   it("should return uploadUrl, key, and publicUrl", async () => {
     const dto: RegisterUserDto = new RegisterUserBuilder().build();
-    const registerRes = await registerUser(app, dto);
+    const registerRes = await registerVerifiedUser(app, dto);
     const token = registerRes.body.data.token;
 
     const response = await postAvatarUploadUrl(app, token);

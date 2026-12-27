@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import type { Application } from "express";
+import ms from "ms";
 
 import { type getPrismaClient, ProcessingStatus } from "@repo/db";
 import { type PoseCapturePayload } from "@repo/common";
@@ -10,8 +11,10 @@ import { closeProgressBus } from "../../../src/lib/progressBus";
 import {
   ANALYSIS_JOB_NAME,
   closeQueues,
+  DELETE_UNVERIFIED_ACCOUNTS_JOB_NAME,
   formAnalysisQueue,
   maintenanceQueue,
+  REAP_STUCK_JOB_NAME,
 } from "../../../src/lib/queues";
 import { redisConnection } from "../../../src/lib/redis";
 import { FEEDBACK_TEMPLATE_VERSION } from "../../../src/metrics/composeFeedback";
@@ -29,7 +32,7 @@ import {
   setupIntegrationTest,
   teardownIntegrationTest,
 } from "../helpers/testSetup";
-import { registerUser } from "../helpers/requestSender/authRequests";
+import { registerVerifiedUser } from "../helpers/requestSender/authRequests";
 import { createExercise } from "../helpers/db/exerciseHelper";
 import { RegisterUserBuilder } from "../builders/registerUserBuilder";
 
@@ -99,7 +102,7 @@ describe("analysis worker (real Redis + Postgres)", () => {
     ({ app, prisma } = await setupIntegrationTest());
 
     const dto = new RegisterUserBuilder().build();
-    await registerUser(app, dto);
+    await registerVerifiedUser(app, dto);
     const user = await prisma.user.findFirstOrThrow({
       where: { email: dto.email },
     });
@@ -291,10 +294,16 @@ describe("analysis worker (real Redis + Postgres)", () => {
     ).toBe(0);
   });
 
-  it("registers the reaper as a job scheduler", async () => {
+  it("registers the maintenance job schedulers", async () => {
     const schedulers = await maintenanceQueue.getJobSchedulers();
+    const intervalByName = Object.fromEntries(
+      schedulers.map(({ name, every }) => [name, every]),
+    );
 
-    expect(schedulers).toHaveLength(1);
-    expect(schedulers[0]?.every).toBe(env.analysis.reaperIntervalMs);
+    expect(schedulers).toHaveLength(2);
+    expect(intervalByName).toEqual({
+      [REAP_STUCK_JOB_NAME]: env.analysis.reaperIntervalMs,
+      [DELETE_UNVERIFIED_ACCOUNTS_JOB_NAME]: ms("1h"),
+    });
   });
 });

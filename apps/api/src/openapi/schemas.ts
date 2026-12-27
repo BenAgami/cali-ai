@@ -6,7 +6,10 @@ import {
   loginSchema,
   registerSchema,
   authSessionSchema,
-  authTokensSchema,
+  changeEmailResponseSchema,
+  changeEmailSchema,
+  confirmEmailSchema,
+  emailVerificationStatusSchema,
   refreshTokenSchema,
   logoutSchema,
   updateProfileSchema,
@@ -67,6 +70,14 @@ export const RefreshTokenBody = registry.register(
   refreshTokenSchema,
 );
 export const LogoutBody = registry.register("LogoutBody", logoutSchema);
+export const ConfirmEmailBody = registry.register(
+  "ConfirmEmailBody",
+  confirmEmailSchema,
+);
+export const ChangeEmailBody = registry.register(
+  "ChangeEmailBody",
+  changeEmailSchema,
+);
 export const UpdateProfileBody = registry.register(
   "UpdateProfileBody",
   updateProfileSchema,
@@ -159,7 +170,7 @@ export const paginatedData = (itemSchema: z.ZodTypeAny) =>
 
 // ── Auth responses ────────────────────────────────────────────────────────────
 
-const RegisterUser = z.object({
+const RegisterUser = emailVerificationStatusSchema.extend({
   id: z.number().int(),
   uuid: z.uuid(),
   email: z.email(),
@@ -169,7 +180,7 @@ const RegisterUser = z.object({
   role: RoleEnum,
 });
 
-const LoginUser = z.object({
+const LoginUser = emailVerificationStatusSchema.extend({
   id: z.number().int(),
   uuid: z.uuid(),
   email: z.email(),
@@ -194,7 +205,12 @@ export const LoginResponse = registry.register(
 
 export const RefreshTokenResponse = registry.register(
   "RefreshTokenResponse",
-  authTokensSchema,
+  authSessionSchema,
+);
+
+export const ChangeEmailResponse = registry.register(
+  "ChangeEmailResponse",
+  changeEmailResponseSchema,
 );
 
 // ── User responses ────────────────────────────────────────────────────────────
@@ -209,7 +225,7 @@ const GoalSummary = z.object({
 
 export const UserProfileResponse = registry.register(
   "UserProfileResponse",
-  z.object({
+  emailVerificationStatusSchema.extend({
     id: z.number().int(),
     uuid: z.uuid(),
     email: z.email(),

@@ -3,6 +3,7 @@ export const AUTH_MESSAGES = {
   nameInvalid: "Full name can only contain letters, spaces, and hyphens.",
   nameTooShort: "Full name must contain at least two words.",
   emailInvalid: "Enter a valid email",
+  emailCodeInvalid: "Enter the 6-digit code",
   passwordTooShort: (n: number) => `Password must be at least ${n} characters`,
   passwordUppercase: "Password must contain at least one uppercase letter.",
   passwordLowercase: "Password must contain at least one lowercase letter.",

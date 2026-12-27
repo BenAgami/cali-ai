@@ -8,7 +8,7 @@ import {
   setupIntegrationTest,
   teardownIntegrationTest,
 } from "../helpers/testSetup";
-import { registerUser } from "../helpers/requestSender/authRequests";
+import { registerVerifiedUser } from "../helpers/requestSender/authRequests";
 import {
   patchMyProfile,
   postMyAiConsent,
@@ -84,7 +84,7 @@ describe("POST /api/workout-plans/generate", () => {
 
   const registerFresh = async () => {
     const dto = new RegisterUserBuilder().build();
-    const res = await registerUser(app, dto);
+    const res = await registerVerifiedUser(app, dto);
     return { token: res.body.data.token as string, email: dto.email! };
   };
 

@@ -7,7 +7,7 @@ import {
   setupIntegrationTest,
   teardownIntegrationTest,
 } from "../helpers/testSetup";
-import { registerUser } from "../helpers/requestSender/authRequests";
+import { registerVerifiedUser } from "../helpers/requestSender/authRequests";
 import { createExercise } from "../helpers/db/exerciseHelper";
 import { deleteWorkoutPlan } from "../helpers/requestSender/workoutPlansRequests";
 import { createWorkoutPlanFixture } from "../helpers/db/workoutPlanHelper";
@@ -27,7 +27,7 @@ describe("DELETE /api/workout-plans/:id", () => {
 
   it("should delete the workout and cascade workout_exercises", async () => {
     const registerUserDto = new RegisterUserBuilder().build();
-    const registerRes = await registerUser(app, registerUserDto);
+    const registerRes = await registerVerifiedUser(app, registerUserDto);
     const token = registerRes.body.data.token;
     const dbUser = await prisma.user.findUnique({
       where: { email: registerUserDto.email!.toLowerCase() },
@@ -63,7 +63,7 @@ describe("DELETE /api/workout-plans/:id", () => {
 
   it("should delete a workout that has runs and keep the runs and their sets", async () => {
     const registerUserDto = new RegisterUserBuilder().build();
-    const registerRes = await registerUser(app, registerUserDto);
+    const registerRes = await registerVerifiedUser(app, registerUserDto);
     const token = registerRes.body.data.token;
     const dbUser = await prisma.user.findUniqueOrThrow({
       where: { email: registerUserDto.email!.toLowerCase() },
@@ -103,14 +103,14 @@ describe("DELETE /api/workout-plans/:id", () => {
 
   it("should return 404 for another user's workout", async () => {
     const userADto = new RegisterUserBuilder().build();
-    await registerUser(app, userADto);
+    await registerVerifiedUser(app, userADto);
     const dbUserA = await prisma.user.findUnique({
       where: { email: userADto.email!.toLowerCase() },
       select: { id: true },
     });
 
     const userBDto = new RegisterUserBuilder().build();
-    const userBRes = await registerUser(app, userBDto);
+    const userBRes = await registerVerifiedUser(app, userBDto);
     const tokenB = userBRes.body.data.token;
 
     const exercise = await createExercise(prisma);
@@ -127,7 +127,7 @@ describe("DELETE /api/workout-plans/:id", () => {
 
   it("should return 404 for non-existent id", async () => {
     const registerUserDto = new RegisterUserBuilder().build();
-    const registerRes = await registerUser(app, registerUserDto);
+    const registerRes = await registerVerifiedUser(app, registerUserDto);
     const token = registerRes.body.data.token;
 
     const response = await deleteWorkoutPlan(app, token, 999999);

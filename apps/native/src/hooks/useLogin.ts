@@ -19,6 +19,13 @@ export const useLogin = () => {
       const result = await authApi.login(data);
       await startSession(result);
       const destination = returnTo?.startsWith("/") ? returnTo : "/";
+      if (!result.user.isEmailVerified) {
+        router.replace({
+          pathname: "/verify-email",
+          params: { returnTo: destination },
+        });
+        return;
+      }
       router.replace(destination);
     } catch (err) {
       if (

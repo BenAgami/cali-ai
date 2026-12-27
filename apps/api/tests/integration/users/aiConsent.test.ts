@@ -12,7 +12,7 @@ import {
   getMyUser,
   postMyAiConsent,
 } from "../helpers/requestSender/usersRequests";
-import { registerUser } from "../helpers/requestSender/authRequests";
+import { registerVerifiedUser } from "../helpers/requestSender/authRequests";
 
 import { RegisterUserBuilder } from "../builders/registerUserBuilder";
 
@@ -29,7 +29,10 @@ describe("POST /api/users/me/ai-consent", () => {
   });
 
   const registerAndGetToken = async () => {
-    const res = await registerUser(app, new RegisterUserBuilder().build());
+    const res = await registerVerifiedUser(
+      app,
+      new RegisterUserBuilder().build(),
+    );
     return res.body.data.token as string;
   };
 

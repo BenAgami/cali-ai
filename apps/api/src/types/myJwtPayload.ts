@@ -3,6 +3,7 @@ import type { Role } from "@repo/db";
 
 interface MyJwtPayload extends JwtPayload {
   role: Role;
+  isEmailVerified: boolean;
 }
 
 export default MyJwtPayload;

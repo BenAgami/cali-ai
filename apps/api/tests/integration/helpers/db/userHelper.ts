@@ -17,10 +17,15 @@ export const createAdminUserWithToken = async (
       username: `admin_${suffix}`,
       passwordHash: hashedPassword,
       role: Role.ADMIN,
+      emailVerifiedAt: new Date(),
     },
   });
 
-  const token = generateJwtToken({ uuid: user.uuid, role: user.role });
+  const token = generateJwtToken({
+    uuid: user.uuid,
+    role: user.role,
+    isEmailVerified: true,
+  });
 
   return { token };
 };
