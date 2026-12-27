@@ -144,7 +144,7 @@ describe("/api/auth/email-verification", () => {
       expectNotVerified(await listWorkoutPlans(app, refreshed.body.data.token));
     });
 
-    it("lets an unverified user read their profile, log out and delete the account", async () => {
+    it("lets an unverified user read their profile and log out, but not delete the account", async () => {
       const { dto, token, refresh } = await register();
 
       const me = await getMyUser(app, token);
@@ -154,12 +154,9 @@ describe("/api/auth/email-verification", () => {
 
       expect((await logoutUser(app, refresh)).status).toBe(StatusCodes.OK);
 
-      const deletion = await postMyDeletion(
-        app,
-        { password: dto.password! },
-        token,
+      expectNotVerified(
+        await postMyDeletion(app, { password: dto.password! }, token),
       );
-      expect(deletion.status).toBe(StatusCodes.NO_CONTENT);
     });
   });
 

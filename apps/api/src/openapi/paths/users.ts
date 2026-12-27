@@ -148,7 +148,7 @@ registry.registerPath({
     204: { description: "Account deleted" },
     400: errorResponse("Validation error"),
     401: errorResponse("Unauthorized"),
-    403: errorResponse("Incorrect password"),
+    403: errorResponse("Incorrect password, or email not verified"),
     429: errorResponse("Too many attempts"),
     500: errorResponse("Internal server error"),
     503: errorResponse("Cleanup queue unavailable; nothing was deleted"),

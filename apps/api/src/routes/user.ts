@@ -90,7 +90,7 @@ router.post(
  */
 router.post(
   "/me/deletion",
-  authenticateAllowingUnverified,
+  authenticateToken,
   accountDeletionRateLimiter,
   validateSchema(z.object({ body: deleteAccountSchema })),
   deleteMyAccount,

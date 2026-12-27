@@ -139,3 +139,22 @@ describe("EmailVerificationService.deleteIfAbandoned", () => {
     await expect(service.deleteIfAbandoned(1)).resolves.toBe(false);
   });
 });
+
+describe("EmailVerificationService.deleteExpiredUnverified", () => {
+  it("deletes unverified accounts older than a week that have no live code", async () => {
+    const now = new Date("2026-12-26T12:00:00Z");
+    prisma.user.deleteMany.mockResolvedValue({ count: 2 });
+
+    await expect(service.deleteExpiredUnverified(now)).resolves.toBe(2);
+
+    expect(prisma.user.deleteMany).toHaveBeenCalledWith({
+      where: {
+        emailVerifiedAt: null,
+        createdAt: { lt: new Date("2026-12-19T12:00:00Z") },
+        emailCodes: {
+          none: { purpose: "EMAIL_VERIFICATION", expiresAt: { gt: now } },
+        },
+      },
+    });
+  });
+});

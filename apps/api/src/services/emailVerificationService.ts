@@ -20,6 +20,7 @@ import emailCodeService, {
 import sessionService from "./sessionService";
 
 const PURPOSE = "EMAIL_VERIFICATION";
+const UNVERIFIED_ACCOUNT_LIFETIME_MS = ms("7d");
 
 const createAlreadyVerifiedError = () =>
   new ConflictError(
@@ -97,6 +98,23 @@ export class EmailVerificationService {
       });
       return count > 0;
     });
+  }
+
+  /**
+   * Deletes every account still unverified a week after signup, unless a code
+   * is live, so someone verifying right now keeps theirs.
+   */
+  async deleteExpiredUnverified(now: Date = new Date()): Promise<number> {
+    const { count } = await this.prisma.user.deleteMany({
+      where: {
+        emailVerifiedAt: null,
+        createdAt: {
+          lt: new Date(now.getTime() - UNVERIFIED_ACCOUNT_LIFETIME_MS),
+        },
+        emailCodes: { none: { purpose: PURPOSE, expiresAt: { gt: now } } },
+      },
+    });
+    return count;
   }
 
   /**
