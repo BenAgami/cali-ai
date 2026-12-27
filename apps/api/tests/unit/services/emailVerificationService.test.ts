@@ -139,10 +139,7 @@ describe("EmailVerificationService.deleteIfAbandoned", () => {
         emailVerifiedAt: null,
         createdAt: { lt: new Date("2026-12-26T11:50:00Z") },
         emailCodes: {
-          none: {
-            purpose: "EMAIL_VERIFICATION",
-            expiresAt: { gt: new Date("2026-12-26T12:00:00Z") },
-          },
+          none: { expiresAt: { gt: new Date("2026-12-26T12:00:00Z") } },
         },
       },
     });
@@ -166,9 +163,7 @@ describe("EmailVerificationService.deleteExpiredUnverified", () => {
       where: {
         emailVerifiedAt: null,
         createdAt: { lt: new Date("2026-12-19T12:00:00Z") },
-        emailCodes: {
-          none: { purpose: "EMAIL_VERIFICATION", expiresAt: { gt: now } },
-        },
+        emailCodes: { none: { expiresAt: { gt: now } } },
       },
     });
   });

@@ -81,6 +81,7 @@ export class EmailVerificationService {
   /**
    * Deletes the account if nobody verified it and it has had no live code for
    * a whole code lifetime, so a signup that is still being verified is kept.
+   * Codes of any purpose count, because a password reset verifies the email too.
    * The lock makes a code sent at the same moment count.
    */
   async deleteIfAbandoned(userId: number): Promise<boolean> {
@@ -92,9 +93,7 @@ export class EmailVerificationService {
           id: userId,
           emailVerifiedAt: null,
           createdAt: { lt: new Date(now - ms(env.emailCode.ttl)) },
-          emailCodes: {
-            none: { purpose: PURPOSE, expiresAt: { gt: new Date(now) } },
-          },
+          emailCodes: { none: { expiresAt: { gt: new Date(now) } } },
         },
       });
       return count > 0;
@@ -103,7 +102,7 @@ export class EmailVerificationService {
 
   /**
    * Deletes every account still unverified a week after signup, unless a code
-   * is live, so someone verifying right now keeps theirs.
+   * of any purpose is live, so someone verifying right now keeps theirs.
    */
   async deleteExpiredUnverified(now: Date = new Date()): Promise<number> {
     const { count } = await this.prisma.user.deleteMany({
@@ -112,7 +111,7 @@ export class EmailVerificationService {
         createdAt: {
           lt: new Date(now.getTime() - UNVERIFIED_ACCOUNT_LIFETIME_MS),
         },
-        emailCodes: { none: { purpose: PURPOSE, expiresAt: { gt: now } } },
+        emailCodes: { none: { expiresAt: { gt: now } } },
       },
     });
     return count;
