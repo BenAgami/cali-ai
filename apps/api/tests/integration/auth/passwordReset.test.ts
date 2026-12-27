@@ -77,8 +77,8 @@ describe("/api/auth/password-reset", () => {
     return vi.waitFor(() => queuedCode(email, "password-reset-code"), 5000);
   };
 
-  const reset = (email: string, code: string) =>
-    confirmPasswordReset(app, { email, code, newPassword: NEW_PASSWORD });
+  const reset = (email: string, code: string, newPassword = NEW_PASSWORD) =>
+    confirmPasswordReset(app, { email, code, newPassword });
 
   const expectSignedOut = async (session: Session) => {
     expect((await getMyUser(app, session.token)).status).toBe(
@@ -216,6 +216,28 @@ describe("/api/auth/password-reset", () => {
       }
       const [{ attempts }] = await findResetCodes(wrong.userId);
       expect(attempts).toBe(1);
+    });
+
+    it("refuses the current password, then accepts another with the same code", async () => {
+      const { email, password, session } = await createUser();
+      const code = await requestCode(email);
+
+      const unchanged = await reset(email, code, password);
+
+      expect(unchanged.status).toBe(StatusCodes.BAD_REQUEST);
+      expect(unchanged.body.code).toBe(API_ERROR_CODES.PASSWORD_UNCHANGED);
+      expect((await getMyUser(app, session.token)).status).toBe(StatusCodes.OK);
+      expect((await reset(email, code)).status).toBe(StatusCodes.OK);
+    });
+
+    it("doesn't reveal the current password without a valid code", async () => {
+      const { email, password } = await createUser();
+      const code = await requestCode(email);
+      const wrongCode = code === "000000" ? "000001" : "000000";
+
+      const response = await reset(email, wrongCode, password);
+
+      expect(response.body.code).toBe(API_ERROR_CODES.INVALID_EMAIL_CODE);
     });
 
     it("rejects a code that was already used", async () => {

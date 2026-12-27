@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto";
 
-import type { ConfirmPasswordResetValues } from "@repo/common";
+import bcrypt from "bcrypt";
+
+import { API_ERROR_CODES, type ConfirmPasswordResetValues } from "@repo/common";
 import { getPrismaClient } from "@repo/db";
 
-import { TooManyRequestsError } from "../errors";
+import { BadRequestError, TooManyRequestsError } from "../errors";
 import { logger } from "../lib/logger";
 import { SEND_EMAIL_JOB_NAME, emailQueue } from "../lib/queues";
 import { enqueueJob } from "../utils/enqueueJob";
@@ -53,13 +55,26 @@ export class PasswordResetService {
    * slow and anyone can call this. The update matches the address read before
    * the code was checked, so a code sent to an old address can't verify a new
    * one.
+   *
+   * The current password is refused only after the code is checked, so nobody
+   * can use this to test passwords. The code stays usable for another try.
    */
   async confirmReset({ email, code, newPassword }: ConfirmPasswordResetValues) {
     const account = await this.prisma.user.findUnique({
       where: { email: normalizeString(email) },
-      select: { id: true, email: true },
+      select: { id: true, email: true, passwordHash: true },
     });
     if (!account) throw createInvalidCodeError();
+
+    await emailCodeService.verifyCode(account.id, PURPOSE, code, {
+      shouldConsume: false,
+    });
+    if (await bcrypt.compare(newPassword, account.passwordHash)) {
+      throw new BadRequestError(
+        "This is already your password. Choose a different one.",
+        API_ERROR_CODES.PASSWORD_UNCHANGED,
+      );
+    }
 
     await emailCodeService.verifyCode(account.id, PURPOSE, code);
     const passwordHash = await hashPassword(newPassword);

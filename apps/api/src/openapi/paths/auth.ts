@@ -182,7 +182,7 @@ registry.registerPath({
   tags: ["Auth"],
   summary: "Set a new password with a code and get a new token pair",
   description:
-    "Signs the user out of every other session and verifies their email.",
+    "Signs the user out of every other session and verifies their email. The current password is refused with `PASSWORD_UNCHANGED`, and the code can then be used again.",
   request: {
     body: {
       required: true,
@@ -192,7 +192,7 @@ registry.registerPath({
   responses: {
     200: successResponse(LoginResponse, "Password reset"),
     400: errorResponse(
-      "Validation error, an unknown email, or a wrong, expired or used code",
+      "Validation error, an unknown email, a wrong, expired or used code, or the current password",
     ),
     401: errorResponse("Another reset ended this session before it started"),
     429: errorResponse("Too many attempts from this IP"),

@@ -27,7 +27,7 @@ vi.mock("@repo/db", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@repo/db")>()),
   getPrismaClient: vi.fn(),
 }));
-vi.mock("bcrypt", () => ({ default: { hash: vi.fn() } }));
+vi.mock("bcrypt", () => ({ default: { hash: vi.fn(), compare: vi.fn() } }));
 vi.mock("../../../src/lib/queues", () => ({
   SEND_EMAIL_JOB_NAME: "send-email",
   emailQueue: mockEmailQueue,
@@ -58,11 +58,16 @@ const service = new PasswordResetService();
 beforeEach(() => {
   prisma = createPrismaMock();
   vi.mocked(getPrismaClient).mockReturnValue(asPrismaClient(prisma));
-  prisma.user.findUnique.mockResolvedValue({ id: 1, email: EMAIL });
+  prisma.user.findUnique.mockResolvedValue({
+    id: 1,
+    email: EMAIL,
+    passwordHash: "current-hash",
+  });
   prisma.user.updateMany.mockResolvedValue({ count: 1 });
   prisma.user.findUniqueOrThrow.mockResolvedValue(updatedUser);
   mockEmailQueue.add.mockResolvedValue({});
   vi.mocked(bcrypt.hash).mockResolvedValue("new-hash" as never);
+  vi.mocked(bcrypt.compare).mockResolvedValue(false as never);
   vi.spyOn(emailCodeService, "issueCode").mockResolvedValue();
   vi.spyOn(emailCodeService, "verifyCode").mockResolvedValue();
   vi.spyOn(refreshTokenService, "createRefreshToken").mockResolvedValue("raw");
@@ -125,7 +130,7 @@ describe("PasswordResetService.trySendCode", () => {
 });
 
 describe("PasswordResetService.confirmReset", () => {
-  it("doesn't hash the password when the code is rejected", async () => {
+  it("doesn't check or hash the password when the code is rejected", async () => {
     vi.mocked(emailCodeService.verifyCode).mockRejectedValue(
       createInvalidCodeError(),
     );
@@ -134,7 +139,28 @@ describe("PasswordResetService.confirmReset", () => {
       code: API_ERROR_CODES.INVALID_EMAIL_CODE,
     });
 
+    expect(bcrypt.compare).not.toHaveBeenCalled();
     expect(bcrypt.hash).not.toHaveBeenCalled();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("refuses the current password without using up the code", async () => {
+    vi.mocked(bcrypt.compare).mockResolvedValue(true as never);
+
+    await expect(service.confirmReset(resetValues)).rejects.toMatchObject({
+      code: API_ERROR_CODES.PASSWORD_UNCHANGED,
+    });
+
+    expect(bcrypt.compare).toHaveBeenCalledWith(
+      resetValues.newPassword,
+      "current-hash",
+    );
+    expect(emailCodeService.verifyCode).toHaveBeenCalledExactlyOnceWith(
+      1,
+      "PASSWORD_RESET",
+      resetValues.code,
+      { shouldConsume: false },
+    );
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
