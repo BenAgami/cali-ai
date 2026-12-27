@@ -7,6 +7,7 @@ import type { getPrismaClient } from "@repo/db";
 
 import { emailQueue } from "../../../src/lib/queues";
 import emailCodeService from "../../../src/services/emailCodeService";
+import refreshTokenService from "../../../src/services/refreshTokenService";
 
 import { RegisterUserBuilder } from "../builders/registerUserBuilder";
 import { waitForLockWaiters } from "../helpers/db/lockHelper";
@@ -248,6 +249,35 @@ describe("/api/auth/password-reset", () => {
       const again = await reset(email, code);
 
       expect(again.body.code).toBe(API_ERROR_CODES.INVALID_EMAIL_CODE);
+    });
+
+    it("keeps the code usable when the password change fails", async () => {
+      const { email, password } = await createUser();
+      const code = await requestCode(email);
+      vi.spyOn(refreshTokenService, "revokeAllTokens").mockRejectedValueOnce(
+        new Error("database down"),
+      );
+
+      const failed = await reset(email, code);
+
+      expect(failed.status).toBe(StatusCodes.INTERNAL_SERVER_ERROR);
+      await login(email, password);
+      expect((await reset(email, code)).status).toBe(StatusCodes.OK);
+    });
+
+    it("lets exactly one of two parallel resets use the code", async () => {
+      const { email } = await createUser();
+      const code = await requestCode(email);
+
+      const responses = await Promise.all([
+        reset(email, code),
+        reset(email, code, "AnotherPassword789!"),
+      ]);
+
+      expect(responses.map(({ status }) => status).sort()).toEqual([
+        StatusCodes.OK,
+        StatusCodes.BAD_REQUEST,
+      ]);
     });
 
     it("verifies the email of an unverified user", async () => {

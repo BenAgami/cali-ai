@@ -70,6 +70,7 @@ beforeEach(() => {
   vi.mocked(bcrypt.compare).mockResolvedValue(false as never);
   vi.spyOn(emailCodeService, "issueCode").mockResolvedValue();
   vi.spyOn(emailCodeService, "verifyCode").mockResolvedValue();
+  vi.spyOn(emailCodeService, "consumeCode").mockResolvedValue();
   vi.spyOn(refreshTokenService, "createRefreshToken").mockResolvedValue("raw");
 });
 

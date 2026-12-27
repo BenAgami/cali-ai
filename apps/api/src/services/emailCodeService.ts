@@ -174,6 +174,30 @@ export class EmailCodeService {
   }
 
   /**
+   * Uses up a code that `verifyCode` already accepted, inside the caller's
+   * transaction, so the code still works if the caller's own changes fail. A
+   * rejected code isn't counted as a guess here, because throwing rolls back.
+   * The caller must hold the user's row lock.
+   */
+  async consumeCode(
+    tx: Prisma.TransactionClient,
+    userId: number,
+    purpose: EmailCodePurpose,
+    code: string,
+  ): Promise<void> {
+    const activeCode = await this.findActiveCode(tx, userId, purpose);
+    const isMatch =
+      activeCode !== null &&
+      isSameHash(activeCode.codeHash, hashCode(userId, purpose, code));
+    if (!isMatch) throw createInvalidCodeError();
+
+    await tx.emailCode.update({
+      where: { id: activeCode.id },
+      data: { consumedAt: new Date() },
+    });
+  }
+
+  /**
    * Stops the user's codes from working. The rows stay, so they still count
    * towards the daily limits. The caller must hold the user's row lock.
    */
