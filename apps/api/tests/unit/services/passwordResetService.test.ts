@@ -75,11 +75,11 @@ beforeEach(() => {
 });
 
 describe("PasswordResetService.trySendCode", () => {
-  it("sends a code to the account with the normalized email", async () => {
+  it("looks up the normalized email among accounts without a provider", async () => {
     await service.trySendCode(" USER@example.com ");
 
     expect(prisma.user.findUnique).toHaveBeenCalledWith({
-      where: { email: EMAIL },
+      where: { email: EMAIL, identities: { none: {} } },
       select: { id: true },
     });
     expect(emailCodeService.issueCode).toHaveBeenCalledWith(
@@ -163,22 +163,6 @@ describe("PasswordResetService.confirmReset", () => {
       { shouldConsume: false },
     );
     expect(prisma.$transaction).not.toHaveBeenCalled();
-  });
-
-  it("sets a first password for a user who has none", async () => {
-    prisma.user.findUnique.mockResolvedValue({
-      id: 1,
-      email: EMAIL,
-      passwordHash: null,
-    });
-
-    await service.confirmReset(resetValues);
-
-    expect(bcrypt.compare).not.toHaveBeenCalled();
-    expect(prisma.user.updateMany).toHaveBeenCalledWith({
-      where: { id: 1, email: EMAIL },
-      data: { passwordHash: "new-hash", sessionVersion: { increment: 1 } },
-    });
   });
 
   it("hashes the password before the transaction starts", async () => {

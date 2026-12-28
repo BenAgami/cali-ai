@@ -20,6 +20,15 @@ import sessionService from "./sessionService";
 
 const PURPOSE = "PASSWORD_RESET";
 
+/**
+ * Users who sign in with a provider have no password to reset. Setting one
+ * would let anyone who can read the email open the account.
+ */
+const resettableAccount = (email: string) => ({
+  email: normalizeString(email),
+  identities: { none: {} },
+});
+
 export class PasswordResetService {
   private get prisma() {
     return getPrismaClient();
@@ -33,7 +42,7 @@ export class PasswordResetService {
     let userId: number | undefined;
     try {
       const user = await this.prisma.user.findUnique({
-        where: { email: normalizeString(email) },
+        where: resettableAccount(email),
         select: { id: true },
       });
       if (!user) return;
@@ -62,7 +71,7 @@ export class PasswordResetService {
    */
   async confirmReset({ email, code, newPassword }: ConfirmPasswordResetValues) {
     const account = await this.prisma.user.findUnique({
-      where: { email: normalizeString(email) },
+      where: resettableAccount(email),
       select: { id: true, email: true, passwordHash: true },
     });
     if (!account) throw createInvalidCodeError();

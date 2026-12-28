@@ -198,7 +198,8 @@ registry.registerPath({
   method: "post",
   path: "/auth/password-reset",
   tags: ["Auth"],
-  summary: "Send a password reset code, if the account exists",
+  summary:
+    "Send a password reset code, if the account exists and has a password",
   description:
     "Always returns the same 202 for a valid email, whether or not an account exists. It doesn't confirm that a code was sent: an unknown email, a running cooldown, a reached daily limit and a failed send all look the same. A repeat within the cooldown isn't counted towards the request limits.",
   request: {

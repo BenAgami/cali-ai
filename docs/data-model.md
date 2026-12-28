@@ -207,7 +207,7 @@ Fields:
 - `email` TEXT UNIQUE (store normalized lowercase).
 - `username` TEXT UNIQUE.
 - `full_name` TEXT.
-- `password_hash` TEXT NULL (null for users who have only signed in with a provider).
+- `password_hash` TEXT NULL (null for users who sign in with a provider).
 - `email_verified_at` TIMESTAMPTZ NULL (null until the user enters an emailed verification or password reset code; set at signup for provider sign-ins; unverified users are blocked from most of the API).
 - `session_version` INT DEFAULT `0` (raised by a password reset; access tokens carrying another version are rejected).
 - `role` `Role` DEFAULT `USER`.

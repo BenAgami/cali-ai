@@ -10,6 +10,8 @@ import type { getPrismaClient } from "@repo/db";
 import { oidcProviders } from "../../../src/lib/oidc/providers";
 import { emailQueue } from "../../../src/lib/queues";
 import { redisConnection } from "../../../src/lib/redis";
+import emailCodeService from "../../../src/services/emailCodeService";
+import passwordResetService from "../../../src/services/passwordResetService";
 
 import {
   createIdTokenIssuer,
@@ -26,6 +28,7 @@ import {
   registerUser,
   socialLogin,
 } from "../helpers/requestSender/authRequests";
+import { confirmPasswordReset } from "../helpers/requestSender/passwordResetRequests";
 import {
   getMyUser,
   postMyDeletion,
@@ -79,6 +82,19 @@ describe("POST /api/auth/social", () => {
 
   const signIn = async (claims: Record<string, unknown>) =>
     socialLogin(app, { provider: "GOOGLE", idToken: await signToken(claims) });
+
+  const findQueuedCode = async (
+    email: string,
+    template: "deletion-code" | "password-reset-code",
+  ): Promise<string> => {
+    const job = (await emailQueue.getWaiting()).find(
+      ({ data }) => data.to === email && data.template === template,
+    );
+    if (!job || !("code" in job.data.variables)) {
+      throw new Error("No code was queued");
+    }
+    return job.data.variables.code;
+  };
 
   it("signs up a new user whose session can be used, refreshed and ended", async () => {
     const response = await signIn({ sub: "new-1", email: "New.1@Example.com" });
@@ -244,6 +260,36 @@ describe("POST /api/auth/social", () => {
     expect(response.body.message).toBe("Invalid email or password");
   });
 
+  it("sends a social-only user no password reset code", async () => {
+    const email = "reset1@example.com";
+    const session = await signIn({ sub: "reset-1", email });
+
+    await passwordResetService.trySendCode(email);
+
+    await expect(
+      prisma.emailCode.count({ where: { userId: session.body.data.user.id } }),
+    ).resolves.toBe(0);
+  });
+
+  it("sets no password for a social-only user, even with a live code", async () => {
+    const email = "reset2@example.com";
+    const session = await signIn({ sub: "reset-2", email });
+    const { id } = session.body.data.user;
+    await emailCodeService.issueCode(id, "PASSWORD_RESET");
+
+    const response = await confirmPasswordReset(app, {
+      email,
+      code: await findQueuedCode(email, "password-reset-code"),
+      newPassword: "SecurePassword123!",
+    });
+
+    expect(response.status).toBe(StatusCodes.BAD_REQUEST);
+    expect(response.body.code).toBe(API_ERROR_CODES.INVALID_EMAIL_CODE);
+    await expect(
+      prisma.user.findUniqueOrThrow({ where: { id } }),
+    ).resolves.toMatchObject({ passwordHash: null });
+  });
+
   it("returns 400 for an unknown provider", async () => {
     const response = await socialLogin(app, {
       provider: "FACEBOOK" as "GOOGLE",
@@ -260,14 +306,8 @@ describe("POST /api/auth/social", () => {
 
     const codeResponse = await postMyDeletionCode(app, token);
     expect(codeResponse.status).toBe(StatusCodes.ACCEPTED);
-    const job = (await emailQueue.getWaiting()).find(
-      ({ data }) => data.to === email && data.template === "deletion-code",
-    );
-    if (!job || !("code" in job.data.variables)) {
-      throw new Error("No code was queued");
-    }
 
-    const { code } = job.data.variables;
+    const code = await findQueuedCode(email, "deletion-code");
     const response = await postMyDeletion(app, { code }, token);
 
     expect(response.status).toBe(StatusCodes.NO_CONTENT);
