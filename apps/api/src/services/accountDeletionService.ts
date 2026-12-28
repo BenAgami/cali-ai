@@ -29,10 +29,7 @@ import emailCodeService from "./emailCodeService";
 
 const PURPOSE = "ACCOUNT_DELETION";
 
-/**
- * Deleting a user with a lot of data can take longer than Prisma's default of
- * 5 seconds. It must stay below the app's timeout for this request.
- */
+/** Must stay below the app's timeout for this request. */
 const DELETION_TIMEOUT_MS = 20_000;
 
 export class AccountDeletionService {
@@ -48,9 +45,6 @@ export class AccountDeletionService {
   /**
    * Queues the avatar cleanup job before deleting the user, so a crash in
    * between can't orphan the images. The job skips users that still exist.
-   *
-   * The code is used up together with the deletion, so if anything before that
-   * fails, the user can retry with the same code.
    */
   async deleteAccount(
     userUuid: string,

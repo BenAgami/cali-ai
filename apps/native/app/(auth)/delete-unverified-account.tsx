@@ -5,10 +5,7 @@ import { Redirect } from "expo-router";
 import DeleteAccountForm from "@src/components/DeleteAccountForm";
 import { useAuth } from "@src/context/AuthContext";
 
-/**
- * `(main)/delete-account` for unverified users, whom that layout sends away.
- * The name differs because route groups aren't part of the URL.
- */
+/** Unverified users can't open `(main)/delete-account`. */
 const DeleteUnverifiedAccountScreen: React.FC = () => {
   const { token, isLoading } = useAuth();
 

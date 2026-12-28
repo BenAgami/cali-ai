@@ -4,7 +4,6 @@ import { Linking, StyleSheet, Text } from "react-native";
 import { SUPPORT_EMAIL } from "@src/constants/support";
 import { useTheme } from "@src/context/ThemeContext";
 
-/** Without a mail app this does nothing; the address can still be copied. */
 const openMailApp = () => {
   Linking.openURL(`mailto:${SUPPORT_EMAIL}`).catch(() => {});
 };

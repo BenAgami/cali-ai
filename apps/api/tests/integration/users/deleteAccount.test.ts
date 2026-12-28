@@ -98,7 +98,6 @@ describe("/api/users/me/deletion", () => {
   const deleteWithCode = async (user: { token: string; email: string }) =>
     postMyDeletion(app, { code: await requestCode(user) }, user.token);
 
-  /** Any valid code that isn't one of the given ones. */
   const codeOtherThan = (...codes: string[]): string =>
     ["000000", "000001", "000002"].find((code) => !codes.includes(code))!;
 
@@ -271,7 +270,6 @@ describe("/api/users/me/deletion", () => {
     const user = await register();
     const wrongCode = codeOtherThan(await requestCode(user));
 
-    // The limiters are off under `test`.
     const { runtimeEnv } = env;
     env.runtimeEnv = "development";
     try {
@@ -477,7 +475,6 @@ describe("/api/users/me/deletion", () => {
         return complete(...args);
       });
 
-    // The workers also send the queued emails.
     expect(env.email.transport).toBe("fake");
     await resetAnalysisQueue();
     await startWorkers();

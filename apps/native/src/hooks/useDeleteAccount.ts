@@ -92,7 +92,6 @@ export const useDeleteAccount = () => {
       (err) => {
         const errorCode = err instanceof ApiError ? err.code : undefined;
         if (errorCode === API_ERROR_CODES.EMAIL_CODE_COOLDOWN) showCodeStep();
-        // The last code of the day may still work.
         if (errorCode === API_ERROR_CODES.EMAIL_CODE_DAILY_LIMIT_REACHED) {
           setHasSentCode(true);
         }
