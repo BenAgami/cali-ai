@@ -1,6 +1,5 @@
 export const GENERIC_ERROR_MESSAGE = "Something went wrong. Please try again.";
-export const TOO_MANY_ATTEMPTS_MESSAGE =
-  "Too many attempts. Please try again later.";
+const TOO_MANY_ATTEMPTS_MESSAGE = "Too many attempts. Please try again later.";
 
 /** Rounds up, so the user is never told to come back too early. */
 export const tooManyAttemptsMessage = (retryAfterSeconds?: number): string => {

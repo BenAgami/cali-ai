@@ -1,72 +1,130 @@
 import { useRef, useState } from "react";
 import { StatusCodes } from "http-status-codes";
 
-import { API_ERROR_CODES } from "@repo/common";
+import { API_ERROR_CODES, EMAIL_CODE_LENGTH } from "@repo/common";
 
 import { ApiError, NO_RESPONSE_STATUS, userApi } from "@src/api";
 import {
+  DELETE_ACCOUNT_UNAVAILABLE_MESSAGE,
   DELETE_ACCOUNT_UNKNOWN_OUTCOME_MESSAGE,
-  INCORRECT_PASSWORD_MESSAGE,
 } from "@src/constants/accountDeletionMessages";
-import {
-  GENERIC_ERROR_MESSAGE,
-  TOO_MANY_ATTEMPTS_MESSAGE,
-} from "@src/constants/messages";
+import { RESEND_COOLDOWN_SECONDS } from "@src/constants/emailCode";
 import { useAuth } from "@src/context/AuthContext";
+import { useProfile } from "@src/hooks/queries/useProfile";
+import { useCountdown } from "@src/hooks/useCountdown";
+import { toEmailCodeErrorMessage } from "@src/utils/emailCodeErrors";
+import { toEmailCodeInput } from "@src/utils/toEmailCodeInput";
 
-const toErrorMessage = (error: unknown): string => {
-  if (!(error instanceof ApiError)) return GENERIC_ERROR_MESSAGE;
-  if (error.code === API_ERROR_CODES.INCORRECT_PASSWORD) {
-    return INCORRECT_PASSWORD_MESSAGE;
-  }
-  if (error.status === Number(StatusCodes.TOO_MANY_REQUESTS)) {
-    return TOO_MANY_ATTEMPTS_MESSAGE;
-  }
-  if (error.status === NO_RESPONSE_STATUS) {
+const hasStatus = (error: unknown, status: number): boolean =>
+  error instanceof ApiError && error.status === status;
+
+const toDeletionErrorMessage = (error: unknown): string => {
+  if (hasStatus(error, NO_RESPONSE_STATUS)) {
     return DELETE_ACCOUNT_UNKNOWN_OUTCOME_MESSAGE;
   }
-  return GENERIC_ERROR_MESSAGE;
+  if (hasStatus(error, StatusCodes.SERVICE_UNAVAILABLE)) {
+    return DELETE_ACCOUNT_UNAVAILABLE_MESSAGE;
+  }
+  return toEmailCodeErrorMessage(error);
 };
 
 export const useDeleteAccount = () => {
   const { endSession } = useAuth();
-  const [password, setPassword] = useState("");
+  const { data: profile } = useProfile();
+  const { secondsLeft, isRunning, start } = useCountdown(
+    RESEND_COOLDOWN_SECONDS,
+  );
+
+  const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
+  const [pendingAction, setPendingAction] = useState<"send" | "delete" | null>(
+    null,
+  );
+  const [hasSentCode, setHasSentCode] = useState(false);
   const isOutcomeUnknown = useRef(false);
 
-  const handlePasswordChange = (text: string) => {
-    setPassword(text);
-    setError(null);
-  };
+  const isBusy = pendingAction !== null;
 
-  const handleDelete = async () => {
+  /**
+   * After a deletion whose answer never arrived, a 401 on the next request
+   * means that the account is already gone.
+   */
+  const run = async (
+    action: "send" | "delete",
+    request: () => Promise<void>,
+    onError: (err: unknown) => void,
+  ) => {
     setError(null);
-    setIsDeleting(true);
+    setPendingAction(action);
     try {
-      await userApi.deleteAccount({ password });
+      await request();
     } catch (err) {
-      const status = err instanceof ApiError ? err.status : undefined;
-
-      const isAlreadyDeleted =
-        isOutcomeUnknown.current && status === Number(StatusCodes.UNAUTHORIZED);
-
-      if (!isAlreadyDeleted) {
-        if (status === NO_RESPONSE_STATUS) isOutcomeUnknown.current = true;
-        setError(toErrorMessage(err));
-        setIsDeleting(false);
+      if (
+        isOutcomeUnknown.current &&
+        hasStatus(err, StatusCodes.UNAUTHORIZED)
+      ) {
+        await endSession({ shouldCancelReminders: true });
         return;
       }
+      onError(err);
     }
-    await endSession({ shouldCancelReminders: true });
+    setPendingAction(null);
   };
 
+  const showCodeStep = () => {
+    setHasSentCode(true);
+    start();
+  };
+
+  const handleCodeChange = (text: string) => {
+    setCode(toEmailCodeInput(text));
+    setError(null);
+  };
+
+  const handleSendCode = () =>
+    run(
+      "send",
+      async () => {
+        await userApi.sendDeletionCode();
+        setCode("");
+        showCodeStep();
+      },
+      (err) => {
+        const isCoolingDown =
+          err instanceof ApiError &&
+          err.code === API_ERROR_CODES.EMAIL_CODE_COOLDOWN;
+        if (isCoolingDown) showCodeStep();
+        setError(toEmailCodeErrorMessage(err));
+      },
+    );
+
+  const handleDelete = () =>
+    run(
+      "delete",
+      async () => {
+        await userApi.deleteAccount({ code });
+        await endSession({ shouldCancelReminders: true });
+      },
+      (err) => {
+        if (hasStatus(err, NO_RESPONSE_STATUS)) isOutcomeUnknown.current = true;
+        setError(toDeletionErrorMessage(err));
+      },
+    );
+
   return {
-    password,
+    address: profile?.email ?? "your email address",
+    canChangeEmail: profile?.isEmailVerified === false,
+    code,
     error,
-    isDeleting,
-    canDelete: password.length > 0 && !isDeleting,
-    handlePasswordChange,
+    isBusy,
+    isSending: pendingAction === "send",
+    isDeleting: pendingAction === "delete",
+    hasSentCode,
+    secondsUntilResend: isRunning ? secondsLeft : 0,
+    canSendCode: !isRunning && !isBusy,
+    canDelete: code.length === EMAIL_CODE_LENGTH && !isBusy,
+    handleCodeChange,
+    handleSendCode,
     handleDelete,
   };
 };
