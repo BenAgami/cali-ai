@@ -29,6 +29,12 @@ import emailCodeService from "./emailCodeService";
 
 const PURPOSE = "ACCOUNT_DELETION";
 
+/**
+ * Deleting a user with a lot of data can take longer than Prisma's default of
+ * 5 seconds. It must stay below the app's timeout for this request.
+ */
+const DELETION_TIMEOUT_MS = 20_000;
+
 export class AccountDeletionService {
   private get prisma() {
     return getPrismaClient();
@@ -61,11 +67,14 @@ export class AccountDeletionService {
     });
     await this.enqueueCleanup(userUuid);
 
-    await this.prisma.$transaction(async (tx) => {
-      await lockUserRow(tx, user.id);
-      await emailCodeService.consumeCode(tx, user.id, PURPOSE, code);
-      await tx.user.delete({ where: { id: user.id } });
-    });
+    await this.prisma.$transaction(
+      async (tx) => {
+        await lockUserRow(tx, user.id);
+        await emailCodeService.consumeCode(tx, user.id, PURPOSE, code);
+        await tx.user.delete({ where: { id: user.id } });
+      },
+      { timeout: DELETION_TIMEOUT_MS },
+    );
     logger.info({ userUuid }, "Account deleted");
 
     await this.trySendDeletedNotice(userUuid, user.email);

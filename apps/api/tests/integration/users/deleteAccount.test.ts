@@ -267,6 +267,29 @@ describe("/api/users/me/deletion", () => {
     await expectCodeRejected(user, code);
   });
 
+  it("lets the user delete with a new code after using up the first one", async () => {
+    const user = await register();
+    const wrongCode = codeOtherThan(await requestCode(user));
+
+    // The limiters are off under `test`.
+    const { runtimeEnv } = env;
+    env.runtimeEnv = "development";
+    try {
+      for (let guess = 0; guess < env.emailCode.maxAttempts; guess++) {
+        await expectCodeRejected(user, wrongCode);
+      }
+      await prisma.emailCode.updateMany({
+        where: { userId: user.id },
+        data: { createdAt: new Date(Date.now() - 120_000) },
+      });
+      await resetEmailQueue();
+
+      expect((await deleteWithCode(user)).status).toBe(StatusCodes.NO_CONTENT);
+    } finally {
+      env.runtimeEnv = runtimeEnv;
+    }
+  });
+
   it.for([
     ["expired", { expiresAt: new Date(0) }],
     ["used", { consumedAt: new Date() }],
