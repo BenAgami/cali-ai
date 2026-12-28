@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 
 import {
   API_ERROR_CODES,
@@ -89,9 +89,12 @@ export const useEmailVerification = () => {
   );
 
   const isVerifiedElsewhere = profile?.isEmailVerified === true;
-  useEffect(() => {
-    if (isVerifiedElsewhere) void run(continueAsVerified);
-  }, [isVerifiedElsewhere, run, continueAsVerified]);
+  // Only while focused, so it can't replace the delete screen opened on top.
+  useFocusEffect(
+    useCallback(() => {
+      if (isVerifiedElsewhere) void run(continueAsVerified);
+    }, [isVerifiedElsewhere, run, continueAsVerified]),
+  );
 
   const handleCodeChange = (text: string) => {
     setCode(toEmailCodeInput(text));
