@@ -1,10 +1,10 @@
 ---
 name: release
-description: Tag a merged phase and publish its GitHub release (v0.N.0, or v0.N.1 for a fix). Use when a phase PR has merged into main, or the user asks to tag, release or cut a version.
+description: Tag a merged phase, or a large piece of work outside the phases, and publish its GitHub release (v0.N.0, or v0.N.1 for a fix). Use when a phase PR has merged into main, or the user asks to tag, release or cut a version.
 argument-hint: "[phase, PR number or version]"
 ---
 
-Tag the merge commit of a phase and publish a GitHub release whose notes describe what actually shipped. The naming rules are in the Releases section of `CLAUDE.md`.
+Tag the merge commit of a phase, or of a large piece of work outside the phases, and publish a GitHub release whose notes describe what actually shipped. The naming rules are in the Releases section of `CLAUDE.md`.
 
 ## Steps
 
@@ -15,7 +15,7 @@ Tag the merge commit of a phase and publish a GitHub release whose notes describ
 
    The commit must be on `origin/main`. If the phase PR hasn't merged yet, stop and say so.
 
-2. **Pick the version and confirm it.** The next phase is the next minor (`v0.4.0` → `v0.5.0`); a fix after a phase is the next patch (`v0.5.0` → `v0.5.1`). The title is `vX.Y.Z — Phase N: <name>`, with the name as written in `.planning/ROADMAP.md`.
+2. **Pick the version and confirm it.** The next phase is the next minor (`v0.4.0` → `v0.5.0`); a fix after a phase is the next patch (`v0.5.0` → `v0.5.1`). The title is `vX.Y.Z — Phase N: <name>`, with the name as written in `.planning/ROADMAP.md`. Work outside the phases also takes the next minor, titled `vX.Y.Z — <name>`; agree the name with the user, and leave out "Phase N:" in the steps below.
 
    Check that the commit already carries the new version in both places: `"version"` in `apps/native/app.json` and `info.version` in `apps/api/src/openapi/spec.ts` (`git show <merge-sha>:<path>`). If either is behind, stop and tell the user: the bump belongs in the PR being released (the phase PR, or the fix PR for a patch), before it merges, so the tagged commit is right. Don't tag a commit with the old version.
 

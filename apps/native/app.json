@@ -3,7 +3,7 @@
     "name": "cali-ai",
     "slug": "cali-ai",
     "owner": "benagami",
-    "version": "0.5.1",
+    "version": "0.7.0",
     "scheme": "cali-ai",
     "orientation": "portrait",
     "icon": "./assets/logo.png",
