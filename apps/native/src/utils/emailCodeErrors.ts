@@ -6,13 +6,14 @@ import { ApiError } from "@src/api";
 import {
   CODE_COOLDOWN_MESSAGE,
   CODE_DAILY_LIMIT_MESSAGE,
+  CODE_UNAVAILABLE_MESSAGE,
   EMAIL_TAKEN_MESSAGE,
   INVALID_CODE_MESSAGE,
   PASSWORD_UNCHANGED_MESSAGE,
 } from "@src/constants/emailVerificationMessages";
 import {
   GENERIC_ERROR_MESSAGE,
-  TOO_MANY_ATTEMPTS_MESSAGE,
+  tooManyAttemptsMessage,
 } from "@src/constants/messages";
 
 const MESSAGE_BY_CODE: Partial<Record<string, string>> = {
@@ -28,7 +29,10 @@ export const toEmailCodeErrorMessage = (error: unknown): string => {
   if (!(error instanceof ApiError)) return GENERIC_ERROR_MESSAGE;
   const message = error.code ? MESSAGE_BY_CODE[error.code] : undefined;
   if (message) return message;
-  return error.status === Number(StatusCodes.TOO_MANY_REQUESTS)
-    ? TOO_MANY_ATTEMPTS_MESSAGE
+  if (error.status === Number(StatusCodes.TOO_MANY_REQUESTS)) {
+    return tooManyAttemptsMessage(error.retryAfterSeconds);
+  }
+  return error.status === Number(StatusCodes.SERVICE_UNAVAILABLE)
+    ? CODE_UNAVAILABLE_MESSAGE
     : GENERIC_ERROR_MESSAGE;
 };

@@ -28,7 +28,8 @@ const emailFields: FieldConfig<RequestPasswordResetValues>[] = [
 
 const ForgotPasswordScreen: React.FC = () => {
   const { email = "" } = useLocalSearchParams<{ email?: string }>();
-  const { error, isBusy, handleRequestCode } = usePasswordResetRequest();
+  const { error, isBusy, handleRequestCode, handleUseExistingCode } =
+    usePasswordResetRequest();
   const router = useRouter();
 
   return (
@@ -49,12 +50,19 @@ const ForgotPasswordScreen: React.FC = () => {
         defaultValues={{ email }}
         fields={emailFields}
         onSubmit={handleRequestCode}
-        renderSubmit={(submit) => (
-          <PrimaryButton
-            label="Continue"
-            onPress={submit}
-            isDisabled={isBusy}
-          />
+        renderSubmit={(submit, _clearField, submitWith) => (
+          <>
+            <PrimaryButton
+              label="Continue"
+              onPress={submit}
+              isDisabled={isBusy}
+            />
+            <LinkButton
+              label="I already have a code"
+              onPress={() => submitWith(handleUseExistingCode)}
+              isDisabled={isBusy}
+            />
+          </>
         )}
       />
     </AuthCardScreen>

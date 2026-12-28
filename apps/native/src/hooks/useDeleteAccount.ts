@@ -3,7 +3,7 @@ import { StatusCodes } from "http-status-codes";
 
 import { API_ERROR_CODES } from "@repo/common";
 
-import { ApiError, userApi } from "@src/api";
+import { ApiError, NO_RESPONSE_STATUS, userApi } from "@src/api";
 import {
   DELETE_ACCOUNT_UNKNOWN_OUTCOME_MESSAGE,
   INCORRECT_PASSWORD_MESSAGE,
@@ -13,8 +13,6 @@ import {
   TOO_MANY_ATTEMPTS_MESSAGE,
 } from "@src/constants/messages";
 import { useAuth } from "@src/context/AuthContext";
-
-const NO_RESPONSE_STATUS = 0;
 
 const toErrorMessage = (error: unknown): string => {
   if (!(error instanceof ApiError)) return GENERIC_ERROR_MESSAGE;

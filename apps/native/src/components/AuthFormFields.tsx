@@ -24,10 +24,14 @@ type AuthFormFieldsProps<T extends FieldValues> = {
   onSubmit: (values: T) => void | Promise<void>;
   /** `getValues` reads what the user has typed so far, valid or not. */
   renderExtraRow?: (getValues: () => T) => React.ReactNode;
-  /** `clearField` empties one field and removes its error. */
+  /**
+   * `clearField` empties one field and removes its error. `submitWith` validates
+   * like `submit`, but calls another handler.
+   */
   renderSubmit: (
     submit: () => void,
     clearField: (name: Path<T>) => void,
+    submitWith: (onValid: (values: T) => void) => void,
   ) => React.ReactNode;
 };
 
@@ -80,6 +84,9 @@ const AuthFormFields = <T extends FieldValues>({
           void handleSubmit(onSubmit)();
         },
         (name) => resetField(name),
+        (onValid) => {
+          void handleSubmit(onValid)();
+        },
       )}
     </View>
   );

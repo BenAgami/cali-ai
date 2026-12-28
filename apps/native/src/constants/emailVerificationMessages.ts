@@ -7,5 +7,9 @@ export const CODE_DAILY_LIMIT_MESSAGE =
 export const PASSWORD_UNCHANGED_MESSAGE =
   "This is already your password. Choose a different one.";
 export const EMAIL_TAKEN_MESSAGE = "An account with this email already exists.";
+export const CODE_UNAVAILABLE_MESSAGE =
+  "We can't send codes right now. Please try again in a few minutes.";
+export const PASSWORD_MAYBE_CHANGED_MESSAGE =
+  "Your password may already be changed. Try signing in with the new one.";
 export const CODE_NOT_SENT_MESSAGE =
   "Your email was changed, but we couldn't send the code. Ask for a new one.";

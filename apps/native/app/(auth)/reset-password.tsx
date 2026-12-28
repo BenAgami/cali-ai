@@ -29,8 +29,12 @@ const newPasswordFields: FieldConfig<NewPasswordValues>[] = [
 ];
 
 const ResetPasswordScreen: React.FC = () => {
-  const { email = "" } = useLocalSearchParams<{ email?: string }>();
-  const reset = usePasswordReset(email);
+  const { email = "", hasExistingCode } = useLocalSearchParams<{
+    email?: string;
+    hasExistingCode?: string;
+  }>();
+  const isUsingExistingCode = hasExistingCode === "true";
+  const reset = usePasswordReset(email, isUsingExistingCode);
   const router = useRouter();
 
   if (!email) return <Redirect href="/(auth)/forgot-password" />;
@@ -38,7 +42,11 @@ const ResetPasswordScreen: React.FC = () => {
   return (
     <AuthCardScreen
       title="Choose a new password"
-      body="If an account exists for this email, we've sent a code. Check your spam folder too."
+      body={
+        isUsingExistingCode
+          ? "Enter the newest code we emailed you."
+          : "If an account exists for this email, we've sent a code. Check your spam folder too."
+      }
       error={reset.error}
       footer={
         <LinkButton
