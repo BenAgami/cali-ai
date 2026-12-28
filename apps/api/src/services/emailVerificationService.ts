@@ -61,7 +61,8 @@ export class EmailVerificationService {
    * address can't verify a new one.
    */
   async confirmEmail(userUuid: string, code: string) {
-    const { id, email } = await this.getUnverifiedUser(userUuid);
+    const { id, email, sessionVersion } =
+      await this.getUnverifiedUser(userUuid);
     await emailCodeService.verifyCode(id, PURPOSE, code);
 
     const { count } = await this.prisma.user.updateMany({
@@ -74,12 +75,13 @@ export class EmailVerificationService {
       where: { id },
       omit: { passwordHash: true },
     });
-    return sessionService.createSession(user);
+    return sessionService.createSession({ ...user, sessionVersion });
   }
 
   /**
    * Deletes the account if nobody verified it and it has had no live code for
    * a whole code lifetime, so a signup that is still being verified is kept.
+   * Codes of any purpose count, because a password reset verifies the email too.
    * The lock makes a code sent at the same moment count.
    */
   async deleteIfAbandoned(userId: number): Promise<boolean> {
@@ -91,9 +93,7 @@ export class EmailVerificationService {
           id: userId,
           emailVerifiedAt: null,
           createdAt: { lt: new Date(now - ms(env.emailCode.ttl)) },
-          emailCodes: {
-            none: { purpose: PURPOSE, expiresAt: { gt: new Date(now) } },
-          },
+          emailCodes: { none: { expiresAt: { gt: new Date(now) } } },
         },
       });
       return count > 0;
@@ -102,7 +102,7 @@ export class EmailVerificationService {
 
   /**
    * Deletes every account still unverified a week after signup, unless a code
-   * is live, so someone verifying right now keeps theirs.
+   * of any purpose is live, so someone verifying right now keeps theirs.
    */
   async deleteExpiredUnverified(now: Date = new Date()): Promise<number> {
     const { count } = await this.prisma.user.deleteMany({
@@ -111,7 +111,7 @@ export class EmailVerificationService {
         createdAt: {
           lt: new Date(now.getTime() - UNVERIFIED_ACCOUNT_LIFETIME_MS),
         },
-        emailCodes: { none: { purpose: PURPOSE, expiresAt: { gt: now } } },
+        emailCodes: { none: { expiresAt: { gt: now } } },
       },
     });
     return count;
@@ -152,6 +152,7 @@ export class EmailVerificationService {
         if (count === 0) throw createAlreadyVerifiedError();
 
         await emailCodeService.invalidateCodes(tx, userId, PURPOSE);
+        await emailCodeService.invalidateCodes(tx, userId, "PASSWORD_RESET");
       });
     } catch (error) {
       if (
@@ -169,10 +170,15 @@ export class EmailVerificationService {
 
   private async getUnverifiedUser(
     uuid: string,
-  ): Promise<{ id: number; email: string }> {
+  ): Promise<{ id: number; email: string; sessionVersion: number }> {
     const user = await this.prisma.user.findUnique({
       where: { uuid },
-      select: { id: true, email: true, emailVerifiedAt: true },
+      select: {
+        id: true,
+        email: true,
+        emailVerifiedAt: true,
+        sessionVersion: true,
+      },
     });
     if (!user) throw new NotFoundError("User not found");
     if (user.emailVerifiedAt !== null) throw createAlreadyVerifiedError();

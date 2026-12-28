@@ -8,7 +8,7 @@ export type MockResponse = Response & {
 };
 
 export const createMockResponse = (): MockResponse => {
-  const res = {} as MockResponse;
+  const res = { locals: {} } as MockResponse;
   res.status = vi.fn().mockReturnValue(res);
   res.json = vi.fn().mockReturnValue(res);
   res.send = vi.fn().mockReturnValue(res);

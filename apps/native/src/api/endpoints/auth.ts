@@ -3,8 +3,10 @@ import type {
   ChangeEmailResponse,
   ChangeEmailValues,
   ConfirmEmailValues,
+  ConfirmPasswordResetValues,
   LoginValues,
   RegisterValues,
+  RequestPasswordResetValues,
 } from "@repo/common";
 
 import { tokenStore } from "../tokenStore";
@@ -31,6 +33,14 @@ export const authApi = {
       AUTH_ROUTES.changeUnverifiedEmail,
       data,
     ),
+
+  requestPasswordReset: (data: RequestPasswordResetValues): Promise<void> =>
+    apiClient.post<void>(AUTH_ROUTES.passwordReset, data),
+
+  confirmPasswordReset: (
+    data: ConfirmPasswordResetValues,
+  ): Promise<AuthSession> =>
+    apiClient.post<AuthSession>(AUTH_ROUTES.confirmPasswordReset, data),
 
   logout: async (): Promise<void> => {
     const refreshToken = await tokenStore.getRefreshToken();

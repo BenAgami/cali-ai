@@ -15,6 +15,7 @@ describe("requireUserUuid", () => {
       sub: "uuid-1",
       role: Role.USER,
       isEmailVerified: true,
+      sessionVersion: 0,
     });
 
     expect(requireUserUuid(req, res)).toBe("uuid-1");
@@ -24,10 +25,13 @@ describe("requireUserUuid", () => {
 
   it.for<[string, Request["user"]]>([
     ["req.user is absent", undefined],
-    ["sub is undefined", { role: Role.USER, isEmailVerified: true }],
+    [
+      "sub is undefined",
+      { role: Role.USER, isEmailVerified: true, sessionVersion: 0 },
+    ],
     [
       "sub is an empty string",
-      { sub: "", role: Role.USER, isEmailVerified: true },
+      { sub: "", role: Role.USER, isEmailVerified: true, sessionVersion: 0 },
     ],
   ])("responds 401 and returns null when %s", ([_label, user]) => {
     const res = createMockResponse();

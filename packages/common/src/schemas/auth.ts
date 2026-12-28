@@ -13,7 +13,12 @@ const fullNameSchema: ZodString = z
     AUTH_MESSAGES.nameTooShort,
   );
 
-const emailSchema: ZodEmail = z.email(AUTH_MESSAGES.emailInvalid);
+/** The longest address that email servers accept. */
+const EMAIL_MAX_LENGTH = 254;
+
+const emailSchema: ZodEmail = z
+  .email(AUTH_MESSAGES.emailInvalid)
+  .max(EMAIL_MAX_LENGTH, AUTH_MESSAGES.emailInvalid);
 
 const strongPasswordSchema: ZodString = z
   .string()
@@ -22,6 +27,15 @@ const strongPasswordSchema: ZodString = z
   .regex(/[a-z]/, AUTH_MESSAGES.passwordLowercase)
   .regex(/[0-9]/, AUTH_MESSAGES.passwordNumber)
   .regex(/[^A-Za-z0-9]/, AUTH_MESSAGES.passwordSpecialChar);
+
+/** bcrypt ignores everything after this many bytes. */
+const PASSWORD_MAX_BYTES = 72;
+
+/** Login doesn't use this, so that longer passwords set earlier still work. */
+const newPasswordSchema: ZodString = strongPasswordSchema.refine(
+  (val) => new TextEncoder().encode(val).length <= PASSWORD_MAX_BYTES,
+  AUTH_MESSAGES.passwordTooLong(PASSWORD_MAX_BYTES),
+);
 
 export const loginSchema = z.object({
   email: emailSchema,
@@ -32,7 +46,7 @@ export type LoginValues = z.infer<typeof loginSchema>;
 export const registerSchema = z.object({
   name: fullNameSchema,
   email: emailSchema,
-  password: strongPasswordSchema,
+  password: newPasswordSchema,
 });
 export type RegisterValues = z.infer<typeof registerSchema>;
 
@@ -61,6 +75,19 @@ export type ConfirmEmailValues = z.infer<typeof confirmEmailSchema>;
 
 export const changeEmailSchema = z.object({ email: emailSchema });
 export type ChangeEmailValues = z.infer<typeof changeEmailSchema>;
+
+export const requestPasswordResetSchema = z.object({ email: emailSchema });
+export type RequestPasswordResetValues = z.infer<
+  typeof requestPasswordResetSchema
+>;
+
+export const confirmPasswordResetSchema = confirmEmailSchema.extend({
+  email: emailSchema,
+  newPassword: newPasswordSchema,
+});
+export type ConfirmPasswordResetValues = z.infer<
+  typeof confirmPasswordResetSchema
+>;
 
 export const changeEmailResponseSchema = z.object({
   email: z.email(),

@@ -7,6 +7,8 @@ import {
   LogoutBody,
   ConfirmEmailBody,
   ChangeEmailBody,
+  RequestPasswordResetBody,
+  ConfirmPasswordResetBody,
   RegisterResponse,
   LoginResponse,
   RefreshTokenResponse,
@@ -149,6 +151,56 @@ registry.registerPath({
     401: errorResponse("Unauthorized"),
     409: errorResponse("Email taken, or already verified"),
     429: errorResponse("Too many requests"),
+    500: errorResponse("Internal server error"),
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/auth/password-reset",
+  tags: ["Auth"],
+  summary: "Send a password reset code, if the account exists",
+  description:
+    "Always returns the same 202 for a valid email, whether or not an account exists. It doesn't confirm that a code was sent: an unknown email, a running cooldown, a reached daily limit and a failed send all look the same. A repeat within the cooldown isn't counted towards the request limits.",
+  request: {
+    body: {
+      required: true,
+      content: { "application/json": { schema: RequestPasswordResetBody } },
+    },
+  },
+  responses: {
+    202: messageResponse("Request accepted, whether or not the account exists"),
+    400: errorResponse("Validation error"),
+    429: errorResponse(
+      "Too many requests from this IP, in total or for this email",
+    ),
+    500: errorResponse("Internal server error"),
+    503: errorResponse("Emails can't be sent right now, whatever the address"),
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/auth/password-reset/confirm",
+  tags: ["Auth"],
+  summary: "Set a new password with a code and get a new token pair",
+  description:
+    "Signs the user out of every other session and verifies their email. The current password is refused with `PASSWORD_UNCHANGED`, and the code can then be used again.",
+  request: {
+    body: {
+      required: true,
+      content: { "application/json": { schema: ConfirmPasswordResetBody } },
+    },
+  },
+  responses: {
+    200: successResponse(LoginResponse, "Password reset"),
+    400: errorResponse(
+      "Validation error, an unknown email, a wrong, expired or used code, or the current password",
+    ),
+    401: errorResponse("Another reset ended this session before it started"),
+    429: errorResponse(
+      "Too many attempts from this IP, or too many wrong codes for this email",
+    ),
     500: errorResponse("Internal server error"),
   },
 });

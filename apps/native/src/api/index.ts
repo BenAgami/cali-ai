@@ -1,4 +1,4 @@
-export { ApiError } from "./errors";
+export { ApiError, NO_RESPONSE_STATUS } from "./errors";
 export {
   authApi,
   userApi,

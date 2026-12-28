@@ -21,7 +21,7 @@ import { ScreenHeader } from "@repo/ui";
 | `AuthImageHeader`    | Full-width image with an optional overlay            |
 | `AuthHeader`         | Centred title and subtitle                           |
 | `AuthInput`          | Labelled text input with an icon and an error line   |
-| `AuthRememberRow`    | "Remember me" checkbox and "Forgot Password?" link   |
+| `AuthRememberRow`    | "Remember me" checkbox and "Forgot password?" link   |
 | `AuthOrDivider`      | "or" divider between sign-in methods                 |
 | `GoogleSignInButton` | "Continue with Google" button; the caller handles it |
 | `AuthFooter`         | Line of text with a link                             |

@@ -157,7 +157,7 @@ last_mapped_at: 2026-12-13
 - Errors go under the `err` key, never interpolated into the message: `logger.error({ err: toError(error) }, "Failed to enqueue analysis job")`.
 - Put identifiers in the context object, not the message: `{ err, recordedSetId, jobId }`.
 - Job workers derive a child logger once per job and log through it: `const log = logger.child({ jobId, recordedSetId });` in `apps/api/src/workers/analysisProcessor.ts`. Do not log through the bare `logger` inside job processing.
-- Redaction paths (`password`, `passwordHash`, `token`, `refreshToken`, `apiKey`, authorization headers) are defined in `apps/api/src/lib/logger.ts`. Do not log those values explicitly.
+- Redaction paths (`password`, `newPassword`, `passwordHash`, `token`, `refreshToken`, `apiKey`, authorization headers) are defined in `apps/api/src/lib/logger.ts`. Do not log those values explicitly.
 - Log levels in use: `debug` for expected client errors (`errorHandler`), `warn` for dropped or recoverable events, `error` for failures, `fatal` for process-level crashes (`apps/api/src/lib/shutdown.ts`), `info` for lifecycle.
 - Only documented exception: `apps/api/src/config/env.ts` uses `console.error` for startup validation failures, before the logger is available.
 

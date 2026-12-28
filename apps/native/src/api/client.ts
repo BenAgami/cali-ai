@@ -49,7 +49,13 @@ type ApiResponse = {
   status: number;
   isOk: boolean;
   contentType: string;
+  retryAfterSeconds: number | undefined;
   body: string;
+};
+
+const parseRetryAfter = (header: string | null): number | undefined => {
+  const seconds = Number(header);
+  return seconds > 0 ? seconds : undefined;
 };
 
 const parseJson = (res: ApiResponse): Record<string, unknown> => {
@@ -88,6 +94,7 @@ const fetchWithBody = async (
     status: res.status,
     isOk: res.ok,
     contentType: res.headers.get("content-type") ?? "",
+    retryAfterSeconds: parseRetryAfter(res.headers.get("retry-after")),
     body: res.status === StatusCode.NO_CONTENT ? "" : await res.text(),
   };
 };
@@ -135,6 +142,7 @@ const parseResponse = <T>(res: ApiResponse): T => {
       res.status,
       resolveMessage(res.status, json.message as string | undefined),
       typeof json.code === "string" ? json.code : undefined,
+      res.retryAfterSeconds,
     );
   }
   return json.data as T;

@@ -61,6 +61,9 @@ export const createInvalidCodeError = () =>
 /** Skipping the cooldown is only for an address that hasn't had a code yet. */
 export type IssueCodeOptions = { shouldSkipCooldown?: boolean };
 
+/** A code that isn't consumed still works, but a wrong guess always counts. */
+type VerifyCodeOptions = { shouldConsume?: boolean };
+
 export class EmailCodeService {
   private get prisma() {
     return getPrismaClient();
@@ -135,15 +138,16 @@ export class EmailCodeService {
   }
 
   /**
-   * Uses up the code, or throws the same error whatever the reason it failed.
-   * The lock makes parallel guesses take turns, so they can't get past the
-   * attempt limit. The error is thrown after the transaction, because throwing
-   * inside it would roll back the attempt count.
+   * Uses up the code unless told not to, or throws the same error whatever the
+   * reason it failed. The lock makes parallel guesses take turns, so they can't
+   * get past the attempt limit. The error is thrown after the transaction,
+   * because throwing inside it would roll back the attempt count.
    */
   async verifyCode(
     userId: number,
     purpose: EmailCodePurpose,
     code: string,
+    { shouldConsume = true }: VerifyCodeOptions = {},
   ): Promise<void> {
     const isAccepted = await this.prisma.$transaction(async (tx) => {
       await lockUserRow(tx, userId);
@@ -155,6 +159,8 @@ export class EmailCodeService {
         activeCode.codeHash,
         hashCode(userId, purpose, code),
       );
+      if (isMatch && !shouldConsume) return true;
+
       const { count } = await tx.emailCode.updateMany({
         where: { id: activeCode.id, consumedAt: null },
         data: isMatch
@@ -165,6 +171,30 @@ export class EmailCodeService {
     });
 
     if (!isAccepted) throw createInvalidCodeError();
+  }
+
+  /**
+   * Uses up a code that `verifyCode` already accepted, inside the caller's
+   * transaction, so the code still works if the caller's own changes fail. A
+   * rejected code isn't counted as a guess here, because throwing rolls back.
+   * The caller must hold the user's row lock.
+   */
+  async consumeCode(
+    tx: Prisma.TransactionClient,
+    userId: number,
+    purpose: EmailCodePurpose,
+    code: string,
+  ): Promise<void> {
+    const activeCode = await this.findActiveCode(tx, userId, purpose);
+    const isMatch =
+      activeCode !== null &&
+      isSameHash(activeCode.codeHash, hashCode(userId, purpose, code));
+    if (!isMatch) throw createInvalidCodeError();
+
+    await tx.emailCode.update({
+      where: { id: activeCode.id },
+      data: { consumedAt: new Date() },
+    });
   }
 
   /**

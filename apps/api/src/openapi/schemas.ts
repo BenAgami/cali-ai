@@ -5,10 +5,12 @@ import { z } from "zod";
 import {
   loginSchema,
   registerSchema,
+  requestPasswordResetSchema,
   authSessionSchema,
   changeEmailResponseSchema,
   changeEmailSchema,
   confirmEmailSchema,
+  confirmPasswordResetSchema,
   emailVerificationStatusSchema,
   refreshTokenSchema,
   logoutSchema,
@@ -77,6 +79,14 @@ export const ConfirmEmailBody = registry.register(
 export const ChangeEmailBody = registry.register(
   "ChangeEmailBody",
   changeEmailSchema,
+);
+export const RequestPasswordResetBody = registry.register(
+  "RequestPasswordResetBody",
+  requestPasswordResetSchema,
+);
+export const ConfirmPasswordResetBody = registry.register(
+  "ConfirmPasswordResetBody",
+  confirmPasswordResetSchema,
 );
 export const UpdateProfileBody = registry.register(
   "UpdateProfileBody",

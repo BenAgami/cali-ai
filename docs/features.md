@@ -96,6 +96,7 @@ decided before launch. If the answer is opt-in:
 - Register
 - Login
 - Email verification with a 6-digit code. Until it is done, the user can only verify, change the address or log out. An account still unverified 7 days after signup is deleted, unless a code is live. A new signup can take over an unverified account's address once that account has had no live code for a whole code lifetime
+- Password reset with a 6-digit code sent by email. The app never says whether an account exists for the address. A user who already has a code can enter it without asking for another. The new password must differ from the current one. New passwords, here and at signup, are limited to 72 bytes. A reset signs the user out on every other device at once, verifies their email and sends them a "password changed" email
 - JWT-based recorded set
 
 ## 2.2 Profile

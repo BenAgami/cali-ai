@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import type { getPrismaClient } from "@repo/db";
+import type { EmailCodePurpose, getPrismaClient } from "@repo/db";
 
 import emailVerificationService from "../../../src/services/emailVerificationService";
 
@@ -19,10 +19,12 @@ describe("emailVerificationService.deleteExpiredUnverified (real Postgres)", () 
     ageDays,
     isVerified = false,
     codeExpiresInMs,
+    codePurpose = "EMAIL_VERIFICATION",
   }: {
     ageDays: number;
     isVerified?: boolean;
     codeExpiresInMs?: number;
+    codePurpose?: EmailCodePurpose;
   }) => {
     const suffix = randomUUID();
     const user = await prisma.user.create({
@@ -47,7 +49,7 @@ describe("emailVerificationService.deleteExpiredUnverified (real Postgres)", () 
       await prisma.emailCode.create({
         data: {
           userId: user.id,
-          purpose: "EMAIL_VERIFICATION",
+          purpose: codePurpose,
           codeHash: suffix,
           expiresAt: new Date(Date.now() + codeExpiresInMs),
         },
@@ -97,12 +99,17 @@ describe("emailVerificationService.deleteExpiredUnverified (real Postgres)", () 
       ageDays: 8,
       codeExpiresInMs: 60 * 1000,
     });
+    const withLiveResetCode = await createUser({
+      ageDays: 8,
+      codeExpiresInMs: 60 * 1000,
+      codePurpose: "PASSWORD_RESET",
+    });
 
     await expect(
       emailVerificationService.deleteExpiredUnverified(),
     ).resolves.toBe(0);
 
-    for (const id of [verified, recent, withLiveCode]) {
+    for (const id of [verified, recent, withLiveCode, withLiveResetCode]) {
       expect(await exists(id)).toBe(true);
     }
   });

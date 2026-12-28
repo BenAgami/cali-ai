@@ -102,9 +102,9 @@ last_mapped_at: 2026-12-13
   - Passwords: `bcrypt` (`apps/api/src/services`), stored as `User.passwordHash`
   - Access tokens: JWT signed with `JWT_SECRET` (min 32 chars), lifetime `JWT_EXPIRES_IN` (default `15m`) via `jsonwebtoken`
   - Refresh tokens: lifetime `REFRESH_TOKEN_EXPIRES_IN` (default `7d`), stored server-side in the `RefreshToken` model with reuse detection (integration-tested)
-  - Middleware: `apps/api/src/middlewares/auth/authentication.ts` (`authenticateToken`; also checks that the user still exists), `optionalAuth.ts`, `authorization.ts` (role checks using `Role` from `@repo/db`)
+  - Middleware: `apps/api/src/middlewares/auth/authentication.ts` (`authenticateToken`; also checks that the user still exists and that the token's `sessionVersion` is current), `optionalAuth.ts`, `authorization.ts` (role checks using `Role` from `@repo/db`)
   - Rate limiting on auth routes: `apps/api/src/middlewares/rateLimiters/auth.ts` (10 requests per 15 minutes; disabled when `NODE_ENV=test`)
-  - Routes: `apps/api/src/routes/auth.ts`
+  - Routes: `apps/api/src/routes/auth.ts`, `apps/api/src/routes/emailVerification.ts`, `apps/api/src/routes/passwordReset.ts`
 - Client-side: tokens stored with `expo-secure-store` in `apps/native/src/api/tokenStore.ts`. The API client (`apps/native/src/api/client.ts`) attaches `Authorization: Bearer` and calls a registered handler on unauthenticated responses.
 
 ## Monitoring & Observability
@@ -115,7 +115,7 @@ last_mapped_at: 2026-12-13
 
 **Logs:**
 
-- `pino` structured logger, `apps/api/src/lib/logger.ts`. Base fields `service` and `env`. Sensitive keys redacted (`password`, `passwordHash`, `token`, `refreshToken`, `apiKey`, authorization and cookie headers).
+- `pino` structured logger, `apps/api/src/lib/logger.ts`. Base fields `service` and `env`. Sensitive keys redacted (`password`, `newPassword`, `passwordHash`, `token`, `refreshToken`, `apiKey`, authorization and cookie headers).
 - HTTP access logs: `pino-http` mounted in `apps/api/src/app.ts` (auto-logging disabled under `test`).
 - Dev output: `pino-pretty` transport (development only). Production writes JSON to stdout.
 - Log level: `LOG_LEVEL` override; defaults to `info` in production and `debug` otherwise.

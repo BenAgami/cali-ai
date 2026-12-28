@@ -10,7 +10,16 @@ import {
 
 const runWithRole = (role: Role | undefined, ...allowed: Role[]) => {
   const req = createMockRequest(
-    role ? { user: { sub: "uuid-1", role, isEmailVerified: true } } : undefined,
+    role
+      ? {
+          user: {
+            sub: "uuid-1",
+            role,
+            isEmailVerified: true,
+            sessionVersion: 0,
+          },
+        }
+      : undefined,
   );
   const res = createMockResponse();
   const next = createMockNext();

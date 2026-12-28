@@ -7,7 +7,15 @@ import { StatusCodes } from "http-status-codes";
 import { env } from "../../config/env";
 
 type RateLimiterOptions = Pick<Options, "limit"> &
-  Partial<Pick<Options, "keyGenerator" | "windowMs">> & { message: string };
+  Partial<
+    Pick<
+      Options,
+      | "keyGenerator"
+      | "requestWasSuccessful"
+      | "skipSuccessfulRequests"
+      | "windowMs"
+    >
+  > & { message: string };
 
 /** Each call has its own counter. Requests are counted per IP by default. */
 export const createRateLimiter = ({

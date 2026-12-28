@@ -30,7 +30,7 @@ export const AuthRememberRow: React.FC<AuthRememberRowProps> = ({
       </TouchableOpacity>
 
       <TouchableOpacity onPress={onForgotPassword} activeOpacity={0.7}>
-        <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
+        <Text style={styles.forgotPasswordText}>Forgot password?</Text>
       </TouchableOpacity>
     </View>
   );

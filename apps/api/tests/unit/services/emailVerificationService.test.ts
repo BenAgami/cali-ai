@@ -31,6 +31,7 @@ const unverifiedUser = {
   role: Role.USER,
   email: "old@example.com",
   emailVerifiedAt: null,
+  sessionVersion: 0,
 };
 
 let prisma: PrismaMock;
@@ -61,6 +62,24 @@ describe("EmailVerificationService.confirmEmail", () => {
       data: { emailVerifiedAt: expect.any(Date) as Date },
     });
     expect(refreshTokenService.createRefreshToken).not.toHaveBeenCalled();
+  });
+
+  it("keeps the session version read before the code was checked", async () => {
+    // A password reset right after the update must not hand this caller a
+    // session of the new version.
+    prisma.user.findUniqueOrThrow.mockResolvedValue({
+      ...unverifiedUser,
+      emailVerifiedAt: new Date(),
+      sessionVersion: 1,
+    });
+
+    await service.confirmEmail(UUID, "123456");
+
+    expect(refreshTokenService.createRefreshToken).toHaveBeenCalledWith(
+      1,
+      0,
+      undefined,
+    );
   });
 });
 
@@ -124,10 +143,7 @@ describe("EmailVerificationService.deleteIfAbandoned", () => {
         emailVerifiedAt: null,
         createdAt: { lt: new Date("2026-12-26T11:50:00Z") },
         emailCodes: {
-          none: {
-            purpose: "EMAIL_VERIFICATION",
-            expiresAt: { gt: new Date("2026-12-26T12:00:00Z") },
-          },
+          none: { expiresAt: { gt: new Date("2026-12-26T12:00:00Z") } },
         },
       },
     });
@@ -151,9 +167,7 @@ describe("EmailVerificationService.deleteExpiredUnverified", () => {
       where: {
         emailVerifiedAt: null,
         createdAt: { lt: new Date("2026-12-19T12:00:00Z") },
-        emailCodes: {
-          none: { purpose: "EMAIL_VERIFICATION", expiresAt: { gt: now } },
-        },
+        emailCodes: { none: { expiresAt: { gt: now } } },
       },
     });
   });

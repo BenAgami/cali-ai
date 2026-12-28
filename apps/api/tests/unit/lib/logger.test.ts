@@ -42,6 +42,14 @@ describe("logger", () => {
     });
   });
 
+  it("hides a new password", () => {
+    const newPassword = "NewPassword123!";
+
+    logger.error({ newPassword, body: { newPassword } }, "Reset failed");
+
+    expect(lines[0]).not.toContain(newPassword);
+  });
+
   it("keeps the error code", () => {
     const err = Object.assign(new Error("connect failed"), {
       code: "ECONNREFUSED",

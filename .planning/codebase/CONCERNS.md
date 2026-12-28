@@ -70,24 +70,31 @@ last_mapped_at: 2026-12-13
 
 **Rate limiting is per process, IP-based and incomplete:**
 
-- Risk: `authRateLimiter` uses `express-rate-limit` with its default in-memory store. It covers `/auth/register` and `/auth/login`; two more limiters of the same kind cover confirming and changing an email under `/auth/email-verification`. None covers `/auth/refresh` or `/auth/logout`. The app does not set `trust proxy`, so behind a load balancer every client may share one IP key.
-- Files: `apps/api/src/middlewares/rateLimiters/`, `apps/api/src/routes/auth.ts`, `apps/api/src/routes/emailVerification.ts`, `apps/api/src/app.ts`
-- Current mitigation: 10 requests per 15 minutes per key on register, login and confirming an email, and 5 per hour on changing an unverified email.
+- Risk: `authRateLimiter` uses `express-rate-limit` with its default in-memory store. It covers `/auth/register` and `/auth/login`; four more limiters of the same kind cover confirming and changing an email under `/auth/email-verification`, and both routes under `/auth/password-reset`, which also have a limiter each per IP and email. None covers `/auth/refresh` or `/auth/logout`. The app does not set `trust proxy`, so behind a load balancer every client may share one IP key.
+- Files: `apps/api/src/middlewares/rateLimiters/`, `apps/api/src/routes/auth.ts`, `apps/api/src/routes/emailVerification.ts`, `apps/api/src/routes/passwordReset.ts`, `apps/api/src/app.ts`
+- Current mitigation: 10 requests per 15 minutes per key on register, login, confirming an email and confirming a password reset, and 5 per hour on changing an unverified email and requesting a password reset. Per IP and email, 4 password reset requests per 24 hours and 4 wrong reset codes per `EMAIL_CODE_TTL` (default 10 minutes). Reset requests that can't have sent a code (a repeat within the cooldown, or Redis being down) aren't counted.
 - Recommendations: Set `trust proxy` to the real hop count, back the limiter with Redis when running more than one API instance, and add limits to refresh.
 
 **Sent emails have no per-IP cap:**
 
-- Risk: The only limit on sent emails is per account, `EMAIL_CODE_DAILY_CAP` (default 10 a day). Each request limiter counts its own route, so one IP can register 40 accounts an hour (each signup sends a code) and then spend each account's daily budget through resends and email changes. A few minutes of that from one IP can use up the Resend free plan's 100 emails a day, and then no new user can verify.
-- Files: `apps/api/src/services/emailCodeService.ts` (`issueCode`, through which every code email passes), `apps/api/src/services/emailVerificationService.ts`, `apps/api/src/middlewares/rateLimiters/`
-- Current mitigation: The per-account daily cap and resend cooldown, and the per-route IP limiters on register (10 per 15 minutes) and email change (5 per hour).
+- Risk: The only limit on sent emails is per account, `EMAIL_CODE_DAILY_CAP` (default 10 a day). Each request limiter counts its own route, so one IP can register 40 accounts an hour (each signup sends a code) and then spend each account's daily budget through resends, email changes and password resets. A few minutes of that from one IP can use up the Resend free plan's 100 emails a day, and then no new user can verify.
+- Files: `apps/api/src/services/emailCodeService.ts` (`issueCode`, through which every code email passes), `apps/api/src/services/emailVerificationService.ts`, `apps/api/src/services/passwordResetService.ts`, `apps/api/src/middlewares/rateLimiters/`
+- Current mitigation: The per-account daily cap and resend cooldown, and the per-route IP limiters on register (10 per 15 minutes), email change (5 per hour) and password reset requests (5 per hour, and 4 per 24 hours for one email).
 - Recommendations: Count sent emails per IP in Redis, shared by every route that issues a code, and refuse to issue one past a small hourly cap (for example 10). This needs the client IP passed down to `issueCode`, and `trust proxy` set first so the IP is real. Add a global daily send cap below the Resend quota as a final safeguard.
 
-**Access tokens cannot be revoked:**
+**Several IPs can block an account's password reset:**
 
-- Risk: Access tokens are stateless JWTs. Role changes and logout take effect only after expiry (`JWT_EXPIRES_IN`, default 15 minutes). Logout revokes only the refresh token.
+- Risk: Anyone who knows an email can request reset codes for it. Three or more IPs together can use up the account's `EMAIL_CODE_DAILY_CAP`, and the owner then gets no code for up to 24 hours, while the app still says one is on its way. Two IPs can use up a code's `EMAIL_CODE_MAX_ATTEMPTS` with wrong guesses. One IP can do the same by guessing on both sides of a limiter window's end, because the windows are fixed.
+- Files: `apps/api/src/middlewares/rateLimiters/passwordResetRequestPerEmail.ts`, `apps/api/src/middlewares/rateLimiters/passwordResetWrongCode.ts`, `apps/api/src/services/emailCodeService.ts`
+- Current mitigation: The limits per IP and email. The account limits stay strict on purpose, because they protect against inbox spam and code guessing.
+- Recommendations: Raise `EMAIL_CODE_MAX_ATTEMPTS` above 8 to close the single-IP case; `EMAIL_CODE_DAILY_MAX_WRONG_GUESSES` still bounds the guesses. Accept the rest until there is abuse.
+
+**Logout and role changes don't revoke access tokens:**
+
+- Risk: A password reset ends every session at once, because it raises `User.sessionVersion` and each request compares it with the token's claim. Role changes and logout don't raise it, so they take effect only after expiry (`JWT_EXPIRES_IN`, default 15 minutes). Logout revokes only the refresh token.
 - Files: `apps/api/src/utils/generateJwtToken.ts`, `apps/api/src/middlewares/auth/authentication.ts`, `apps/api/src/services/refreshTokenService.ts`
 - Current mitigation: Short default lifetime.
-- Recommendations: Keep the lifetime short, and check user status or a token version for sensitive routes.
+- Recommendations: Keep the lifetime short. Raise `sessionVersion` on a role change too, once roles can change. It can't cover logout, because it would sign the user out on every device.
 
 **Avatar uploads are not bounded and avatar URLs are not restricted:**
 
