@@ -98,7 +98,8 @@ last_mapped_at: 2026-12-13
 
 **Auth Provider:**
 
-- Custom. No third-party identity provider.
+- Custom, plus Google sign-in on the API (the app doesn't use it yet).
+  - Google: `POST /api/auth/nonce`, then `POST /api/auth/social` with an ID token, verified in `apps/api/src/lib/oidc/` against `GOOGLE_CLIENT_IDS` (empty turns it off). Accounts are linked through `UserIdentity`, never by email
   - Passwords: `bcrypt` (`apps/api/src/services`), stored as `User.passwordHash`
   - Access tokens: JWT signed with `JWT_SECRET` (min 32 chars), lifetime `JWT_EXPIRES_IN` (default `15m`) via `jsonwebtoken`
   - Refresh tokens: lifetime `REFRESH_TOKEN_EXPIRES_IN` (default `7d`), stored server-side in the `RefreshToken` model with reuse detection (integration-tested)
@@ -152,7 +153,7 @@ last_mapped_at: 2026-12-13
 
 - `EXPO_PUBLIC_API_BASE_URL`
 
-**Optional with defaults:** `PORT`, `SERVICE_NAME`, `LOG_LEVEL`, `NODE_ENV`, `JWT_EXPIRES_IN`, `REFRESH_TOKEN_EXPIRES_IN`, `REDIS_URL`, `CORS_ALLOWED_ORIGINS`, `ANALYSIS_*`, `LLM_*`, `AI_GENERATION_*`, `FORM_ANALYSIS_*`, `EMAIL_*`. Full list in `apps/api/.env.example`.
+**Optional with defaults:** `PORT`, `SERVICE_NAME`, `LOG_LEVEL`, `NODE_ENV`, `JWT_EXPIRES_IN`, `REFRESH_TOKEN_EXPIRES_IN`, `REDIS_URL`, `CORS_ALLOWED_ORIGINS`, `ANALYSIS_*`, `LLM_*`, `AI_GENERATION_*`, `FORM_ANALYSIS_*`, `EMAIL_*`, `GOOGLE_CLIENT_IDS`. Full list in `apps/api/.env.example`.
 
 **Secrets location:**
 

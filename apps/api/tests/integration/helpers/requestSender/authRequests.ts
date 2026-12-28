@@ -6,6 +6,7 @@ import type {
   RegisterValues,
   RefreshTokenValues,
   LogoutValues,
+  SocialLoginValues,
 } from "@repo/common";
 import { getPrismaClient } from "@repo/db";
 
@@ -75,4 +76,19 @@ export const logoutUser = async (
     .post("/api/auth/logout")
     .set("Content-Type", "application/json")
     .send({ refreshToken: refreshTokenValue });
+};
+
+export const createNonce = async (app: Application) => {
+  return supertest.agent(app).post("/api/auth/nonce");
+};
+
+export const socialLogin = async (
+  app: Application,
+  credential: Partial<SocialLoginValues>,
+) => {
+  return supertest
+    .agent(app)
+    .post("/api/auth/social")
+    .set("Content-Type", "application/json")
+    .send(credential);
 };

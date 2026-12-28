@@ -10,6 +10,7 @@ import {
 import { ConflictError, UnauthorizedError } from "../errors";
 
 import generateJwtToken from "../utils/generateJwtToken";
+import { generateUniqueUsername } from "../utils/generateUniqueUsername";
 import { hashPassword } from "../utils/hashPassword";
 import { getUniqueViolationFields } from "../utils/prismaErrorCodes";
 import { normalizeString } from "../utils/normalizeString";
@@ -25,35 +26,11 @@ const createEmailTakenError = () =>
   );
 
 class AuthService {
-  private static readonly MAX_USERNAME_ATTEMPTS = 10;
   private static readonly INVALID_CREDENTIALS_MESSAGE =
     "Invalid email or password";
 
   private get prisma() {
     return getPrismaClient();
-  }
-
-  private static generateRandomDigits(length: number = 4): string {
-    return Math.floor(Math.random() * Math.pow(10, length))
-      .toString()
-      .padStart(length, "0");
-  }
-
-  private async generateUniqueUsername(baseUsername: string): Promise<string> {
-    for (
-      let attempt = 0;
-      attempt < AuthService.MAX_USERNAME_ATTEMPTS;
-      attempt++
-    ) {
-      const username = `${baseUsername}${AuthService.generateRandomDigits(4)}`;
-      const existing = await this.prisma.user.findUnique({
-        where: { username },
-      });
-      if (!existing) return username;
-    }
-    throw new ConflictError(
-      "Unable to generate a unique username. Please try again.",
-    );
   }
 
   async register(data: RegisterValues) {
@@ -73,7 +50,7 @@ class AuthService {
     }
 
     const baseUsername = normalizedEmail.split("@")[0];
-    const username = await this.generateUniqueUsername(baseUsername);
+    const username = await generateUniqueUsername(baseUsername);
     const hashedPassword = await hashPassword(password);
 
     try {
@@ -118,7 +95,7 @@ class AuthService {
       where: { email: normalizedEmail },
     });
 
-    if (!user) {
+    if (!user?.passwordHash) {
       throw new UnauthorizedError(AuthService.INVALID_CREDENTIALS_MESSAGE);
     }
 

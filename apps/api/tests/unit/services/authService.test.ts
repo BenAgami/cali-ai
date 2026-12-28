@@ -276,6 +276,18 @@ describe("authService.login", () => {
     expect(bcrypt.compare).not.toHaveBeenCalled();
   });
 
+  it("rejects a user without a password like an unknown email", async () => {
+    prisma.user.findUnique.mockResolvedValue({
+      ...storedUser,
+      passwordHash: null,
+    });
+
+    await expect(authService.login(loginDto)).rejects.toThrow(
+      new UnauthorizedError("Invalid email or password"),
+    );
+    expect(bcrypt.compare).not.toHaveBeenCalled();
+  });
+
   it("reports the identical message for an unknown user and a wrong password", async () => {
     prisma.user.findUnique.mockResolvedValue(null);
     const unknownUser = await authService.login(loginDto).catch((e) => e);

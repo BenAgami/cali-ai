@@ -9,10 +9,13 @@ import {
   ChangeEmailBody,
   RequestPasswordResetBody,
   ConfirmPasswordResetBody,
+  SocialLoginBody,
   RegisterResponse,
   LoginResponse,
   RefreshTokenResponse,
   ChangeEmailResponse,
+  SocialLoginResponse,
+  AuthNonceResponse,
   successResponse,
   messageResponse,
   errorResponse,
@@ -55,6 +58,42 @@ registry.registerPath({
     400: errorResponse("Validation error"),
     401: errorResponse("Invalid credentials"),
     500: errorResponse("Internal server error"),
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/auth/nonce",
+  tags: ["Auth"],
+  summary: "Create a single-use nonce for a provider sign-in",
+  responses: {
+    201: successResponse(AuthNonceResponse, "Nonce created"),
+    429: errorResponse("Too many requests"),
+    503: errorResponse("Social sign-in unavailable"),
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/auth/social",
+  tags: ["Auth"],
+  summary: "Sign in with a provider's ID token, registering new users",
+  request: {
+    body: {
+      required: true,
+      content: { "application/json": { schema: SocialLoginBody } },
+    },
+  },
+  responses: {
+    200: successResponse(SocialLoginResponse, "Signed in"),
+    400: errorResponse(
+      "Validation error, or the provider shared no verified email",
+    ),
+    401: errorResponse("Invalid, expired or already used ID token"),
+    409: errorResponse("The email belongs to an existing account"),
+    429: errorResponse("Too many requests"),
+    500: errorResponse("Internal server error"),
+    503: errorResponse("Social sign-in unavailable"),
   },
 });
 

@@ -51,6 +51,18 @@ describe("envSchema", () => {
     });
   });
 
+  describe("GOOGLE_CLIENT_IDS", () => {
+    it("splits a comma-separated list and drops blanks", () => {
+      expect(
+        parse({ GOOGLE_CLIENT_IDS: " web-id, ios-id ,," }).GOOGLE_CLIENT_IDS,
+      ).toEqual(["web-id", "ios-id"]);
+    });
+
+    it("defaults to no client IDs", () => {
+      expect(parse().GOOGLE_CLIENT_IDS).toEqual([]);
+    });
+  });
+
   describe("duration strings", () => {
     it.for(["15m", "7d", "1000", "2 hours"])("accepts %s", (value) => {
       expect(parse({ JWT_EXPIRES_IN: value }).JWT_EXPIRES_IN).toBe(value);

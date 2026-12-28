@@ -70,7 +70,10 @@ export class PasswordResetService {
     await emailCodeService.verifyCode(account.id, PURPOSE, code, {
       shouldConsume: false,
     });
-    if (await bcrypt.compare(newPassword, account.passwordHash)) {
+    const isUnchanged =
+      account.passwordHash !== null &&
+      (await bcrypt.compare(newPassword, account.passwordHash));
+    if (isUnchanged) {
       throw new BadRequestError(
         "This is already your password. Choose a different one.",
         API_ERROR_CODES.PASSWORD_UNCHANGED,

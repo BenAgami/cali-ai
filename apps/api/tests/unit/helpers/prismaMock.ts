@@ -24,6 +24,7 @@ const MODELS = [
   "user",
   "refreshToken",
   "emailCode",
+  "userIdentity",
   "exercise",
   "workoutPlan",
   "workoutExercise",
