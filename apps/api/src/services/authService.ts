@@ -11,10 +11,7 @@ import { ConflictError, UnauthorizedError } from "../errors";
 
 import generateJwtToken from "../utils/generateJwtToken";
 import { hashPassword } from "../utils/hashPassword";
-import {
-  PrismaErrorCode,
-  isPrismaKnownRequestError,
-} from "../utils/prismaErrorCodes";
+import { getUniqueViolationFields } from "../utils/prismaErrorCodes";
 import { normalizeString } from "../utils/normalizeString";
 
 import emailVerificationService from "./emailVerificationService";
@@ -104,14 +101,10 @@ class AuthService {
 
       return await sessionService.createSession(user);
     } catch (error) {
-      if (
-        isPrismaKnownRequestError(error) &&
-        error.code === PrismaErrorCode.UNIQUE_CONSTRAINT_VIOLATION &&
-        Array.isArray(error.meta?.target)
-      ) {
-        if (error.meta.target.includes("email")) throw createEmailTakenError();
-        if (error.meta.target.includes("username"))
-          throw new ConflictError("Username already taken");
+      const fields = getUniqueViolationFields(error);
+      if (fields.includes("email")) throw createEmailTakenError();
+      if (fields.includes("username")) {
+        throw new ConflictError("Username already taken");
       }
       throw error;
     }

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 
 export interface UseCountdownReturn {
   secondsLeft: number;
@@ -7,53 +7,37 @@ export interface UseCountdownReturn {
   skip: () => void;
 }
 
+/**
+ * Counts down to a fixed end time instead of counting ticks, because phones
+ * pause timers while the app is in the background.
+ */
 export const useCountdown = (initialSeconds: number): UseCountdownReturn => {
   const [secondsLeft, setSecondsLeft] = useState<number>(initialSeconds);
-  const [isRunning, setIsRunning] = useState<boolean>(false);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  const clearActiveInterval = useCallback(() => {
-    if (intervalRef.current !== null) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    }
-  }, []);
+  const [endsAt, setEndsAt] = useState<number | null>(null);
 
   const start = useCallback(
     (seconds?: number) => {
       const next = typeof seconds === "number" ? seconds : initialSeconds;
-      clearActiveInterval();
       setSecondsLeft(next);
-      setIsRunning(next > 0);
+      setEndsAt(next > 0 ? Date.now() + next * 1000 : null);
     },
-    [initialSeconds, clearActiveInterval],
+    [initialSeconds],
   );
 
   const skip = useCallback(() => {
-    clearActiveInterval();
     setSecondsLeft(0);
-    setIsRunning(false);
-  }, [clearActiveInterval]);
+    setEndsAt(null);
+  }, []);
 
   useEffect(() => {
-    if (!isRunning) {
-      clearActiveInterval();
-      return;
-    }
-    intervalRef.current = setInterval(() => {
-      setSecondsLeft((s) => {
-        if (s <= 1) {
-          setIsRunning(false);
-          return 0;
-        }
-        return s - 1;
-      });
+    if (endsAt === null) return;
+    const interval = setInterval(() => {
+      const remaining = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+      setSecondsLeft(remaining);
+      if (remaining === 0) setEndsAt(null);
     }, 1000);
-    return clearActiveInterval;
-  }, [isRunning, clearActiveInterval]);
+    return () => clearInterval(interval);
+  }, [endsAt]);
 
-  // Defensive cleanup on unmount in case isRunning never flips off.
-  useEffect(() => clearActiveInterval, [clearActiveInterval]);
-
-  return { secondsLeft, isRunning, start, skip };
+  return { secondsLeft, isRunning: endsAt !== null, start, skip };
 };

@@ -247,8 +247,11 @@ describe("authService.register", () => {
     });
 
     it.for([
-      ["the target is a different column", prismaError("P2002", ["uuid"])],
-      ["the target is not an array", prismaError("P2002", "username")],
+      [
+        "the constraint is on a different column",
+        prismaError("P2002", ["uuid"]),
+      ],
+      ["the fields are not an array", prismaError("P2002", "username")],
       ["the code is not P2002", prismaError("P2003", ["username"])],
       ["the error is not a Prisma error", new Error("network down")],
     ])("rethrows the original error when %s", async ([_label, error]) => {
