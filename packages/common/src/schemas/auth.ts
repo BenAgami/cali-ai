@@ -13,7 +13,12 @@ const fullNameSchema: ZodString = z
     AUTH_MESSAGES.nameTooShort,
   );
 
-const emailSchema: ZodEmail = z.email(AUTH_MESSAGES.emailInvalid);
+/** The longest address that email servers accept. */
+const EMAIL_MAX_LENGTH = 254;
+
+const emailSchema: ZodEmail = z
+  .email(AUTH_MESSAGES.emailInvalid)
+  .max(EMAIL_MAX_LENGTH, AUTH_MESSAGES.emailInvalid);
 
 const strongPasswordSchema: ZodString = z
   .string()
