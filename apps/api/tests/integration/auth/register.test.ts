@@ -1,6 +1,7 @@
 import type { Application } from "express";
 import { StatusCodes } from "http-status-codes";
 
+import { API_ERROR_CODES } from "@repo/common";
 import type { getPrismaClient } from "@repo/db";
 
 import {
@@ -94,6 +95,24 @@ describe("POST /api/auth/register", () => {
 
     expect(response.status).toBe(StatusCodes.CONFLICT);
     expect(response.body.message).toBe("User with this email already exists");
+  });
+
+  it("returns the email taken error to the slower of two parallel signups", async () => {
+    const user = new RegisterUserBuilder().build();
+
+    const responses = await Promise.all([
+      registerUser(app, user),
+      registerUser(app, user),
+    ]);
+
+    expect(responses.map(({ status }) => status).sort()).toEqual([
+      StatusCodes.CREATED,
+      StatusCodes.CONFLICT,
+    ]);
+    const rejected = responses.find(
+      ({ status }) => status === Number(StatusCodes.CONFLICT),
+    );
+    expect(rejected?.body.code).toBe(API_ERROR_CODES.EMAIL_TAKEN);
   });
 
   describe("an abandoned unverified account", () => {

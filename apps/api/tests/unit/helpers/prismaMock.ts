@@ -69,5 +69,9 @@ export const createPrismaMock = (): PrismaMock => {
 export const asPrismaClient = (mock: PrismaMock): PrismaClient =>
   mock as unknown as PrismaClient;
 
-export const prismaError = (code: string, target?: unknown) =>
-  Object.assign(new Error("prisma"), { code, meta: { target } });
+/** The shape of a Prisma error when the client uses the pg driver adapter. */
+export const prismaError = (code: string, fields?: unknown) =>
+  Object.assign(new Error("prisma"), {
+    code,
+    meta: { driverAdapterError: { cause: { constraint: { fields } } } },
+  });
