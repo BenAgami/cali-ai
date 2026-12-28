@@ -16,6 +16,7 @@ import { useAuth } from "@src/context/AuthContext";
 import { useProfile } from "@src/hooks/queries/useProfile";
 import { useCountdown } from "@src/hooks/useCountdown";
 import { toEmailCodeErrorMessage } from "@src/utils/emailCodeErrors";
+import { toEmailCodeInput } from "@src/utils/toEmailCodeInput";
 
 const hasCode = (error: unknown, code: string): boolean =>
   error instanceof ApiError && error.code === code;
@@ -93,7 +94,7 @@ export const useEmailVerification = () => {
   }, [isVerifiedElsewhere, run, continueAsVerified]);
 
   const handleCodeChange = (text: string) => {
-    setCode(text.replace(/\D/g, ""));
+    setCode(toEmailCodeInput(text));
     setError(null);
   };
 

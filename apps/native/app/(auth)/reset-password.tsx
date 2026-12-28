@@ -2,6 +2,8 @@ import React from "react";
 
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
+import { requestPasswordResetSchema } from "@repo/common";
+
 import AuthCardScreen from "@src/components/AuthCardScreen";
 import AuthFormFields, {
   type FieldConfig,
@@ -14,9 +16,14 @@ import {
   usePasswordReset,
   type NewPasswordValues,
 } from "@src/hooks/usePasswordReset";
+import { toEmailCodeInput } from "@src/utils/toEmailCodeInput";
 
 const newPasswordFields: FieldConfig<NewPasswordValues>[] = [
-  { name: "code", ...EMAIL_CODE_INPUT_PROPS },
+  {
+    name: "code",
+    ...EMAIL_CODE_INPUT_PROPS,
+    formatText: toEmailCodeInput,
+  },
   {
     name: "newPassword",
     label: "New password",
@@ -37,15 +44,16 @@ const ResetPasswordScreen: React.FC = () => {
   const reset = usePasswordReset(email, isUsingExistingCode);
   const router = useRouter();
 
-  if (!email) return <Redirect href="/(auth)/forgot-password" />;
+  const isValidEmail = requestPasswordResetSchema.safeParse({ email }).success;
+  if (!isValidEmail) return <Redirect href="/(auth)/forgot-password" />;
 
   return (
     <AuthCardScreen
       title="Choose a new password"
       body={
         isUsingExistingCode
-          ? "Enter the newest code we emailed you."
-          : "If an account exists for this email, we've sent a code. Check your spam folder too."
+          ? `Enter the newest code we sent to ${email}.`
+          : `If an account exists for ${email}, we've sent a code. Check your spam folder too.`
       }
       error={reset.error}
       footer={
@@ -78,6 +86,11 @@ const ResetPasswordScreen: React.FC = () => {
                 void reset.handleResendCode(() => clearField("code"))
               }
               isDisabled={!reset.canResendCode}
+            />
+            <LinkButton
+              label="Use a different email"
+              onPress={() => router.dismissTo("/forgot-password")}
+              isDisabled={reset.isBusy}
             />
           </>
         )}

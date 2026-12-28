@@ -15,6 +15,8 @@ import { AuthInput, type AuthInputProps } from "@repo/ui";
 
 export type FieldConfig<T> = {
   name: keyof T & string;
+  /** Cleans up what the user typed or pasted before the form stores it. */
+  formatText?: (text: string) => string;
 } & AuthInputProps;
 
 type AuthFormFieldsProps<T extends FieldValues> = {
@@ -56,7 +58,7 @@ const AuthFormFields = <T extends FieldValues>({
 
   return (
     <View style={styles.formContainer}>
-      {fields.map(({ name, ...inputProps }) => (
+      {fields.map(({ name, formatText, ...inputProps }) => (
         <Controller
           key={name}
           control={control}
@@ -68,7 +70,9 @@ const AuthFormFields = <T extends FieldValues>({
               <AuthInput
                 {...inputProps}
                 value={value}
-                onChangeText={field.onChange}
+                onChangeText={(text) =>
+                  field.onChange(formatText ? formatText(text) : text)
+                }
                 onBlur={field.onBlur}
                 error={error}
               />
