@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { emailVerificationStatusSchema } from "./auth";
+import { confirmEmailSchema, emailVerificationStatusSchema } from "./auth";
 import { bodyMetricSchema } from "./bodyMetric";
 
 export const EXPERIENCE_LEVELS = [
@@ -38,9 +38,7 @@ export const upsertGoalSchema = z.object({
 });
 export type UpsertGoalValues = z.infer<typeof upsertGoalSchema>;
 
-export const deleteAccountSchema = z.object({
-  password: z.string().min(1, "Password is required"),
-});
+export const deleteAccountSchema = confirmEmailSchema.pick({ code: true });
 export type DeleteAccountValues = z.infer<typeof deleteAccountSchema>;
 
 export const goalSchema = z.object({

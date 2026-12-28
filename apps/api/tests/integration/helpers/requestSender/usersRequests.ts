@@ -77,6 +77,16 @@ export const postMyAiConsent = async (
   return request;
 };
 
+export const postMyDeletionCode = async (app: Application, token?: string) => {
+  const request = supertest(app).post("/api/users/me/deletion/code");
+
+  if (token) {
+    request.set("Authorization", `Bearer ${token}`);
+  }
+
+  return request;
+};
+
 export const postMyDeletion = async (
   app: Application,
   body: Record<string, unknown>,

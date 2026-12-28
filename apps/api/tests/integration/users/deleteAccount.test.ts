@@ -7,10 +7,12 @@ import supertest from "supertest";
 import { API_ERROR_CODES, type AuthSession } from "@repo/common";
 import { type getPrismaClient, ProcessingStatus } from "@repo/db";
 
+import { env } from "../../../src/config/env";
 import {
   ACCOUNT_CLEANUP_JOB_NAME,
   ANALYSIS_JOB_NAME,
   accountCleanupQueue,
+  emailQueue,
   formAnalysisQueue,
   maintenanceQueue,
 } from "../../../src/lib/queues";
@@ -29,14 +31,18 @@ import {
   closeQueueConnections,
   resetAccountCleanupQueue,
   resetAnalysisQueue,
+  resetEmailQueue,
 } from "../helpers/queue";
 import {
   refreshToken,
+  registerUser,
   registerVerifiedUser,
 } from "../helpers/requestSender/authRequests";
+import { changeUnverifiedEmail } from "../helpers/requestSender/emailVerificationRequests";
 import {
   getMyUser,
   postMyDeletion,
+  postMyDeletionCode,
 } from "../helpers/requestSender/usersRequests";
 import {
   setupIntegrationTest,
@@ -45,16 +51,16 @@ import {
 
 const PASSWORD = "SecurePassword123!";
 
-describe("POST /api/users/me/deletion", () => {
+describe("/api/users/me/deletion", () => {
   let app: Application;
   let prisma: ReturnType<typeof getPrismaClient>;
   let exerciseId: number;
   let milestoneDefinitionId: number;
 
-  const register = async (email?: string) => {
+  const register = async (email?: string, send = registerVerifiedUser) => {
     const builder = new RegisterUserBuilder().setPassword(PASSWORD);
     const dto = (email ? builder.setEmail(email) : builder).build();
-    const response = await registerVerifiedUser(app, dto);
+    const response = await send(app, dto);
     expect(response.status).toBe(StatusCodes.CREATED);
 
     const session = (response.body as { data: AuthSession }).data;
@@ -62,6 +68,49 @@ describe("POST /api/users/me/deletion", () => {
       where: { uuid: session.user.uuid },
     });
     return { ...session, id, uuid: session.user.uuid, email: dto.email ?? "" };
+  };
+
+  const queuedEmails = async (email: string, template: string) =>
+    (await emailQueue.getWaiting()).filter(
+      ({ data }) => data.to === email && data.template === template,
+    );
+
+  const queuedCode = async (
+    email: string,
+    template: "deletion-code" | "verification-code",
+  ): Promise<string> => {
+    const jobs = await queuedEmails(email, template);
+    expect(jobs).toHaveLength(1);
+    const { variables } = jobs[0].data;
+    if (!("code" in variables)) throw new Error("No code was queued");
+    return variables.code;
+  };
+
+  const requestCode = async (user: {
+    token: string;
+    email: string;
+  }): Promise<string> => {
+    const response = await postMyDeletionCode(app, user.token);
+    expect(response.status).toBe(StatusCodes.ACCEPTED);
+    return queuedCode(user.email, "deletion-code");
+  };
+
+  const deleteWithCode = async (user: { token: string; email: string }) =>
+    postMyDeletion(app, { code: await requestCode(user) }, user.token);
+
+  /** Any valid code that isn't one of the given ones. */
+  const codeOtherThan = (...codes: string[]): string =>
+    ["000000", "000001", "000002"].find((code) => !codes.includes(code))!;
+
+  const expectCodeRejected = async (
+    user: { token: string },
+    code: string,
+  ): Promise<void> => {
+    const response = await postMyDeletion(app, { code }, user.token);
+    expect(response.status).toBe(StatusCodes.BAD_REQUEST);
+    expect(response.body.code).toBe(API_ERROR_CODES.INVALID_EMAIL_CODE);
+    expect((await getMyUser(app, user.token)).status).toBe(StatusCodes.OK);
+    expect(await accountCleanupQueue.getDelayed()).toHaveLength(0);
   };
 
   /**
@@ -158,10 +207,12 @@ describe("POST /api/users/me/deletion", () => {
   beforeEach(async () => {
     await prisma.user.deleteMany();
     await resetAccountCleanupQueue();
+    await resetEmailQueue();
   });
 
   afterAll(async () => {
     await resetAccountCleanupQueue();
+    await resetEmailQueue();
     await closeQueueConnections();
     await teardownIntegrationTest(prisma);
   });
@@ -175,57 +226,139 @@ describe("POST /api/users/me/deletion", () => {
     const user = await register();
     await seedUserData(user.id);
 
-    const response = await postMyDeletion(
-      app,
-      { password: PASSWORD },
-      user.token,
-    );
+    const response = await deleteWithCode(user);
 
     expect(response.status).toBe(StatusCodes.NO_CONTENT);
     expect(await countAllRows()).toEqual(onlyOther);
     expect((await getMyUser(app, other.token)).status).toBe(StatusCodes.OK);
   });
 
-  it("queues a delayed cleanup of the user's files", async () => {
+  it("queues a delayed cleanup of the user's files and the notice", async () => {
     const user = await register();
 
-    await postMyDeletion(app, { password: PASSWORD }, user.token);
+    await deleteWithCode(user);
 
     const jobs = await accountCleanupQueue.getDelayed();
     expect(jobs).toHaveLength(1);
     expect(jobs[0]?.name).toBe(ACCOUNT_CLEANUP_JOB_NAME);
     expect(jobs[0]?.data).toEqual({ userUuid: user.uuid });
+    expect(await queuedEmails(user.email, "account-deleted")).toHaveLength(1);
   });
 
-  it("deletes nothing for a wrong password", async () => {
+  it("passes the cooldown error through", async () => {
     const user = await register();
+    await requestCode(user);
 
-    const response = await postMyDeletion(
-      app,
-      { password: "WrongPassword123!" },
-      user.token,
+    const again = await postMyDeletionCode(app, user.token);
+
+    expect(again.status).toBe(StatusCodes.TOO_MANY_REQUESTS);
+    expect(again.body.code).toBe(API_ERROR_CODES.EMAIL_CODE_COOLDOWN);
+  });
+
+  it("deletes nothing for a wrong code, and stops the code after too many guesses", async () => {
+    const user = await register();
+    const code = await requestCode(user);
+    const wrongCode = codeOtherThan(code);
+
+    for (let guess = 0; guess < env.emailCode.maxAttempts; guess++) {
+      await expectCodeRejected(user, wrongCode);
+    }
+
+    await expectCodeRejected(user, code);
+  });
+
+  it.for([
+    ["expired", { expiresAt: new Date(0) }],
+    ["used", { consumedAt: new Date() }],
+  ] as const)(
+    "deletes nothing for a code that is %s",
+    async ([_label, data]) => {
+      const user = await register();
+      const code = await requestCode(user);
+      await prisma.emailCode.updateMany({
+        where: { userId: user.id, purpose: "ACCOUNT_DELETION" },
+        data,
+      });
+
+      await expectCodeRejected(user, code);
+    },
+  );
+
+  it("deletes nothing for a code of another purpose or user", async () => {
+    const user = await register();
+    const other = await register();
+    const verificationCode = await queuedCode(user.email, "verification-code");
+    await expectCodeRejected(user, verificationCode);
+
+    const otherCode = await requestCode(other);
+    const ownCode = await requestCode(user);
+    if (otherCode !== ownCode) await expectCodeRejected(user, otherCode);
+    if (verificationCode !== ownCode) {
+      await expectCodeRejected(user, verificationCode);
+    }
+  });
+
+  it("deletes nothing when the cleanup can't be queued, and the code still works", async () => {
+    const user = await register();
+    const code = await requestCode(user);
+    vi.spyOn(accountCleanupQueue, "add").mockRejectedValueOnce(
+      new Error("redis down"),
     );
 
-    expect(response.status).toBe(StatusCodes.FORBIDDEN);
-    expect(response.body.code).toBe(API_ERROR_CODES.INCORRECT_PASSWORD);
+    const failed = await postMyDeletion(app, { code }, user.token);
+
+    expect(failed.status).toBe(StatusCodes.SERVICE_UNAVAILABLE);
     expect((await getMyUser(app, user.token)).status).toBe(StatusCodes.OK);
-    expect(await accountCleanupQueue.getDelayed()).toHaveLength(0);
+    expect((await postMyDeletion(app, { code }, user.token)).status).toBe(
+      StatusCodes.NO_CONTENT,
+    );
   });
 
-  it("returns 400 without a password and 401 without a token", async () => {
+  it("returns 400 for a password without a code", async () => {
     const user = await register();
 
-    expect((await postMyDeletion(app, {}, user.token)).status).toBe(
-      StatusCodes.BAD_REQUEST,
+    for (const body of [{}, { password: PASSWORD }]) {
+      const response = await postMyDeletion(app, body, user.token);
+      expect(response.status).toBe(StatusCodes.BAD_REQUEST);
+    }
+    expect((await getMyUser(app, user.token)).status).toBe(StatusCodes.OK);
+  });
+
+  it("returns 401 without a token", async () => {
+    expect((await postMyDeletionCode(app)).status).toBe(
+      StatusCodes.UNAUTHORIZED,
     );
-    expect((await postMyDeletion(app, { password: PASSWORD })).status).toBe(
+    expect((await postMyDeletion(app, { code: "123456" })).status).toBe(
       StatusCodes.UNAUTHORIZED,
     );
   });
 
+  it("lets an unverified user delete their account", async () => {
+    const user = await register(undefined, registerUser);
+
+    const response = await deleteWithCode(user);
+
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
+    expect(await prisma.user.count()).toBe(0);
+  });
+
+  it("stops a deletion code when the email changes", async () => {
+    const user = await register(undefined, registerUser);
+    const code = await requestCode(user);
+
+    const changed = await changeUnverifiedEmail(
+      app,
+      user.token,
+      `new-${user.email}`,
+    );
+
+    expect(changed.status).toBe(StatusCodes.OK);
+    await expectCodeRejected(user, code);
+  });
+
   it("rejects the old tokens on every authenticated route", async () => {
     const user = await register();
-    await postMyDeletion(app, { password: PASSWORD }, user.token);
+    await deleteWithCode(user);
 
     const routes = [
       ["get", "/api/users/me"],
@@ -234,6 +367,7 @@ describe("POST /api/users/me/deletion", () => {
       ["post", "/api/users/me/goals"],
       ["post", "/api/users/me/body-metrics"],
       ["post", "/api/users/me/ai-consent"],
+      ["post", "/api/users/me/deletion/code"],
       ["post", "/api/users/me/deletion"],
       ["post", "/api/auth/email-verification"],
       ["post", "/api/auth/email-verification/confirm"],
@@ -271,7 +405,7 @@ describe("POST /api/users/me/deletion", () => {
   it("lets the same email register again with an empty account", async () => {
     const user = await register();
     await seedUserData(user.id);
-    await postMyDeletion(app, { password: PASSWORD }, user.token);
+    await deleteWithCode(user);
 
     const again = await register(user.email);
 
@@ -283,6 +417,7 @@ describe("POST /api/users/me/deletion", () => {
 
   it("survives a deletion in the middle of an analysis", async () => {
     const user = await register();
+    const code = await requestCode(user);
     const payload = buildSyntheticCapture({ exercise: "push_up", reps: 5 });
     const recordedSet = await prisma.recordedSet.create({
       data: {
@@ -315,12 +450,12 @@ describe("POST /api/users/me/deletion", () => {
     const completeSpy = vi
       .spyOn(analysisStateService, "completeRunWithResult")
       .mockImplementation(async (...args) => {
-        await accountDeletionService.deleteAccount(user.uuid, {
-          password: PASSWORD,
-        });
+        await accountDeletionService.deleteAccount(user.uuid, { code });
         return complete(...args);
       });
 
+    // The workers also send the queued emails.
+    expect(env.email.transport).toBe("fake");
     await resetAnalysisQueue();
     await startWorkers();
     try {

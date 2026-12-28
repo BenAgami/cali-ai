@@ -1,13 +1,16 @@
 import { DeleteObjectsCommand, ListObjectsV2Command } from "@aws-sdk/client-s3";
-import { StatusCodes } from "http-status-codes";
 
 import { API_ERROR_CODES } from "@repo/common";
 import { getPrismaClient } from "@repo/db";
 
 import {
   ServiceUnavailableError,
+  TooManyRequestsError,
   UnauthorizedError,
 } from "../../../src/errors";
+import emailCodeService, {
+  createInvalidCodeError,
+} from "../../../src/services/emailCodeService";
 
 import {
   asPrismaClient,
@@ -16,66 +19,79 @@ import {
 } from "../helpers/prismaMock";
 
 const mockSend = vi.hoisted(() => vi.fn());
-const mockCompare = vi.hoisted(() => vi.fn());
 const mockAdd = vi.hoisted(() => vi.fn());
+const mockEmailAdd = vi.hoisted(() => vi.fn());
+const mockLogger = vi.hoisted(() => ({ info: vi.fn(), error: vi.fn() }));
 
 vi.mock("@repo/db", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@repo/db")>()),
   getPrismaClient: vi.fn(),
 }));
-vi.mock("bcrypt", () => ({ default: { compare: mockCompare } }));
 vi.mock("../../../src/lib/r2", () => ({ r2Client: { send: mockSend } }));
 vi.mock("../../../src/lib/queues", () => ({
   accountCleanupQueue: { add: mockAdd },
   ACCOUNT_CLEANUP_JOB_NAME: "delete-user-files",
+  emailQueue: { add: mockEmailAdd },
+  SEND_EMAIL_JOB_NAME: "send-email",
 }));
-vi.mock("../../../src/lib/logger", () => ({
-  logger: { info: vi.fn(), error: vi.fn() },
-}));
+vi.mock("../../../src/lib/logger", () => ({ logger: mockLogger }));
 
 const { AccountDeletionService } =
   await import("../../../src/services/accountDeletionService");
 
 const USER = "uuid-1";
+const EMAIL = "user@example.com";
 const PREFIX = `avatars/${USER}/`;
+const CODE = { code: "123456" };
 
 let prisma: PrismaMock;
 let service: InstanceType<typeof AccountDeletionService>;
-
-const stubPasswordCheck = (isValid: boolean) =>
-  mockCompare.mockResolvedValue(isValid);
 
 beforeEach(() => {
   vi.resetAllMocks();
   prisma = createPrismaMock();
   vi.mocked(getPrismaClient).mockReturnValue(asPrismaClient(prisma));
-  prisma.user.findUnique.mockResolvedValue({ passwordHash: "hash" });
-  prisma.user.deleteMany.mockResolvedValue({ count: 1 });
+  prisma.user.findUnique.mockResolvedValue({ id: 1, email: EMAIL });
   mockAdd.mockResolvedValue({});
-  stubPasswordCheck(true);
+  mockEmailAdd.mockResolvedValue({});
+  vi.spyOn(emailCodeService, "issueCode").mockResolvedValue();
+  vi.spyOn(emailCodeService, "verifyCode").mockResolvedValue();
+  vi.spyOn(emailCodeService, "consumeCode").mockResolvedValue();
   service = new AccountDeletionService();
+});
+
+describe("AccountDeletionService.sendCode", () => {
+  it("lets the code service's errors through", async () => {
+    const err = new TooManyRequestsError("cooldown");
+    vi.mocked(emailCodeService.issueCode).mockRejectedValue(err);
+
+    await expect(service.sendCode(USER)).rejects.toBe(err);
+
+    expect(emailCodeService.issueCode).toHaveBeenCalledWith(
+      1,
+      "ACCOUNT_DELETION",
+    );
+  });
 });
 
 describe("AccountDeletionService.deleteAccount", () => {
   it("queues the cleanup before deleting the user", async () => {
-    await service.deleteAccount(USER, { password: "secret" });
+    await service.deleteAccount(USER, CODE);
 
     expect(mockAdd).toHaveBeenCalledWith(
       "delete-user-files",
       { userUuid: USER },
       { jobId: expect.stringMatching(/^account-cleanup-/) as string },
     );
-    expect(prisma.user.deleteMany).toHaveBeenCalledWith({
-      where: { uuid: USER },
-    });
+    expect(prisma.user.delete).toHaveBeenCalledWith({ where: { id: 1 } });
     expect(mockAdd.mock.invocationCallOrder[0]).toBeLessThan(
-      prisma.user.deleteMany.mock.invocationCallOrder[0],
+      prisma.user.delete.mock.invocationCallOrder[0],
     );
   });
 
   it("uses a new job ID for every request", async () => {
-    await service.deleteAccount(USER, { password: "secret" });
-    await service.deleteAccount(USER, { password: "secret" });
+    await service.deleteAccount(USER, CODE);
+    await service.deleteAccount(USER, CODE);
 
     const jobIds = mockAdd.mock.calls.map(
       (call) => (call[2] as { jobId: string }).jobId,
@@ -83,34 +99,78 @@ describe("AccountDeletionService.deleteAccount", () => {
     expect(new Set(jobIds).size).toBe(2);
   });
 
-  it("rejects a wrong password with 403 and changes nothing", async () => {
-    stubPasswordCheck(false);
+  it("changes nothing when the code is rejected", async () => {
+    vi.mocked(emailCodeService.verifyCode).mockRejectedValue(
+      createInvalidCodeError(),
+    );
 
-    await expect(
-      service.deleteAccount(USER, { password: "wrong" }),
-    ).rejects.toMatchObject({
-      status: StatusCodes.FORBIDDEN,
-      code: API_ERROR_CODES.INCORRECT_PASSWORD,
+    await expect(service.deleteAccount(USER, CODE)).rejects.toMatchObject({
+      code: API_ERROR_CODES.INVALID_EMAIL_CODE,
     });
     expect(mockAdd).not.toHaveBeenCalled();
-    expect(prisma.user.deleteMany).not.toHaveBeenCalled();
+    expect(prisma.user.delete).not.toHaveBeenCalled();
+  });
+
+  it("keeps the account when the code stops working after it was checked", async () => {
+    vi.mocked(emailCodeService.consumeCode).mockRejectedValue(
+      createInvalidCodeError(),
+    );
+
+    await expect(service.deleteAccount(USER, CODE)).rejects.toMatchObject({
+      code: API_ERROR_CODES.INVALID_EMAIL_CODE,
+    });
+    expect(prisma.user.delete).not.toHaveBeenCalled();
+    expect(mockEmailAdd).not.toHaveBeenCalled();
+  });
+
+  it("queues the notice to the address read before the deletion", async () => {
+    await service.deleteAccount(USER, CODE);
+
+    expect(mockEmailAdd).toHaveBeenCalledWith(
+      "send-email",
+      { to: EMAIL, template: "account-deleted", variables: {} },
+      { jobId: expect.any(String) as string },
+    );
+    expect(prisma.user.delete.mock.invocationCallOrder[0]).toBeLessThan(
+      mockEmailAdd.mock.invocationCallOrder[0],
+    );
+  });
+
+  it("succeeds when the notice can't be queued, without logging the address", async () => {
+    const err = new Error("redis down");
+    mockEmailAdd.mockRejectedValue(err);
+
+    await expect(service.deleteAccount(USER, CODE)).resolves.toBeUndefined();
+
+    expect(prisma.user.delete).toHaveBeenCalledTimes(1);
+    expect(mockLogger.error).toHaveBeenCalledExactlyOnceWith(
+      { err, userUuid: USER },
+      expect.not.stringContaining(EMAIL),
+    );
   });
 
   it("rejects with 401 when the user is already gone", async () => {
     prisma.user.findUnique.mockResolvedValue(null);
 
-    await expect(
-      service.deleteAccount(USER, { password: "secret" }),
-    ).rejects.toBeInstanceOf(UnauthorizedError);
+    await expect(service.deleteAccount(USER, CODE)).rejects.toBeInstanceOf(
+      UnauthorizedError,
+    );
   });
 
-  it("deletes nothing when Redis rejects the job", async () => {
+  it("deletes nothing and keeps the code when Redis rejects the job", async () => {
     mockAdd.mockRejectedValue(new Error("redis down"));
 
-    await expect(
-      service.deleteAccount(USER, { password: "secret" }),
-    ).rejects.toBeInstanceOf(ServiceUnavailableError);
-    expect(prisma.user.deleteMany).not.toHaveBeenCalled();
+    await expect(service.deleteAccount(USER, CODE)).rejects.toBeInstanceOf(
+      ServiceUnavailableError,
+    );
+    expect(emailCodeService.verifyCode).toHaveBeenCalledExactlyOnceWith(
+      1,
+      "ACCOUNT_DELETION",
+      CODE.code,
+      { shouldConsume: false },
+    );
+    expect(emailCodeService.consumeCode).not.toHaveBeenCalled();
+    expect(prisma.user.delete).not.toHaveBeenCalled();
   });
 
   it("deletes nothing when Redis never answers", async () => {
@@ -118,13 +178,13 @@ describe("AccountDeletionService.deleteAccount", () => {
     mockAdd.mockReturnValue(new Promise(() => {}));
 
     const assertion = expect(
-      service.deleteAccount(USER, { password: "secret" }),
+      service.deleteAccount(USER, CODE),
     ).rejects.toBeInstanceOf(ServiceUnavailableError);
     await vi.advanceTimersByTimeAsync(5_000);
     await assertion;
     vi.useRealTimers();
 
-    expect(prisma.user.deleteMany).not.toHaveBeenCalled();
+    expect(prisma.user.delete).not.toHaveBeenCalled();
   });
 });
 

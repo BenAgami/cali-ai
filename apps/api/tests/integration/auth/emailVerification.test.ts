@@ -22,10 +22,7 @@ import {
   confirmEmail,
   sendVerificationCode,
 } from "../helpers/requestSender/emailVerificationRequests";
-import {
-  getMyUser,
-  postMyDeletion,
-} from "../helpers/requestSender/usersRequests";
+import { getMyUser } from "../helpers/requestSender/usersRequests";
 import { listWorkoutPlans } from "../helpers/requestSender/workoutPlansRequests";
 import {
   setupIntegrationTest,
@@ -144,8 +141,8 @@ describe("/api/auth/email-verification", () => {
       expectNotVerified(await listWorkoutPlans(app, refreshed.body.data.token));
     });
 
-    it("lets an unverified user read their profile and log out, but not delete the account", async () => {
-      const { dto, token, refresh } = await register();
+    it("lets an unverified user read their profile and log out", async () => {
+      const { token, refresh } = await register();
 
       const me = await getMyUser(app, token);
       expect(me.status).toBe(StatusCodes.OK);
@@ -153,10 +150,6 @@ describe("/api/auth/email-verification", () => {
       expect(me.body.data).not.toHaveProperty("emailVerifiedAt");
 
       expect((await logoutUser(app, refresh)).status).toBe(StatusCodes.OK);
-
-      expectNotVerified(
-        await postMyDeletion(app, { password: dto.password! }, token),
-      );
     });
   });
 

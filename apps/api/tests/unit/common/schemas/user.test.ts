@@ -1,13 +1,18 @@
 import { deleteAccountSchema } from "@repo/common";
 
 describe("deleteAccountSchema", () => {
-  it("accepts a password that breaks the sign-up strength rules", () => {
-    expect(deleteAccountSchema.safeParse({ password: "weak" }).success).toBe(
+  it("accepts a 6-digit code", () => {
+    expect(deleteAccountSchema.safeParse({ code: "012345" }).success).toBe(
       true,
     );
   });
 
-  it.for([[{ password: "" }], [{}]])("rejects %j", ([body]) => {
+  it.for([
+    [{ password: "SecurePassword123!" }],
+    [{ code: "12345" }],
+    [{ code: "12ab56" }],
+    [{}],
+  ])("rejects %j", ([body]) => {
     expect(deleteAccountSchema.safeParse(body).success).toBe(false);
   });
 });

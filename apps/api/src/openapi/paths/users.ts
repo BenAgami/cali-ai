@@ -12,6 +12,7 @@ import {
   UpdateProfileResponse,
   GoalResponse,
   AvatarUploadUrlResponse,
+  messageResponse,
   successResponse,
   errorResponse,
 } from "../schemas";
@@ -134,9 +135,26 @@ registry.registerPath({
 
 registry.registerPath({
   method: "post",
+  path: "/users/me/deletion/code",
+  tags: ["Users"],
+  summary: "Send a code that confirms deleting the account",
+  description: "Also open to users who haven't verified their email.",
+  security: [bearerAuth],
+  responses: {
+    202: messageResponse("Account deletion code sent"),
+    401: errorResponse("Unauthorized"),
+    429: errorResponse("Cooldown running or daily code limit reached"),
+    500: errorResponse("Internal server error"),
+    503: errorResponse("The code couldn't be sent"),
+  },
+});
+
+registry.registerPath({
+  method: "post",
   path: "/users/me/deletion",
   tags: ["Users"],
-  summary: "Permanently delete the current user's account and data",
+  summary: "Permanently delete the current user's account and data with a code",
+  description: "Also open to users who haven't verified their email.",
   security: [bearerAuth],
   request: {
     body: {
@@ -146,11 +164,12 @@ registry.registerPath({
   },
   responses: {
     204: { description: "Account deleted" },
-    400: errorResponse("Validation error"),
+    400: errorResponse("Validation error, or a wrong, expired or used code"),
     401: errorResponse("Unauthorized"),
-    403: errorResponse("Incorrect password, or email not verified"),
     429: errorResponse("Too many attempts"),
     500: errorResponse("Internal server error"),
-    503: errorResponse("Cleanup queue unavailable; nothing was deleted"),
+    503: errorResponse(
+      "Cleanup queue unavailable; nothing was deleted and the code still works",
+    ),
   },
 });
