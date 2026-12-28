@@ -29,7 +29,7 @@ Imports go one way: `logic` → `schemas` → `constants`. A one-line guard stay
 | File                | Covers                                                                                                      |
 | ------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `auth`              | Login, register, refresh, logout, email verification and password reset inputs; token and session responses |
-| `user`              | Profile update, goal upsert, account deletion; `UserProfile`                                                |
+| `user`              | Profile update, goal upsert, account deletion with a code; `UserProfile`                                    |
 | `bodyMetric`        | Height and weight input and response                                                                        |
 | `exercise`          | `ExerciseSummary`, `ExerciseDetail`, list response                                                          |
 | `workoutPlan`       | Plan create/update inputs, route params, plan and workout run responses                                     |

@@ -77,8 +77,8 @@ last_mapped_at: 2026-12-13
 
 **Sent emails have no per-IP cap:**
 
-- Risk: The only limit on sent emails is per account, `EMAIL_CODE_DAILY_CAP` (default 10 a day). Each request limiter counts its own route, so one IP can register 40 accounts an hour (each signup sends a code) and then spend each account's daily budget through resends, email changes and password resets. A few minutes of that from one IP can use up the Resend free plan's 100 emails a day, and then no new user can verify.
-- Files: `apps/api/src/services/emailCodeService.ts` (`issueCode`, through which every code email passes), `apps/api/src/services/emailVerificationService.ts`, `apps/api/src/services/passwordResetService.ts`, `apps/api/src/middlewares/rateLimiters/`
+- Risk: The only limit on sent emails is per account, `EMAIL_CODE_DAILY_CAP` (default 10 a day). Each request limiter counts its own route, so one IP can register 40 accounts an hour (each signup sends a code) and then spend each account's daily budget through resends, email changes, password resets and account deletion codes. A few minutes of that from one IP can use up the Resend free plan's 100 emails a day, and then no new user can verify.
+- Files: `apps/api/src/services/emailCodeService.ts` (`issueCode`, through which every code email passes), `apps/api/src/services/emailVerificationService.ts`, `apps/api/src/services/passwordResetService.ts`, `apps/api/src/services/accountDeletionService.ts`, `apps/api/src/middlewares/rateLimiters/`
 - Current mitigation: The per-account daily cap and resend cooldown, and the per-route IP limiters on register (10 per 15 minutes), email change (5 per hour) and password reset requests (5 per hour, and 4 per 24 hours for one email).
 - Recommendations: Count sent emails per IP in Redis, shared by every route that issues a code, and refuse to issue one past a small hourly cap (for example 10). This needs the client IP passed down to `issueCode`, and `trust proxy` set first so the IP is real. Add a global daily send cap below the Resend quota as a final safeguard.
 
@@ -259,7 +259,7 @@ last_mapped_at: 2026-12-13
 
 **No account data export:**
 
-- Problem: No export route exists for user data, including biometric pose captures. Account deletion is in place (`POST /api/users/me/deletion`, #78).
+- Problem: No export route exists for user data, including biometric pose captures. Account deletion is in place (`POST /api/users/me/deletion`, #78), confirmed with an emailed code (#91).
 - Blocks: Privacy-notice commitments on data access.
 
 **Store requirements for account deletion are incomplete:**

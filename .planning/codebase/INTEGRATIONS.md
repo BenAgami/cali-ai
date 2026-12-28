@@ -27,7 +27,7 @@ last_mapped_at: 2026-12-13
 - Sends transactional email from `mail.cali-ai.com` through the `EmailTransport` type in `apps/api/src/lib/email/`. Only `resendTransport.ts` imports the `resend` SDK; `FakeTransport` keeps messages in memory for development and tests.
 - `EMAIL_TRANSPORT` selects the transport (default `fake`). Production requires `resend` and `RESEND_API_KEY`.
 - Templates: plain functions in `apps/api/src/lib/email/templates/`, rendered by the worker.
-- One-time codes: `apps/api/src/services/emailCodeService.ts` issues and verifies them, stored as HMAC-SHA256 hashes keyed with `EMAIL_CODE_SECRET` in `EmailCode`. Only the newest code per user and purpose works, even if its email failed. Two separate limits apply per user and purpose over 24 hours: `EMAIL_CODE_DAILY_CAP` (default 10) counts only emails that Resend accepted (`sentAt`), and `EMAIL_CODE_DAILY_MAX_WRONG_GUESSES` (default 50) counts wrong guesses on every code. The cooldown applies to every issued code. A code is never deleted because its email failed. No endpoint uses it yet (#91).
+- One-time codes: `apps/api/src/services/emailCodeService.ts` issues and verifies them, stored as HMAC-SHA256 hashes keyed with `EMAIL_CODE_SECRET` in `EmailCode`. Only the newest code per user and purpose works, even if its email failed. Two separate limits apply per user and purpose over 24 hours: `EMAIL_CODE_DAILY_CAP` (default 10) counts only emails that Resend accepted (`sentAt`), and `EMAIL_CODE_DAILY_MAX_WRONG_GUESSES` (default 50) counts wrong guesses on every code. The cooldown applies to every issued code. A code is never deleted because its email failed. Email verification, password reset and account deletion use it.
 
 **Form pose estimation (on device, no server call):**
 
@@ -102,9 +102,9 @@ last_mapped_at: 2026-12-13
   - Passwords: `bcrypt` (`apps/api/src/services`), stored as `User.passwordHash`
   - Access tokens: JWT signed with `JWT_SECRET` (min 32 chars), lifetime `JWT_EXPIRES_IN` (default `15m`) via `jsonwebtoken`
   - Refresh tokens: lifetime `REFRESH_TOKEN_EXPIRES_IN` (default `7d`), stored server-side in the `RefreshToken` model with reuse detection (integration-tested)
-  - Middleware: `apps/api/src/middlewares/auth/authentication.ts` (`authenticateToken`; also checks that the user still exists and that the token's `sessionVersion` is current), `optionalAuth.ts`, `authorization.ts` (role checks using `Role` from `@repo/db`)
+  - Middleware: `apps/api/src/middlewares/auth/authentication.ts` (`authenticateToken`, and `authenticateAllowingUnverified` for the few routes unverified users need; both also check that the user still exists and that the token's `sessionVersion` is current), `optionalAuth.ts`, `authorization.ts` (role checks using `Role` from `@repo/db`)
   - Rate limiting on auth routes: `apps/api/src/middlewares/rateLimiters/auth.ts` (10 requests per 15 minutes; disabled when `NODE_ENV=test`)
-  - Routes: `apps/api/src/routes/auth.ts`, `apps/api/src/routes/emailVerification.ts`, `apps/api/src/routes/passwordReset.ts`
+  - Routes: `apps/api/src/routes/auth.ts`, `apps/api/src/routes/emailVerification.ts`, `apps/api/src/routes/passwordReset.ts`; account deletion is in `apps/api/src/routes/user.ts`
 - Client-side: tokens stored with `expo-secure-store` in `apps/native/src/api/tokenStore.ts`. The API client (`apps/native/src/api/client.ts`) attaches `Authorization: Bearer` and calls a registered handler on unauthenticated responses.
 
 ## Monitoring & Observability
