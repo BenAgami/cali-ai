@@ -161,7 +161,7 @@ registry.registerPath({
   tags: ["Auth"],
   summary: "Send a password reset code, if the account exists",
   description:
-    "Always returns the same 202 for a valid email, whether or not an account exists. It doesn't confirm that a code was sent: an unknown email, a running cooldown, a reached daily limit and a failed send all look the same.",
+    "Always returns the same 202 for a valid email, whether or not an account exists. It doesn't confirm that a code was sent: an unknown email, a running cooldown, a reached daily limit and a failed send all look the same. A repeat within the cooldown isn't counted towards the request limits.",
   request: {
     body: {
       required: true,
@@ -175,6 +175,7 @@ registry.registerPath({
       "Too many requests from this IP, in total or for this email",
     ),
     500: errorResponse("Internal server error"),
+    503: errorResponse("Emails can't be sent right now, whatever the address"),
   },
 });
 

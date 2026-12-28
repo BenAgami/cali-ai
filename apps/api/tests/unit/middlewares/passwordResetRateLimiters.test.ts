@@ -12,11 +12,17 @@ import {
 } from "../helpers/expressMocks";
 
 vi.mock("../../../src/config/env", () => ({
-  env: { runtimeEnv: "production" },
+  env: {
+    runtimeEnv: "production",
+    emailCode: { ttl: "10m", resendCooldown: "60s" },
+  },
 }));
 
+const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
 
+let perIpLimiter: RequestHandler;
+let repeatMarker: RequestHandler;
 let perEmailLimiter: RequestHandler;
 let wrongCodeLimiter: RequestHandler;
 
@@ -26,8 +32,13 @@ const send = async (
   {
     ip = "203.0.113.1",
     email = "user@example.com",
-    errorCode,
-  }: { ip?: string; email?: string; errorCode?: string } = {},
+    ...locals
+  }: {
+    ip?: string;
+    email?: string;
+    errorCode?: string;
+    isCodeSkipped?: boolean;
+  } = {},
 ): Promise<boolean> => {
   const req = createMockRequest({
     ip,
@@ -36,7 +47,7 @@ const send = async (
   });
   const res = Object.assign(new EventEmitter(), createMockResponse(), {
     setHeader: vi.fn(),
-    locals: { errorCode },
+    locals,
   });
   const next = createMockNext();
 
@@ -66,6 +77,8 @@ beforeEach(async () => {
   vi.useFakeTimers();
   vi.resetModules();
   ({
+    passwordResetRequestRateLimiter: perIpLimiter,
+    passwordResetRepeatMarker: repeatMarker,
     passwordResetRequestPerEmailRateLimiter: perEmailLimiter,
     passwordResetWrongCodeRateLimiter: wrongCodeLimiter,
   } = await import("../../../src/middlewares/rateLimiters"));
@@ -101,6 +114,51 @@ describe("passwordResetRequestPerEmailRateLimiter", () => {
   });
 });
 
+describe("requests that can't have sent a code", () => {
+  it("aren't counted by either request limiter", async () => {
+    for (const limiter of [perIpLimiter, perEmailLimiter]) {
+      const skipped = await sendTimes(10, limiter, { isCodeSkipped: true });
+
+      expect(skipped).not.toContain(false);
+      expect(await sendTimes(4, limiter)).toEqual(FOUR_ALLOWED);
+    }
+  });
+
+  it("don't get past a limit that is used up", async () => {
+    await sendTimes(4, perEmailLimiter);
+
+    expect(await send(perEmailLimiter, { isCodeSkipped: true })).toBe(false);
+  });
+});
+
+describe("passwordResetRepeatMarker", () => {
+  const isMarked = async (email = "user@example.com", ip = "203.0.113.1") => {
+    const req = createMockRequest({
+      ip,
+      body: { email },
+      app: { get: () => false } as never,
+    });
+    const res = createMockResponse();
+    const next = createMockNext();
+
+    await repeatMarker(req, res, next);
+
+    expect(next).toHaveBeenCalledExactlyOnceWith();
+    return res.locals.isCodeSkipped === true;
+  };
+
+  it("marks repeats of one IP and email until the cooldown ends", async () => {
+    expect(await isMarked()).toBe(false);
+    expect(await isMarked("USER@example.com")).toBe(true);
+    expect(await isMarked("other@example.com")).toBe(false);
+    expect(await isMarked(undefined, "203.0.113.2")).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(MINUTE_MS);
+
+    expect(await isMarked()).toBe(false);
+  });
+});
+
 describe("passwordResetWrongCodeRateLimiter", () => {
   it("blocks after four wrong codes", async () => {
     const wrong = { errorCode: API_ERROR_CODES.INVALID_EMAIL_CODE };
@@ -109,6 +167,17 @@ describe("passwordResetWrongCodeRateLimiter", () => {
 
     expect(await send(wrongCodeLimiter)).toBe(false);
     expect(await send(wrongCodeLimiter, { ip: "203.0.113.2" })).toBe(true);
+  });
+
+  it("ends the block after a code's lifetime", async () => {
+    await sendTimes(4, wrongCodeLimiter, {
+      errorCode: API_ERROR_CODES.INVALID_EMAIL_CODE,
+    });
+
+    await vi.advanceTimersByTimeAsync(9 * MINUTE_MS);
+    expect(await send(wrongCodeLimiter)).toBe(false);
+    await vi.advanceTimersByTimeAsync(MINUTE_MS);
+    expect(await send(wrongCodeLimiter)).toBe(true);
   });
 
   it.for([undefined, API_ERROR_CODES.PASSWORD_UNCHANGED, "INTERNAL_ERROR"])(

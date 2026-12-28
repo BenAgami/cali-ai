@@ -29,4 +29,18 @@ describe("requestPasswordReset", () => {
       vi.mocked(passwordResetService.trySendCode).mock.invocationCallOrder[0],
     );
   });
+
+  it("gives a repeat the same response without sending a code", () => {
+    vi.mocked(passwordResetService.trySendCode).mockClear();
+    const res = createMockResponse();
+    res.locals.isCodeSkipped = true;
+
+    requestPasswordReset(
+      createMockRequest({ body: { email: "user@example.com" } }),
+      res,
+    );
+
+    expect(res.status).toHaveBeenCalledWith(StatusCodes.ACCEPTED);
+    expect(passwordResetService.trySendCode).not.toHaveBeenCalled();
+  });
 });

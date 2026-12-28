@@ -1,9 +1,11 @@
 import {
   passwordResetConfirmationRateLimiter,
+  passwordResetRepeatMarker,
   passwordResetRequestPerEmailRateLimiter,
   passwordResetRequestRateLimiter,
   passwordResetWrongCodeRateLimiter,
 } from "../../../src/middlewares/rateLimiters";
+import requireEmailQueue from "../../../src/middlewares/requireEmailQueue";
 
 import {
   loadRoutes,
@@ -35,6 +37,18 @@ describe("password reset routes", () => {
     expect(firstHandlerOf("POST /auth/password-reset/confirm")).toBe(
       passwordResetConfirmationRateLimiter,
     );
+  });
+
+  it("mark repeats only after the limits and the queue check pass", () => {
+    const { handlers } = routes.find(
+      ({ name }) => name === "POST /auth/password-reset/",
+    )!;
+
+    expect(handlers.slice(2, 5)).toEqual([
+      passwordResetRequestPerEmailRateLimiter,
+      requireEmailQueue,
+      passwordResetRepeatMarker,
+    ]);
   });
 
   it("count per email once the body is validated", () => {
