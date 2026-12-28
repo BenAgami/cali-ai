@@ -132,4 +132,4 @@ Edit only the affected lines, and describe the current state, not the history of
 
 ## Releases
 
-One annotated tag and GitHub release per phase, named `v0.N.0` in the order phases merge into `main` (not by phase number). The tag message and release title name the phase: `v0.5.0` / `v0.5.0 — Phase 5: AI Form Analysis`. Stay on `0.x` until the POC is done; never tag `v1` or `phase-N`. A fix released after a phase is `v0.N.1`. Cut a release with `/release`.
+One annotated tag and GitHub release per phase, named `v0.N.0` in the order phases merge into `main` (not by phase number). The tag message and release title name the phase: `v0.5.0` / `v0.5.0 — Phase 5: AI Form Analysis`. Stay on `0.x` until the POC is done; never tag `v1` or `phase-N`. A large piece of work outside the phases can have its own `v0.N.0`, named after what it delivers: `v0.7.0 — Accounts and Email`. A fix released after a phase is `v0.N.1`. Cut a release with `/release`.

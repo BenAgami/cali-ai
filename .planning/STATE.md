@@ -23,7 +23,8 @@ See: .planning/PROJECT.md (updated 2026-03-21)
 
 ## Current Position
 
-Phase: 05.4 (expo-sdk-55-57) — COMPLETE, device-verified and merged in PR #75 (2026-12-16). Not released: `v0.6.0` waits for a tested `preview` build, see `codebase/CONCERNS.md`. The Expo upgrade path is 54 → 55 → 57 → 58; the SDK 58 step is blocked, see Blockers/Concerns.
+Phase: 05.4 (expo-sdk-55-57) — COMPLETE, device-verified and merged in PR #75 (2026-12-16). `v0.6.0` tags that merge commit, whose files still say `0.5.1`. The app still has no tested release build, see `codebase/CONCERNS.md`. The Expo upgrade path is 54 → 55 → 57 → 58; the SDK 58 step is blocked, see Blockers/Concerns.
+After it, outside the phases: email verification, password reset and account deletion (#78, #91; PRs #87, #92, #96, #98, #99, #100), complete on 2026-12-28 and versioned `v0.7.0`. Social sign-in (#77) is not part of it.
 Previous: 05.3 (expo-sdk-54-55) — COMPLETE, device-verified and merged in PR #74 (2026-12-15).
 Before that: 05.2 (fix-pr-review-findings-for-phase-5) — COMPLETE and merged with Phase 5 in PR #53, released as `v0.5.0` (2026-12-13). Follow-up fixes (#54, #55, #58–#63, #65) released as `v0.5.1` (2026-12-14).
 Next: Phase 7 (Progress Tracking). The SDK 58 step waits for a fix in the camera libraries; check again before each new phase. Phase 5.1 (Training Data & Labeling) was removed on 2026-12-14; see Roadmap Evolution.

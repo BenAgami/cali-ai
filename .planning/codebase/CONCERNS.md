@@ -275,7 +275,7 @@ last_mapped_at: 2026-12-13
 **The app has no tested release build:**
 
 - Problem: The `preview` and `production` EAS environments have no `EXPO_PUBLIC_API_BASE_URL`, and `.env` is not in git, so EAS builds do not get it. The app throws at launch without it (checked 2026-12-16). The API is also served only over `http` on the local network, and Android 9 and later block plain `http` in release builds by default.
-- Blocks: Giving the app to users, and the `v0.6.0` release of the Expo SDK 57 upgrade. The `preview` build was deferred on 2026-12-16 (user decision).
+- Blocks: Giving the app to users. The `preview` build was deferred on 2026-12-16, and `v0.6.0` and `v0.7.0` no longer wait for it (user decisions).
 - Fix: Host the API on an `https` address, set the variable with `eas env:set preview --name EXPO_PUBLIC_API_BASE_URL --value <url> --visibility plaintext` (and the same for `production`), then run `eas build --profile preview --platform android`.
 - Test in that build: launch and login, recording a set, a deep link with the app fully closed, and that buttons keep reacting to taps (see `phases/05.4-expo-sdk-55-57/05.4-VERIFICATION.md`).
 
