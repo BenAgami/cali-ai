@@ -153,6 +153,7 @@ export class EmailVerificationService {
 
         await emailCodeService.invalidateCodes(tx, userId, PURPOSE);
         await emailCodeService.invalidateCodes(tx, userId, "PASSWORD_RESET");
+        await emailCodeService.invalidateCodes(tx, userId, "ACCOUNT_DELETION");
       });
     } catch (error) {
       if (

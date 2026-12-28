@@ -10,25 +10,78 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import SupportContact from "@src/components/SupportContact";
 import {
   DELETE_ACCOUNT_INTRO,
   DELETE_ACCOUNT_REMINDERS_NOTE,
+  DELETE_ACCOUNT_WRONG_EMAIL_NOTE,
   DELETED_DATA_ITEMS,
 } from "@src/constants/accountDeletionMessages";
+import {
+  EMAIL_CODE_INPUT_PROPS,
+  EMAIL_CODE_TEXT_INPUT_PROPS,
+} from "@src/constants/emailCode";
 import { useTheme } from "@src/context/ThemeContext";
 import { useDeleteAccount } from "@src/hooks/useDeleteAccount";
 import { baseColors } from "@src/theme/colors";
 
+type ActionButtonProps = {
+  label: string;
+  color: string;
+  isLoading: boolean;
+  isDisabled: boolean;
+  onPress: () => void;
+};
+
+const ActionButton: React.FC<ActionButtonProps> = ({
+  label,
+  color,
+  isLoading,
+  isDisabled,
+  onPress,
+}) => (
+  <Pressable
+    style={({ pressed }) => [
+      styles.button,
+      { backgroundColor: color, opacity: pressed || isDisabled ? 0.6 : 1 },
+    ]}
+    onPress={onPress}
+    disabled={isDisabled}
+    accessibilityRole="button"
+    accessibilityLabel={label}
+  >
+    {isLoading ? (
+      <ActivityIndicator color={baseColors.white} />
+    ) : (
+      <Text style={styles.buttonText}>{label}</Text>
+    )}
+  </Pressable>
+);
+
 const DeleteAccountForm: React.FC = () => {
   const { colors } = useTheme();
   const {
-    password,
+    address,
+    canChangeEmail,
+    code,
     error,
+    isBusy,
+    isSending,
     isDeleting,
+    hasSentCode,
+    secondsUntilResend,
+    canSendCode,
     canDelete,
-    handlePasswordChange,
+    handleCodeChange,
+    handleSendCode,
     handleDelete,
   } = useDeleteAccount();
+
+  const errorText = error ? (
+    <Text style={styles.error} accessibilityRole="alert">
+      {error}
+    </Text>
+  ) : null;
 
   return (
     <SafeAreaView
@@ -60,50 +113,72 @@ const DeleteAccountForm: React.FC = () => {
         </Text>
 
         <Text style={[styles.label, { color: colors.text }]}>
-          Enter your password to confirm
+          {hasSentCode
+            ? `Enter the 6-digit code we sent to ${address}`
+            : `To confirm, we'll email a 6-digit code to ${address}`}
         </Text>
-        <TextInput
-          style={[
-            styles.input,
-            {
-              backgroundColor: colors.surface,
-              color: colors.text,
-              borderColor: colors.text + "33",
-            },
-          ]}
-          value={password}
-          onChangeText={handlePasswordChange}
-          editable={!isDeleting}
-          secureTextEntry
-          autoCapitalize="none"
-          autoCorrect={false}
-          autoComplete="current-password"
-          accessibilityLabel="Password"
-        />
-        {error ? (
-          <Text style={styles.error} accessibilityRole="alert">
-            {error}
+        {canChangeEmail ? (
+          <Text style={[styles.note, { color: colors.text }]}>
+            {DELETE_ACCOUNT_WRONG_EMAIL_NOTE}
           </Text>
         ) : null}
 
-        <Pressable
-          style={({ pressed }) => [
-            styles.deleteButton,
-            { opacity: pressed || !canDelete ? 0.6 : 1 },
-          ]}
-          onPress={() => {
-            void handleDelete();
-          }}
-          disabled={!canDelete}
-          accessibilityRole="button"
-          accessibilityLabel="Delete my account"
-        >
-          {isDeleting ? (
-            <ActivityIndicator color={baseColors.white} />
-          ) : (
-            <Text style={styles.deleteButtonText}>Delete my account</Text>
-          )}
-        </Pressable>
+        {hasSentCode ? (
+          <>
+            <TextInput
+              {...EMAIL_CODE_TEXT_INPUT_PROPS}
+              style={[
+                styles.input,
+                {
+                  backgroundColor: colors.surface,
+                  color: colors.text,
+                  borderColor: colors.text + "33",
+                },
+              ]}
+              placeholderTextColor={colors.text + "66"}
+              value={code}
+              onChangeText={handleCodeChange}
+              editable={!isBusy}
+              accessibilityLabel={EMAIL_CODE_INPUT_PROPS.label}
+            />
+            {errorText}
+            <Pressable
+              style={({ pressed }) => [
+                styles.resendButton,
+                { opacity: pressed || !canSendCode ? 0.6 : 1 },
+              ]}
+              onPress={() => void handleSendCode()}
+              disabled={!canSendCode}
+              accessibilityRole="button"
+            >
+              <Text style={styles.resendText}>
+                {secondsUntilResend > 0
+                  ? `Resend code in ${secondsUntilResend}s`
+                  : "Resend code"}
+              </Text>
+            </Pressable>
+            <SupportContact />
+            <ActionButton
+              label="Delete my account"
+              color={baseColors.red}
+              isLoading={isDeleting}
+              isDisabled={!canDelete}
+              onPress={() => void handleDelete()}
+            />
+          </>
+        ) : (
+          <>
+            {errorText}
+            <ActionButton
+              label="Email me a code"
+              color={baseColors.blue}
+              isLoading={isSending}
+              isDisabled={!canSendCode}
+              onPress={() => void handleSendCode()}
+            />
+            {error ? <SupportContact /> : null}
+          </>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -119,6 +194,7 @@ const styles = StyleSheet.create({
   cardTitle: { fontSize: 15, fontWeight: "600", marginBottom: 8 },
   body: { fontSize: 15, lineHeight: 22 },
   label: { fontSize: 14, fontWeight: "600", marginTop: 24, marginBottom: 8 },
+  note: { fontSize: 14, lineHeight: 20, marginBottom: 8 },
   input: {
     borderWidth: 1,
     borderRadius: 8,
@@ -127,14 +203,15 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   error: { marginTop: 6, color: baseColors.red, fontSize: 13 },
-  deleteButton: {
+  resendButton: { paddingVertical: 12, alignSelf: "flex-start" },
+  resendText: { color: baseColors.blue, fontSize: 15, fontWeight: "500" },
+  button: {
     marginTop: 24,
     borderRadius: 12,
     paddingVertical: 16,
     alignItems: "center",
-    backgroundColor: baseColors.red,
   },
-  deleteButtonText: {
+  buttonText: {
     color: baseColors.white,
     fontSize: 16,
     fontWeight: "600",

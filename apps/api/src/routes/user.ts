@@ -23,6 +23,7 @@ import {
   createMyGoal,
   saveMyBodyMetrics,
   recordMyAiConsent,
+  sendAccountDeletionCode,
   deleteMyAccount,
 } from "../controllers/user";
 
@@ -85,12 +86,22 @@ router.post(
 );
 
 /**
+ * POST /me/deletion/code
+ * Email a code that confirms deleting the account
+ */
+router.post(
+  "/me/deletion/code",
+  authenticateAllowingUnverified,
+  sendAccountDeletionCode,
+);
+
+/**
  * POST /me/deletion
  * Permanently delete the current user's account (a POST because it has a body)
  */
 router.post(
   "/me/deletion",
-  authenticateToken,
+  authenticateAllowingUnverified,
   accountDeletionRateLimiter,
   validateSchema(z.object({ body: deleteAccountSchema })),
   deleteMyAccount,

@@ -16,6 +16,7 @@ export const USER_ROUTES = {
   bodyMetrics: "/api/users/me/body-metrics",
   aiConsent: "/api/users/me/ai-consent",
   deletion: "/api/users/me/deletion",
+  deletionCode: "/api/users/me/deletion/code",
 } as const;
 
 export const EXERCISE_ROUTES = {

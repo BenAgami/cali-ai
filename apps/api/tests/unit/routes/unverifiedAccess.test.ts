@@ -25,6 +25,8 @@ const ALLOWED_WHILE_UNVERIFIED = [
   "PATCH /auth/email-verification/email",
   "POST /auth/email-verification/",
   "POST /auth/email-verification/confirm",
+  "POST /users/me/deletion",
+  "POST /users/me/deletion/code",
 ];
 
 const namesUsing = (routes: MountedRoute[], middleware: unknown) =>

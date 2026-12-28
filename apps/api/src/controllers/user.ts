@@ -125,6 +125,22 @@ export const recordMyAiConsent = async (req: Request, res: Response) => {
 };
 
 /**
+ * Email the current user a code that confirms deleting their account
+ * @route POST /api/users/me/deletion/code
+ */
+export const sendAccountDeletionCode = async (req: Request, res: Response) => {
+  const userUuid = requireUserUuid(req, res);
+  if (!userUuid) return;
+
+  await accountDeletionService.sendCode(userUuid);
+
+  res.status(StatusCodes.ACCEPTED).json({
+    success: true,
+    message: "Account deletion code sent",
+  });
+};
+
+/**
  * Permanently delete the current user's account
  * @route POST /api/users/me/deletion
  */

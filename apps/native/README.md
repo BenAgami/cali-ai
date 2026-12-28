@@ -43,7 +43,7 @@ You need a **new build** after changing anything native: a package with native c
 
 ```
 app/                screens; each file is a route
-├── (auth)/         login, register, email verification and password reset
+├── (auth)/         login, register, email verification, password reset and deleting an unverified account
 └── (main)/         everything behind login
     └── (tabs)/     home, workouts and settings
 src/

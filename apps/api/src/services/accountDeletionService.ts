@@ -5,27 +5,41 @@ import {
   ListObjectsV2Command,
   type ListObjectsV2CommandOutput,
 } from "@aws-sdk/client-s3";
-import bcrypt from "bcrypt";
 
-import { API_ERROR_CODES, type DeleteAccountValues } from "@repo/common";
+import type { DeleteAccountValues } from "@repo/common";
 import { getPrismaClient } from "@repo/db";
 
 import { env } from "../config/env";
-import {
-  ForbiddenError,
-  ServiceUnavailableError,
-  UnauthorizedError,
-} from "../errors";
+import { ServiceUnavailableError, UnauthorizedError } from "../errors";
 import { logger } from "../lib/logger";
-import { ACCOUNT_CLEANUP_JOB_NAME, accountCleanupQueue } from "../lib/queues";
+import {
+  ACCOUNT_CLEANUP_JOB_NAME,
+  SEND_EMAIL_JOB_NAME,
+  accountCleanupQueue,
+  emailQueue,
+} from "../lib/queues";
 import { r2Client } from "../lib/r2";
 import { avatarKeyPrefix } from "../utils/avatarKeyPrefix";
 import { enqueueJob } from "../utils/enqueueJob";
+import { getUserIdByUuid } from "../utils/getUserIdByUuid";
+import { lockUserRow } from "../utils/lockUserRow";
 import { toError } from "../utils/toError";
+
+import emailCodeService from "./emailCodeService";
+
+const PURPOSE = "ACCOUNT_DELETION";
+
+/** Must stay below the app's timeout for this request. */
+const DELETION_TIMEOUT_MS = 20_000;
 
 export class AccountDeletionService {
   private get prisma() {
     return getPrismaClient();
+  }
+
+  async sendCode(userUuid: string): Promise<void> {
+    const userId = await getUserIdByUuid(this.prisma, userUuid);
+    await emailCodeService.issueCode(userId, PURPOSE);
   }
 
   /**
@@ -34,26 +48,30 @@ export class AccountDeletionService {
    */
   async deleteAccount(
     userUuid: string,
-    { password }: DeleteAccountValues,
+    { code }: DeleteAccountValues,
   ): Promise<void> {
     const user = await this.prisma.user.findUnique({
       where: { uuid: userUuid },
-      select: { passwordHash: true },
+      select: { id: true, email: true },
     });
     if (!user) throw new UnauthorizedError("Invalid token");
 
-    const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
-    if (!isPasswordValid) {
-      throw new ForbiddenError(
-        "Incorrect password",
-        API_ERROR_CODES.INCORRECT_PASSWORD,
-      );
-    }
-
+    await emailCodeService.verifyCode(user.id, PURPOSE, code, {
+      shouldConsume: false,
+    });
     await this.enqueueCleanup(userUuid);
-    await this.prisma.user.deleteMany({ where: { uuid: userUuid } });
 
+    await this.prisma.$transaction(
+      async (tx) => {
+        await lockUserRow(tx, user.id);
+        await emailCodeService.consumeCode(tx, user.id, PURPOSE, code);
+        await tx.user.delete({ where: { id: user.id } });
+      },
+      { timeout: DELETION_TIMEOUT_MS },
+    );
     logger.info({ userUuid }, "Account deleted");
+
+    await this.trySendDeletedNotice(userUuid, user.email);
   }
 
   /** Deletes every file the user uploaded; throws if any of them remains. */
@@ -111,6 +129,25 @@ export class AccountDeletionService {
       );
       throw new ServiceUnavailableError(
         "Account deletion is unavailable, please retry shortly",
+      );
+    }
+  }
+
+  private async trySendDeletedNotice(
+    userUuid: string,
+    email: string,
+  ): Promise<void> {
+    try {
+      await enqueueJob(
+        emailQueue,
+        SEND_EMAIL_JOB_NAME,
+        { to: email, template: "account-deleted", variables: {} },
+        `email-${randomUUID()}`,
+      );
+    } catch (error) {
+      logger.error(
+        { err: toError(error), userUuid },
+        "Failed to enqueue the account deleted notice",
       );
     }
   }

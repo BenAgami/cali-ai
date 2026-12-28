@@ -1,6 +1,6 @@
 import React from "react";
 
-import { Redirect } from "expo-router";
+import { Redirect, router } from "expo-router";
 
 import { changeEmailSchema, type ChangeEmailValues } from "@repo/common";
 import { AuthInput } from "@repo/ui";
@@ -49,11 +49,18 @@ const VerifyEmailScreen: React.FC = () => {
       }
       error={verification.error}
       footer={
-        <LinkButton
-          label="Log out"
-          onPress={() => void handleSignOut()}
-          isDisabled={isSigningOut}
-        />
+        <>
+          <LinkButton
+            label="Log out"
+            onPress={() => void handleSignOut()}
+            isDisabled={isSigningOut}
+          />
+          <LinkButton
+            label="Delete account"
+            onPress={() => router.push("/delete-unverified-account")}
+            isDisabled={isBusy || isSigningOut}
+          />
+        </>
       }
     >
       {verification.isEditingEmail ? (

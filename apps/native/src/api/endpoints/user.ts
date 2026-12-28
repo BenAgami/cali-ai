@@ -48,6 +48,9 @@ export const userApi = {
   acceptAiConsent: (): Promise<void> =>
     apiClient.post(USER_ROUTES.aiConsent, { version: AI_CONSENT_VERSION }),
 
+  sendDeletionCode: (): Promise<void> =>
+    apiClient.post(USER_ROUTES.deletionCode, {}),
+
   deleteAccount: (data: DeleteAccountValues): Promise<void> =>
     apiClient.post(USER_ROUTES.deletion, data, {
       timeoutMs: DELETE_ACCOUNT_TIMEOUT_MS,
