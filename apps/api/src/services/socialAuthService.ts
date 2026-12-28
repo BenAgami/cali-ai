@@ -94,22 +94,25 @@ class SocialAuthService {
     const username = await generateUniqueUsername(emailName);
 
     try {
-      const user = await this.prisma.user.create({
-        data: {
-          email,
-          username,
-          fullName: identity.name ?? emailName,
-          emailVerifiedAt: new Date(),
-          identities: {
-            create: {
-              provider: identity.provider,
-              providerUserId: identity.providerUserId,
+      // Together, so a retry after a failure still counts as a new user.
+      return await this.prisma.$transaction(async (tx) => {
+        const user = await tx.user.create({
+          data: {
+            email,
+            username,
+            fullName: identity.name ?? emailName,
+            emailVerifiedAt: new Date(),
+            identities: {
+              create: {
+                provider: identity.provider,
+                providerUserId: identity.providerUserId,
+              },
             },
           },
-        },
-        select: SESSION_USER_SELECT,
+          select: SESSION_USER_SELECT,
+        });
+        return this.startSession(user, true, tx);
       });
-      return await this.startSession(user, true);
     } catch (error) {
       if (
         !isPrismaKnownRequestError(error) ||
@@ -162,8 +165,9 @@ class SocialAuthService {
   private async startSession(
     user: Prisma.UserGetPayload<{ select: typeof SESSION_USER_SELECT }>,
     isNewUser: boolean,
+    tx?: Prisma.TransactionClient,
   ) {
-    const session = await sessionService.createSession(user);
+    const session = await sessionService.createSession(user, tx);
     return { ...session, isNewUser };
   }
 

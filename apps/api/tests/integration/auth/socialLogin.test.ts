@@ -12,6 +12,7 @@ import { emailQueue } from "../../../src/lib/queues";
 import { redisConnection } from "../../../src/lib/redis";
 import emailCodeService from "../../../src/services/emailCodeService";
 import passwordResetService from "../../../src/services/passwordResetService";
+import refreshTokenService from "../../../src/services/refreshTokenService";
 
 import {
   createIdTokenIssuer,
@@ -288,6 +289,20 @@ describe("POST /api/auth/social", () => {
     await expect(
       prisma.user.findUniqueOrThrow({ where: { id } }),
     ).resolves.toMatchObject({ passwordHash: null });
+  });
+
+  it("still reports a new user after a sign-up that failed midway", async () => {
+    const claims = { sub: "retry-1", email: "retry1@example.com" };
+    vi.spyOn(refreshTokenService, "createRefreshToken").mockRejectedValueOnce(
+      new Error("connection lost"),
+    );
+
+    const failed = await signIn(claims);
+    const retried = await signIn(claims);
+
+    expect(failed.status).toBe(StatusCodes.INTERNAL_SERVER_ERROR);
+    expect(retried.status).toBe(StatusCodes.OK);
+    expect(retried.body.data.isNewUser).toBe(true);
   });
 
   it("returns 400 for an unknown provider", async () => {
