@@ -2,10 +2,10 @@ model User {
   id   Int    @id @default(autoincrement())
   uuid String @unique @default(dbgenerated("uuidv7()")) @db.Uuid
 
-  email        String @unique
-  username     String @unique
-  fullName     String @map("full_name")
-  passwordHash String @map("password_hash")
+  email        String  @unique
+  username     String  @unique
+  fullName     String  @map("full_name")
+  passwordHash String? @map("password_hash")
 
   emailVerifiedAt DateTime? @map("email_verified_at")
 
@@ -30,6 +30,7 @@ model User {
   workoutPlans       WorkoutPlan[]
   workoutRuns        WorkoutRun[]
   refreshTokens      RefreshToken[]
+  identities         UserIdentity[]
   workoutGenerations WorkoutGeneration[]
   emailCodes         EmailCode[]
 
