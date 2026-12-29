@@ -46,3 +46,49 @@ describe("email length", () => {
     expect(isAccepted(emailOfLength(255))).toBe(false);
   });
 });
+
+describe("login password", () => {
+  it("only has to be filled in", () => {
+    expect(isAccepted.login("x")).toBe(true);
+    expect(isAccepted.login("")).toBe(false);
+  });
+});
+
+describe("full name", () => {
+  const parseName = (name: string) => registerSchema.shape.name.safeParse(name);
+
+  it.for([
+    "Ben",
+    "Ben Levi",
+    "Jean-Luc Picard",
+    "Sinéad O'Connor",
+    "Sinéad O’Connor",
+    "Zoe\u0308 Kravitz",
+    "בן לוי",
+    "ג׳ורג׳ בן־דוד",
+    "Мария Иванова",
+    "محمد علي",
+    "علی‌رضا",
+    "王小明",
+    "प्रिया शर्मा",
+  ])("accepts %j", (name) => {
+    expect(parseName(name).success).toBe(true);
+  });
+
+  it.for([
+    "",
+    "   ",
+    "-",
+    "'",
+    "Ben1",
+    "ben@example.com",
+    "<b>Ben</b>",
+    "Ben 😀",
+  ])("rejects %j", (name) => {
+    expect(parseName(name).success).toBe(false);
+  });
+
+  it("removes spaces around the name", () => {
+    expect(parseName("  Ben Levi ").data).toBe("Ben Levi");
+  });
+});
