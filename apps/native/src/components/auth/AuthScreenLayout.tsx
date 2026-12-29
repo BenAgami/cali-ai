@@ -24,9 +24,6 @@ import { controlSize, radius, spacing, typography } from "@src/theme/tokens";
 const DESIGN_WIDTH = 412;
 const DESIGN_HEIGHT = 892;
 
-/** Leaves room for the back button only, so the form fits above the keyboard. */
-const CONTENT_TOP_WITH_KEYBOARD = 96;
-
 /** How far the picture reaches below the top of the title. */
 const PICTURE_OVERLAP = 12;
 
@@ -57,8 +54,11 @@ const AuthScreenLayout: React.FC<AuthScreenLayoutProps> = ({
   const insets = useSafeAreaInsets();
   const isKeyboardVisible = useIsKeyboardVisible();
 
+  const backTop = insets.top + spacing.sm;
+  /** Leaves room for the back button only, so the form fits above the keyboard. */
+  const topWithKeyboard = backTop + controlSize.touchTarget + spacing.md;
   const top = isKeyboardVisible
-    ? CONTENT_TOP_WITH_KEYBOARD
+    ? topWithKeyboard
     : contentTop * Math.min(1, height / DESIGN_HEIGHT);
   const pictureWidth = Math.max(DESIGN_WIDTH, width);
 
@@ -126,7 +126,7 @@ const AuthScreenLayout: React.FC<AuthScreenLayoutProps> = ({
           style={[
             styles.back,
             {
-              top: insets.top + spacing.sm,
+              top: backTop,
               backgroundColor: tokens.backButton,
             },
           ]}
