@@ -1,5 +1,11 @@
-import React, { useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import React, { useRef, useState } from "react";
+import {
+  StyleSheet,
+  Text,
+  TextInput,
+  type TextInputSelectionChangeEvent,
+  View,
+} from "react-native";
 
 import { EMAIL_CODE_LENGTH } from "@repo/common";
 
@@ -32,6 +38,18 @@ const CodeInput: React.FC<CodeInputProps> = ({
 }) => {
   const { currentTheme, tokens } = useTheme();
   const [isFocused, setIsFocused] = useState(false);
+  const inputRef = useRef<TextInput>(null);
+
+  /**
+   * A tap on an earlier slot would move the hidden cursor there. A selected
+   * range is left alone, so a pasted code can replace the typed digits.
+   */
+  const keepCursorAtEnd = ({ nativeEvent }: TextInputSelectionChangeEvent) => {
+    const { start, end } = nativeEvent.selection;
+    if (start === end && end < value.length) {
+      inputRef.current?.setSelection(value.length, value.length);
+    }
+  };
 
   const getBorder = (index: number) => {
     if (error) return { borderWidth: 2, borderColor: tokens.error };
@@ -68,11 +86,13 @@ const CodeInput: React.FC<CodeInputProps> = ({
           ))}
         </View>
         <TextInput
+          ref={inputRef}
           {...EMAIL_CODE_TEXT_INPUT_PROPS}
           placeholder=""
           style={styles.input}
           value={value}
           onChangeText={(text) => onChangeCode(toEmailCodeInput(text))}
+          onSelectionChange={keepCursorAtEnd}
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
           autoFocus={shouldAutoFocus}
