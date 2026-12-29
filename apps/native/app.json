@@ -81,34 +81,11 @@
       [
         "expo-font",
         {
-          "android": {
-            "fonts": [
-              {
-                "fontFamily": "Instrument Sans",
-                "fontDefinitions": [
-                  {
-                    "path": "./assets/fonts/InstrumentSans-Regular.ttf",
-                    "weight": 400
-                  },
-                  {
-                    "path": "./assets/fonts/InstrumentSans-Medium.ttf",
-                    "weight": 500
-                  },
-                  {
-                    "path": "./assets/fonts/InstrumentSans-SemiBold.ttf",
-                    "weight": 600
-                  }
-                ]
-              }
-            ]
-          },
-          "ios": {
-            "fonts": [
-              "./assets/fonts/InstrumentSans-Regular.ttf",
-              "./assets/fonts/InstrumentSans-Medium.ttf",
-              "./assets/fonts/InstrumentSans-SemiBold.ttf"
-            ]
-          }
+          "fonts": [
+            "./assets/fonts/InstrumentSans-Regular.ttf",
+            "./assets/fonts/InstrumentSans-Medium.ttf",
+            "./assets/fonts/InstrumentSans-SemiBold.ttf"
+          ]
         }
       ]
     ]

@@ -114,11 +114,13 @@ export const controlSize = {
   codeSlot: 62,
 } as const;
 
-const FONT_FAMILY = "Instrument Sans";
-
-const regular = { fontFamily: FONT_FAMILY, fontWeight: "400" } as const;
-const medium = { fontFamily: FONT_FAMILY, fontWeight: "500" } as const;
-const semiBold = { fontFamily: FONT_FAMILY, fontWeight: "600" } as const;
+/**
+ * Each weight is its own family, named after its file. Don't add `fontWeight`:
+ * before Android 9, only normal and bold work within one family.
+ */
+const regular = { fontFamily: "InstrumentSans-Regular" } as const;
+const medium = { fontFamily: "InstrumentSans-Medium" } as const;
+const semiBold = { fontFamily: "InstrumentSans-SemiBold" } as const;
 
 export const typography = {
   title: { ...semiBold, fontSize: 36, lineHeight: 40, letterSpacing: -1.26 },
