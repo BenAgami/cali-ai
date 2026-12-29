@@ -21,17 +21,17 @@ const WELCOME_SPLASH_LIMIT_MS = 1500;
 
 /** Keeps the splash screen until the first screen has something to show. */
 const useSplashScreen = () => {
-  const { isLoading, hasSignedInBefore } = useAuth();
+  const { isLoading, token } = useAuth();
 
   useEffect(() => {
     if (isLoading) return;
-    if (hasSignedInBefore) {
+    if (token) {
       SplashScreen.hide();
       return;
     }
     const timer = setTimeout(SplashScreen.hide, WELCOME_SPLASH_LIMIT_MS);
     return () => clearTimeout(timer);
-  }, [isLoading, hasSignedInBefore]);
+  }, [isLoading, token]);
 };
 
 /** Gives the navigation headers and tab bar the theme of the app. */

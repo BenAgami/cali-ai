@@ -93,7 +93,7 @@ decided before launch. If the answer is opt-in:
 
 ## 2.1 Authentication
 
-- Welcome screen, shown on a new phone and after deleting an account. A phone that has signed in before starts at Login
+- Welcome screen, shown first whenever nobody is signed in, including after logging out or deleting an account
 - Register
 - Login
 - Sign-up and login with Google. It never links to an existing password account with the same email; the user is told to log in with their password

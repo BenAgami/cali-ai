@@ -71,7 +71,7 @@ Import with `@src/*` and `@assets/*` instead of long relative paths.
 - **API types come from [`@repo/common`](../../packages/common/README.md).** Don't re-declare them here.
 - **Theme colours come from `useTheme()`**, so screens work in light and dark mode. The theme follows the phone until the user picks one in Settings. New screens use `tokens` and the scales in `src/theme/tokens.ts`; `colors` is for screens built before the redesign.
 - **Auth pictures and videos come from `src/media/authMedia.ts`**, never straight from `assets/auth/`. Together they may take up to 600 KB; `yarn media:check` at the repo root checks this, and CI runs it.
-- **Screens under `(main)` need a login.** Its layout redirects to the login screen (or to Welcome, if nobody has signed in on this phone since the last account was deleted), or to `verify-email` once the API answers `EMAIL_NOT_VERIFIED`.
+- **Screens under `(main)` need a login.** Its layout redirects to Welcome, or to `verify-email` once the API answers `EMAIL_NOT_VERIFIED`.
 
 ## Checking your work
 

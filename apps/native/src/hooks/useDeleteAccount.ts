@@ -63,10 +63,7 @@ export const useDeleteAccount = () => {
         isOutcomeUnknown.current &&
         hasStatus(err, StatusCodes.UNAUTHORIZED)
       ) {
-        await endSession({
-          shouldCancelReminders: true,
-          shouldForgetSignIn: true,
-        });
+        await endSession({ shouldCancelReminders: true });
         return;
       }
       onError(err);
@@ -107,10 +104,7 @@ export const useDeleteAccount = () => {
       "delete",
       async () => {
         await userApi.deleteAccount({ code });
-        await endSession({
-          shouldCancelReminders: true,
-          shouldForgetSignIn: true,
-        });
+        await endSession({ shouldCancelReminders: true });
       },
       (err) => {
         if (hasStatus(err, NO_RESPONSE_STATUS)) isOutcomeUnknown.current = true;
