@@ -64,7 +64,11 @@
           "resizeMode": "contain",
           "backgroundColor": "#ffffff",
           "imageWidth": 200,
-          "enableFullScreenImage_legacy": true
+          "enableFullScreenImage_legacy": true,
+          "dark": {
+            "image": "./assets/splash.png",
+            "backgroundColor": "#0F1012"
+          }
         }
       ]
     ]
