@@ -1,43 +1,40 @@
 import { useState } from "react";
-import { router, useLocalSearchParams } from "expo-router";
 import { StatusCodes } from "http-status-codes";
-
-import { useAuth } from "@src/context/AuthContext";
-import { authApi, ApiError } from "@src/api";
-import { GENERIC_ERROR_MESSAGE } from "@src/constants/messages";
 
 import type { LoginValues } from "@repo/common";
 
+import { ApiError, authApi } from "@src/api";
+import { WRONG_LOGIN_DETAILS_MESSAGE } from "@src/constants/authMessages";
+import { useEnterApp } from "@src/hooks/useEnterApp";
+import type { FormMessage } from "@src/types/form";
+import { toAuthFormMessage } from "@src/utils/authErrors";
+
+const toLoginMessage = (error: unknown): FormMessage =>
+  error instanceof ApiError && error.status === Number(StatusCodes.UNAUTHORIZED)
+    ? WRONG_LOGIN_DETAILS_MESSAGE
+    : toAuthFormMessage(error);
+
 export const useLogin = () => {
-  const { startSession } = useAuth();
-  const [error, setError] = useState<string | null>(null);
-  const { returnTo } = useLocalSearchParams<{ returnTo?: string }>();
+  const enterApp = useEnterApp();
+  const [message, setMessage] = useState<FormMessage | null>(null);
+  const [isBusy, setIsBusy] = useState(false);
 
   const handleSignIn = async (data: LoginValues) => {
-    setError(null);
+    setMessage(null);
+    setIsBusy(true);
     try {
-      const result = await authApi.login(data);
-      await startSession(result);
-      const destination = returnTo?.startsWith("/") ? returnTo : "/";
-      if (!result.user.isEmailVerified) {
-        router.replace({
-          pathname: "/verify-email",
-          params: { returnTo: destination },
-        });
-        return;
-      }
-      router.replace(destination);
-    } catch (err) {
-      if (
-        err instanceof ApiError &&
-        err.status === Number(StatusCodes.UNAUTHORIZED)
-      ) {
-        setError("Invalid email or password.");
-      } else {
-        setError(GENERIC_ERROR_MESSAGE);
-      }
+      await enterApp(await authApi.login(data), { isNewUser: false });
+    } catch (error) {
+      setMessage(toLoginMessage(error));
+    } finally {
+      setIsBusy(false);
     }
   };
 
-  return { handleSignIn, error };
+  return {
+    handleSignIn,
+    isBusy,
+    message,
+    clearMessage: () => setMessage(null),
+  };
 };

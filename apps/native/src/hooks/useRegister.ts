@@ -1,38 +1,42 @@
 import { useState } from "react";
-import { router, useLocalSearchParams } from "expo-router";
-import { StatusCodes } from "http-status-codes";
 
-import { useAuth } from "@src/context/AuthContext";
-import { authApi, ApiError } from "@src/api";
-import { GENERIC_ERROR_MESSAGE } from "@src/constants/messages";
-import type { RegisterValues } from "@repo/common";
+import { API_ERROR_CODES, type RegisterValues } from "@repo/common";
+
+import { ApiError, authApi } from "@src/api";
+import { EMAIL_TAKEN_FIELD_ERROR } from "@src/constants/authMessages";
+import { useEnterApp } from "@src/hooks/useEnterApp";
+import type { FormMessage } from "@src/types/form";
+import { toAuthFormMessage } from "@src/utils/authErrors";
 
 export const useRegister = () => {
-  const { startSession } = useAuth();
-  const [error, setError] = useState<string | null>(null);
-  const { returnTo } = useLocalSearchParams<{ returnTo?: string }>();
+  const enterApp = useEnterApp();
+  const [message, setMessage] = useState<FormMessage | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [isBusy, setIsBusy] = useState(false);
+
+  const clearErrors = () => {
+    setMessage(null);
+    setEmailError(null);
+  };
 
   const handleSignUp = async (data: RegisterValues) => {
-    setError(null);
+    clearErrors();
+    setIsBusy(true);
     try {
-      const result = await authApi.register(data);
-      await startSession(result);
-      const destination = returnTo?.startsWith("/") ? returnTo : "/";
-      router.replace({
-        pathname: "/verify-email",
-        params: { returnTo: destination, isNewUser: "true" },
-      });
-    } catch (err) {
+      await enterApp(await authApi.register(data), { isNewUser: true });
+    } catch (error) {
       if (
-        err instanceof ApiError &&
-        err.status === Number(StatusCodes.CONFLICT)
+        error instanceof ApiError &&
+        error.code === API_ERROR_CODES.EMAIL_TAKEN
       ) {
-        setError("An account with this email already exists.");
+        setEmailError(EMAIL_TAKEN_FIELD_ERROR);
       } else {
-        setError(GENERIC_ERROR_MESSAGE);
+        setMessage(toAuthFormMessage(error));
       }
+    } finally {
+      setIsBusy(false);
     }
   };
 
-  return { handleSignUp, error };
+  return { handleSignUp, isBusy, message, emailError, clearErrors };
 };
