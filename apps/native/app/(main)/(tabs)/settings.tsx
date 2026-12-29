@@ -115,6 +115,14 @@ const Settings: React.FC = () => {
                       Google nonce check
                     </Text>
                   </Pressable>
+                  <Pressable
+                    style={styles.linkRow}
+                    onPress={() => {
+                      router.push("/dev-auth-components");
+                    }}
+                  >
+                    <Text style={{ color: colors.text }}>Auth components</Text>
+                  </Pressable>
                 </View>
               </View>
             ) : null}
