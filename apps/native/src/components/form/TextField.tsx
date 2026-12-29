@@ -10,7 +10,13 @@ import {
 
 import FieldError from "@src/components/form/FieldError";
 import { useTheme } from "@src/context/ThemeContext";
-import { controlSize, radius, spacing, typography } from "@src/theme/tokens";
+import {
+  controlSize,
+  INVISIBLE_TEXT,
+  radius,
+  spacing,
+  typography,
+} from "@src/theme/tokens";
 
 export type TextFieldProps = Omit<
   TextInputProps,
@@ -20,6 +26,11 @@ export type TextFieldProps = Omit<
   error?: string;
   /** Hides the text and adds a button that shows it. */
   isPassword?: boolean;
+  /** The rest of a suggested value, shown after the typed text. */
+  completion?: string;
+  onAcceptCompletion?: () => void;
+  /** Keeps the text left to right on a right-to-left phone. */
+  isLeftToRight?: boolean;
   ref?: React.Ref<TextInput>;
 };
 
@@ -30,10 +41,16 @@ const PASSWORD_TEXT_INPUT_PROPS = {
   spellCheck: false,
 } as const satisfies TextInputProps;
 
+/** Longer text scrolls inside the input, so the completion wouldn't line up. */
+const COMPLETION_MAX_TYPED_LENGTH = 30;
+
 const TextField: React.FC<TextFieldProps> = ({
   label,
   error,
   isPassword = false,
+  completion = "",
+  onAcceptCompletion,
+  isLeftToRight = false,
   onFocus,
   onBlur,
   ...inputProps
@@ -41,6 +58,10 @@ const TextField: React.FC<TextFieldProps> = ({
   const { currentTheme, tokens } = useTheme();
   const [isFocused, setIsFocused] = useState(false);
   const [isTextShown, setIsTextShown] = useState(false);
+
+  const typedText = inputProps.value ?? "";
+  const isCompletionVisible =
+    completion !== "" && typedText.length <= COMPLETION_MAX_TYPED_LENGTH;
 
   const restingBorder = error ? tokens.error : tokens.fieldBorder;
 
@@ -54,25 +75,55 @@ const TextField: React.FC<TextFieldProps> = ({
           isFocused && { boxShadow: tokens.fieldFocusGlow },
         ]}
       >
-        <TextInput
-          accessibilityLabel={label}
-          accessibilityHint={error}
-          keyboardAppearance={currentTheme}
-          selectionColor={tokens.accent}
-          {...(isPassword && PASSWORD_TEXT_INPUT_PROPS)}
-          {...inputProps}
-          style={[typography.input, styles.input, { color: tokens.text }]}
-          placeholderTextColor={tokens.textPlaceholder}
-          secureTextEntry={isPassword && !isTextShown}
-          onFocus={(event) => {
-            setIsFocused(true);
-            onFocus?.(event);
-          }}
-          onBlur={(event) => {
-            setIsFocused(false);
-            onBlur?.(event);
-          }}
-        />
+        <View style={[styles.inputArea, isLeftToRight && styles.leftToRight]}>
+          {isCompletionVisible ? (
+            <View
+              style={styles.completion}
+              pointerEvents="none"
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            >
+              <Text
+                style={[typography.input, { color: tokens.textPlaceholder }]}
+                numberOfLines={1}
+              >
+                <Text style={styles.invisible}>{typedText}</Text>
+                {completion}
+              </Text>
+            </View>
+          ) : null}
+          <TextInput
+            accessibilityLabel={label}
+            accessibilityHint={error}
+            keyboardAppearance={currentTheme}
+            selectionColor={tokens.accent}
+            {...(isPassword && PASSWORD_TEXT_INPUT_PROPS)}
+            {...inputProps}
+            style={[typography.input, styles.input, { color: tokens.text }]}
+            placeholderTextColor={tokens.textPlaceholder}
+            secureTextEntry={isPassword && !isTextShown}
+            onFocus={(event) => {
+              setIsFocused(true);
+              onFocus?.(event);
+            }}
+            onBlur={(event) => {
+              setIsFocused(false);
+              onBlur?.(event);
+            }}
+          />
+        </View>
+        {completion && onAcceptCompletion ? (
+          <Pressable
+            style={styles.action}
+            onPress={onAcceptCompletion}
+            accessibilityRole="button"
+            accessibilityLabel={`Fill in ${typedText}${completion}`}
+          >
+            <Text style={[typography.fieldAction, { color: tokens.text }]}>
+              Fill
+            </Text>
+          </Pressable>
+        ) : null}
         {isPassword ? (
           <Pressable
             style={styles.action}
@@ -112,8 +163,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
   },
+  inputArea: { flex: 1 },
+  leftToRight: { direction: "ltr" },
+  completion: {
+    ...StyleSheet.absoluteFill,
+    justifyContent: "center",
+    paddingStart: spacing.xl,
+  },
+  invisible: { color: INVISIBLE_TEXT },
   input: {
-    flex: 1,
     minHeight: controlSize.field,
     paddingHorizontal: spacing.xl,
     paddingVertical: 0,

@@ -12,7 +12,12 @@ import { EMAIL_CODE_LENGTH } from "@repo/common";
 import FieldError from "@src/components/form/FieldError";
 import { EMAIL_CODE_TEXT_INPUT_PROPS } from "@src/constants/emailCode";
 import { useTheme } from "@src/context/ThemeContext";
-import { controlSize, radius, typography } from "@src/theme/tokens";
+import {
+  controlSize,
+  INVISIBLE_TEXT,
+  radius,
+  typography,
+} from "@src/theme/tokens";
 import { toEmailCodeInput } from "@src/utils/toEmailCodeInput";
 
 type CodeInputProps = {
@@ -22,12 +27,6 @@ type CodeInputProps = {
   isDisabled?: boolean;
   shouldAutoFocus?: boolean;
 };
-
-/**
- * Hides the text of the input. React Native on Android treats fully transparent
- * as "no color set" and would draw the text in the default color.
- */
-const INVISIBLE = "#00000001";
 
 const SLOTS = Array.from({ length: EMAIL_CODE_LENGTH }, (_, index) => index);
 
@@ -104,7 +103,7 @@ const CodeInput: React.FC<CodeInputProps> = ({
           autoFocus={shouldAutoFocus}
           editable={!isDisabled}
           caretHidden
-          selectionColor={INVISIBLE}
+          selectionColor={INVISIBLE_TEXT}
           keyboardAppearance={currentTheme}
           accessibilityLabel={`${EMAIL_CODE_LENGTH}-digit code`}
           accessibilityHint={error}
@@ -130,7 +129,7 @@ const styles = StyleSheet.create({
   input: {
     ...StyleSheet.absoluteFill,
     padding: 0,
-    color: INVISIBLE,
+    color: INVISIBLE_TEXT,
     backgroundColor: "transparent",
   },
 });
