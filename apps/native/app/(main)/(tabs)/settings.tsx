@@ -105,6 +105,16 @@ const Settings: React.FC = () => {
                   >
                     <Text style={{ color: colors.text }}>BlazePose check</Text>
                   </Pressable>
+                  <Pressable
+                    style={styles.linkRow}
+                    onPress={() => {
+                      router.push("/dev-google-nonce-check");
+                    }}
+                  >
+                    <Text style={{ color: colors.text }}>
+                      Google nonce check
+                    </Text>
+                  </Pressable>
                 </View>
               </View>
             ) : null}

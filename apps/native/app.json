@@ -73,6 +73,12 @@
       ],
       "expo-video",
       [
+        "react-native-nitro-google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.75240182381-0n3tass2v2cer7lpoi7p8k36ujt0uqag"
+        }
+      ],
+      [
         "expo-font",
         {
           "android": {

@@ -1,4 +1,5 @@
 import type {
+  AuthNonce,
   AuthSession,
   ChangeEmailResponse,
   ChangeEmailValues,
@@ -19,6 +20,9 @@ export const authApi = {
 
   register: (data: RegisterValues): Promise<AuthSession> =>
     apiClient.post<AuthSession>(AUTH_ROUTES.register, data),
+
+  createNonce: (): Promise<AuthNonce> =>
+    apiClient.post<AuthNonce>(AUTH_ROUTES.nonce, {}),
 
   sendEmailVerificationCode: (): Promise<void> =>
     apiClient.post<void>(AUTH_ROUTES.emailVerification, {}),
