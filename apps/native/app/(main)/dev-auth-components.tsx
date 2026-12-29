@@ -78,7 +78,6 @@ const DevAuthComponents: React.FC = () => {
           isPassword
           value={password}
           onChangeText={setPassword}
-          autoCapitalize="none"
           autoComplete="new-password"
           textContentType="newPassword"
           error={

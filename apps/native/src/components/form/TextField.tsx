@@ -23,6 +23,13 @@ export type TextFieldProps = Omit<
   ref?: React.Ref<TextInput>;
 };
 
+/** Without these, the phone would correct a password while it is shown. */
+const PASSWORD_TEXT_INPUT_PROPS = {
+  autoCapitalize: "none",
+  autoCorrect: false,
+  spellCheck: false,
+} as const satisfies TextInputProps;
+
 const TextField: React.FC<TextFieldProps> = ({
   label,
   error,
@@ -52,6 +59,7 @@ const TextField: React.FC<TextFieldProps> = ({
           accessibilityHint={error}
           keyboardAppearance={currentTheme}
           selectionColor={tokens.accent}
+          {...(isPassword && PASSWORD_TEXT_INPUT_PROPS)}
           {...inputProps}
           style={[typography.input, styles.input, { color: tokens.text }]}
           placeholderTextColor={tokens.textPlaceholder}
