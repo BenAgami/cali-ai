@@ -1,7 +1,7 @@
 import type { FormMessage } from "@src/types/form";
 
-export const OFFLINE_MESSAGE: FormMessage = {
-  text: "You’re offline. Connect to the internet and try again.",
+export const CONNECTION_FAILED_MESSAGE: FormMessage = {
+  text: "Something went wrong. Check your connection and try again.",
   tone: "info",
 };
 export const TOO_MANY_SIGN_INS_MESSAGE: FormMessage = {

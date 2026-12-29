@@ -64,7 +64,7 @@ const DevAuthComponents: React.FC = () => {
         <InlineMessage message="That email and password don’t match. Check them, or reset your password." />
         <InlineMessage
           tone="info"
-          message="You’re offline. Connect to the internet and try again."
+          message="Something went wrong. Check your connection and try again."
         />
         <EmailField
           value={email}
