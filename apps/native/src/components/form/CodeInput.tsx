@@ -23,6 +23,12 @@ type CodeInputProps = {
   shouldAutoFocus?: boolean;
 };
 
+/**
+ * Hides the text of the input. React Native on Android treats fully transparent
+ * as "no color set" and would draw the text in the default color.
+ */
+const INVISIBLE = "#00000001";
+
 const SLOTS = Array.from({ length: EMAIL_CODE_LENGTH }, (_, index) => index);
 
 /**
@@ -98,7 +104,7 @@ const CodeInput: React.FC<CodeInputProps> = ({
           autoFocus={shouldAutoFocus}
           editable={!isDisabled}
           caretHidden
-          selectionColor="transparent"
+          selectionColor={INVISIBLE}
           keyboardAppearance={currentTheme}
           accessibilityLabel={`${EMAIL_CODE_LENGTH}-digit code`}
           accessibilityHint={error}
@@ -124,7 +130,7 @@ const styles = StyleSheet.create({
   input: {
     ...StyleSheet.absoluteFill,
     padding: 0,
-    color: "transparent",
+    color: INVISIBLE,
     backgroundColor: "transparent",
   },
 });
