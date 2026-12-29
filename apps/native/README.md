@@ -21,7 +21,7 @@ The app **doesn't run in Expo Go**, because the camera and pose tracking need na
 3. Install a [development build](#development-builds) on the device.
 4. Start the dev server from the repo root with `yarn workspace native dev`, then open the app.
 
-The app throws at launch if the variable is missing. Restart the dev server after changing it.
+The app throws at launch if this variable is missing. Restart the dev server after changing it.
 
 Use a real phone to record sets; pose tracking needs a camera pointed at a person. The app has only been run on Android so far; the iOS build compiles but is untested.
 
@@ -48,17 +48,18 @@ app/                screens; each file is a route
     └── (tabs)/     home, workouts and settings
 src/
 ├── api/            HTTP client, endpoints, query keys, token storage
-├── components/     UI components; form feedback in formAnalysis/
+├── components/     UI components; form feedback in formAnalysis/, inputs and buttons in form/, auth parts in auth/
 ├── hooks/          screen logic; queries/ and mutations/ wrap React Query
 ├── context/        auth, theme and analysis tracking
 ├── state/          values passed between screens
 ├── pose/           pose tracking behind one interface, `usePoseSource`
 ├── notifications/  workout reminders
 ├── constants/      API paths and user-facing messages
-├── theme/          colours
+├── media/          bundled pictures and videos, named by where they are shown
+├── theme/          colours, and the design tokens: colour, spacing, radius, size and type
 ├── types/          types that never cross the API
 └── utils/          small helpers
-assets/             images and the pose model
+assets/             images, fonts, auth pictures and videos, and the pose model
 ```
 
 Import with `@src/*` and `@assets/*` instead of long relative paths.
@@ -68,15 +69,17 @@ Import with `@src/*` and `@assets/*` instead of long relative paths.
 - **Keep screens thin.** Logic goes in a hook, and the screen renders what it returns.
 - **Server data goes through React Query.** Add the call in `src/api/endpoints/`, its key in `src/api/keys.ts` and a hook in `src/hooks/queries/` or `mutations/`. The client attaches the token and refreshes it when it expires.
 - **API types come from [`@repo/common`](../../packages/common/README.md).** Don't re-declare them here.
-- **Theme colours come from `useTheme()`**, so screens work in light and dark mode.
+- **Theme colours come from `useTheme()`**, so screens work in light and dark mode. The theme follows the phone until the user picks one in Settings. New screens use `tokens` and the scales in `src/theme/tokens.ts`; `colors` is for screens built before the redesign.
+- **Auth pictures and videos come from `src/media/authMedia.ts`**, never straight from `assets/auth/`. Together they may take up to 600 KB; `yarn media:check` at the repo root checks this, and CI runs it.
 - **Screens under `(main)` need a login.** Its layout redirects to the login screen, or to `verify-email` once the API answers `EMAIL_NOT_VERIFIED`.
 
 ## Checking your work
 
 There are no automated tests for the app. Run `yarn workspace native lint` and `yarn workspace native check-types`, then try the change on a device.
 
-In development builds, Settings has three extra screens:
+In development builds, Settings has four extra screens:
 
 - **Pipeline check** sends a made-up capture through the API, so it needs no camera, and shows the analysis progress.
 - **BlazePose check** shows live pose tracking over the camera. It uses the same model as recording: MediaPipe PoseLandmarker (BlazePose Full, 33 keypoints), which runs on the phone.
 - **Google nonce check** signs in with Google and shows whether the ID token carries the API's nonce unchanged, and how `POST /api/auth/social` answers. It needs `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` in `apps/native/.env`: the **web** client ID, which must also be in the API's `GOOGLE_CLIENT_IDS`.
+- **Auth components** shows the parts of the new auth screens in their different states, with every auth picture and a theme switch.

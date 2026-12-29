@@ -108,7 +108,7 @@ Don't unit-test what the integration suite already proves end-to-end (pagination
 
 ## Native App
 
-Expo Router file-based routing. Auth screens in `app/(auth)/`, main tabs in `app/(main)/(tabs)/`. Theme tokens in `src/theme/`. Runs as a custom EAS dev build (`expo-dev-client`) for the native camera + ML modules; run Expo and EAS commands from `apps/native`, never the repo root.
+Expo Router file-based routing. Auth screens in `app/(auth)/`, main tabs in `app/(main)/(tabs)/`. Theme tokens in `src/theme/`: new UI reads `tokens` from `useTheme()` and the scales in `tokens.ts`, never hard-coded colors. Auth pictures and videos are imported only through `src/media/authMedia.ts`, and `yarn media:check` (enforced in CI) keeps them within 600 KB. Runs as a custom EAS dev build (`expo-dev-client`) for the native camera + ML modules; run Expo and EAS commands from `apps/native`, never the repo root.
 
 ## Documentation
 
