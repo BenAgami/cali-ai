@@ -8,6 +8,8 @@ import type {
   LoginValues,
   RegisterValues,
   RequestPasswordResetValues,
+  SocialLoginSession,
+  SocialLoginValues,
 } from "@repo/common";
 
 import { tokenStore } from "../tokenStore";
@@ -23,6 +25,12 @@ export const authApi = {
 
   createNonce: (): Promise<AuthNonce> =>
     apiClient.post<AuthNonce>(AUTH_ROUTES.nonce, {}),
+
+  /** The token carries a nonce that works once, so it is never sent again. */
+  socialLogin: (data: SocialLoginValues): Promise<SocialLoginSession> =>
+    apiClient.post<SocialLoginSession>(AUTH_ROUTES.social, data, {
+      shouldUseSession: false,
+    }),
 
   sendEmailVerificationCode: (): Promise<void> =>
     apiClient.post<void>(AUTH_ROUTES.emailVerification, {}),
