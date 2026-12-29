@@ -19,4 +19,5 @@ export * from "./logic/aiPrerequisites";
 export * from "./logic/formFeedback";
 export * from "./logic/formSetEnd";
 export * from "./logic/formSetup";
+export * from "./logic/passwordRules";
 export * from "./logic/poseCapture";

@@ -2,6 +2,10 @@ import { z, type ZodEmail, type ZodString } from "zod";
 
 import { EMAIL_CODE_LENGTH } from "../constants/emailCode";
 import { AUTH_MESSAGES } from "../constants/messages";
+import {
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_PATTERNS,
+} from "../constants/passwordRules";
 
 const fullNameSchema: ZodString = z
   .string()
@@ -22,11 +26,11 @@ const emailSchema: ZodEmail = z
 
 const strongPasswordSchema: ZodString = z
   .string()
-  .min(8, AUTH_MESSAGES.passwordTooShort(8))
-  .regex(/[A-Z]/, AUTH_MESSAGES.passwordUppercase)
-  .regex(/[a-z]/, AUTH_MESSAGES.passwordLowercase)
-  .regex(/[0-9]/, AUTH_MESSAGES.passwordNumber)
-  .regex(/[^A-Za-z0-9]/, AUTH_MESSAGES.passwordSpecialChar);
+  .min(PASSWORD_MIN_LENGTH, AUTH_MESSAGES.passwordTooShort(PASSWORD_MIN_LENGTH))
+  .regex(PASSWORD_PATTERNS.uppercase, AUTH_MESSAGES.passwordUppercase)
+  .regex(PASSWORD_PATTERNS.lowercase, AUTH_MESSAGES.passwordLowercase)
+  .regex(PASSWORD_PATTERNS.number, AUTH_MESSAGES.passwordNumber)
+  .regex(PASSWORD_PATTERNS.symbol, AUTH_MESSAGES.passwordSpecialChar);
 
 /** bcrypt ignores everything after this many bytes. */
 const PASSWORD_MAX_BYTES = 72;
