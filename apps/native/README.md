@@ -81,5 +81,5 @@ In development builds, Settings has four extra screens:
 
 - **Pipeline check** sends a made-up capture through the API, so it needs no camera, and shows the analysis progress.
 - **BlazePose check** shows live pose tracking over the camera. It uses the same model as recording: MediaPipe PoseLandmarker (BlazePose Full, 33 keypoints), which runs on the phone.
-- **Google nonce check** signs in with Google and shows whether the ID token carries the API's nonce unchanged, and how `POST /api/auth/social` answers. It needs `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` in `apps/native/.env`: the **web** client ID, which must also be in the API's `GOOGLE_CLIENT_IDS`.
+- **Google nonce check** signs in with Google and shows whether the ID token carries the API's nonce unchanged, and how `POST /api/auth/social` answers. It needs `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` in `apps/native/.env`: the **web** client ID, which must also be in the API's `GOOGLE_CLIENT_IDS`. On iOS it also needs `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`, which `.env.example` already contains.
 - **Auth components** shows the parts of the new auth screens in their different states, with every auth picture and a theme switch.

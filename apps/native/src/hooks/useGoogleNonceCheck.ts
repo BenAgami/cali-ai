@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { Platform } from "react-native";
 import { CryptoDigestAlgorithm, digestStringAsync } from "expo-crypto";
 import {
   GoogleOneTapSignIn,
@@ -13,6 +14,9 @@ import { GENERIC_ERROR_MESSAGE } from "@src/constants/messages";
 import { AUTH_ROUTES } from "@src/constants/routes";
 
 const WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID as
+  | string
+  | undefined;
+const IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID as
   | string
   | undefined;
 
@@ -84,11 +88,19 @@ export const useGoogleNonceCheck = () => {
       setErrorMessage("EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID is not set in .env");
       return;
     }
+    if (Platform.OS === "ios" && !IOS_CLIENT_ID) {
+      setErrorMessage("EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID is not set in .env");
+      return;
+    }
 
     setIsBusy(true);
     try {
       const { nonce }: AuthNonce = await authApi.createNonce();
-      GoogleOneTapSignIn.configure({ webClientId: WEB_CLIENT_ID, nonce });
+      GoogleOneTapSignIn.configure({
+        webClientId: WEB_CLIENT_ID,
+        iosClientId: IOS_CLIENT_ID,
+        nonce,
+      });
       const response = await GoogleOneTapSignIn.presentExplicitSignIn();
       if (!isSuccessResponse(response)) {
         setErrorMessage(`Google sign-in ended with: ${response.type}`);
