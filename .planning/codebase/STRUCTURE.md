@@ -123,7 +123,7 @@ cali-ai/
 **`apps/native/app/`:**
 
 - Purpose: Expo Router routes. File names define URLs; `_layout.tsx` files define navigators.
-- Contains: `_layout.tsx` (root), `(auth)/` (`login.tsx`, `register.tsx`), `(main)/` (feature screens), `(main)/(tabs)/` (`index.tsx`, `workouts.tsx`, `settings.tsx`).
+- Contains: `_layout.tsx` (root), `(auth)/` (`welcome.tsx`, `login.tsx`, `register.tsx`), `(main)/` (feature screens), `(main)/(tabs)/` (`index.tsx`, `workouts.tsx`, `settings.tsx`).
 - Key screens: `record-set.tsx` (camera and pose capture), `analysis-result.tsx`, `workout-builder.tsx`, `workout-execute.tsx`, `workout-generate.tsx`, `exercise-catalog.tsx`, `exercise-detail.tsx`, `profile.tsx`, `profile-edit.tsx`, `onboarding-body-metrics.tsx`.
 - Dev-only screens: `dev-pose-check.tsx`, `dev-blazepose-check.tsx`, `dev-pipeline-check.tsx`, under `(main)/`. They are for pose-pipeline verification.
 

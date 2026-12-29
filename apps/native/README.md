@@ -43,7 +43,7 @@ You need a **new build** after changing anything native: a package with native c
 
 ```
 app/                screens; each file is a route
-├── (auth)/         login, register, email verification, password reset and deleting an unverified account
+├── (auth)/         welcome, login, register, email verification, password reset and deleting an unverified account
 └── (main)/         everything behind login
     └── (tabs)/     home, workouts and settings
 src/
@@ -71,15 +71,16 @@ Import with `@src/*` and `@assets/*` instead of long relative paths.
 - **API types come from [`@repo/common`](../../packages/common/README.md).** Don't re-declare them here.
 - **Theme colours come from `useTheme()`**, so screens work in light and dark mode. The theme follows the phone until the user picks one in Settings. New screens use `tokens` and the scales in `src/theme/tokens.ts`; `colors` is for screens built before the redesign.
 - **Auth pictures and videos come from `src/media/authMedia.ts`**, never straight from `assets/auth/`. Together they may take up to 600 KB; `yarn media:check` at the repo root checks this, and CI runs it.
-- **Screens under `(main)` need a login.** Its layout redirects to the login screen, or to `verify-email` once the API answers `EMAIL_NOT_VERIFIED`.
+- **Screens under `(main)` need a login.** Its layout redirects to the login screen (or to Welcome, if nobody has signed in on this phone since the last account was deleted), or to `verify-email` once the API answers `EMAIL_NOT_VERIFIED`.
 
 ## Checking your work
 
 There are no automated tests for the app. Run `yarn workspace native lint` and `yarn workspace native check-types`, then try the change on a device.
 
-In development builds, Settings has four extra screens:
+In development builds, Settings has three extra screens:
 
 - **Pipeline check** sends a made-up capture through the API, so it needs no camera, and shows the analysis progress.
 - **BlazePose check** shows live pose tracking over the camera. It uses the same model as recording: MediaPipe PoseLandmarker (BlazePose Full, 33 keypoints), which runs on the phone.
-- **Google nonce check** signs in with Google and shows whether the ID token carries the API's nonce unchanged, and how `POST /api/auth/social` answers. It needs `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` in `apps/native/.env`: the **web** client ID, which must also be in the API's `GOOGLE_CLIENT_IDS`. On iOS it also needs `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`: the **iOS** client ID.
 - **Auth components** shows the parts of the new auth screens in their different states, with every auth picture and a theme switch.
+
+Google sign-in needs `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` in `apps/native/.env`: the **web** client ID, which must also be in the API's `GOOGLE_CLIENT_IDS`. On iOS it also needs `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`: the **iOS** client ID. Without them, development builds show an error when the button is pressed, and production builds hide the button. The Apple button does nothing yet, and only shows in development builds on iOS.

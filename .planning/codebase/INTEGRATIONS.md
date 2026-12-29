@@ -98,7 +98,7 @@ last_mapped_at: 2026-12-13
 
 **Auth Provider:**
 
-- Custom, plus Google sign-in on the API (the app doesn't use it yet).
+- Custom, plus Google sign-in.
   - Google: `POST /api/auth/nonce`, then `POST /api/auth/social` with an ID token, verified in `apps/api/src/lib/oidc/` against `GOOGLE_CLIENT_IDS` (empty turns it off). Accounts are linked through `UserIdentity`, never by email
   - Passwords: `bcrypt` (`apps/api/src/services`), stored as `User.passwordHash`
   - Access tokens: JWT signed with `JWT_SECRET` (min 32 chars), lifetime `JWT_EXPIRES_IN` (default `15m`) via `jsonwebtoken`

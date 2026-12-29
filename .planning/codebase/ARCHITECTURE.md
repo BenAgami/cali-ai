@@ -244,7 +244,7 @@ Shared contracts live in `packages/common` (`@repo/common`, Zod schemas). The Pr
 
 **Auth gate:**
 
-- Location: `apps/native/app/(main)/_layout.tsx` mounts `AnalysisTrackerProvider` and the `AnalysisToast` for the whole main group. Login and register screens live in `apps/native/app/(auth)/`. The auth gate is not in this file.
+- Location: `apps/native/app/(main)/_layout.tsx` mounts `AnalysisTrackerProvider` and the `AnalysisToast` for the whole main group. Welcome, login and register screens live in `apps/native/app/(auth)/`. The auth gate is not in this file.
 
 **Database package:**
 
