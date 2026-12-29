@@ -14,6 +14,9 @@ import {
   emailVerificationStatusSchema,
   refreshTokenSchema,
   logoutSchema,
+  socialLoginSchema,
+  socialLoginSessionSchema,
+  authNonceSchema,
   updateProfileSchema,
   upsertGoalSchema,
   createWorkoutPlanSchema,
@@ -87,6 +90,10 @@ export const RequestPasswordResetBody = registry.register(
 export const ConfirmPasswordResetBody = registry.register(
   "ConfirmPasswordResetBody",
   confirmPasswordResetSchema,
+);
+export const SocialLoginBody = registry.register(
+  "SocialLoginBody",
+  socialLoginSchema,
 );
 export const UpdateProfileBody = registry.register(
   "UpdateProfileBody",
@@ -211,6 +218,16 @@ export const RegisterResponse = registry.register(
 export const LoginResponse = registry.register(
   "LoginResponse",
   authSessionSchema.extend({ user: LoginUser }),
+);
+
+export const SocialLoginResponse = registry.register(
+  "SocialLoginResponse",
+  socialLoginSessionSchema.extend({ user: RegisterUser }),
+);
+
+export const AuthNonceResponse = registry.register(
+  "AuthNonceResponse",
+  authNonceSchema,
 );
 
 export const RefreshTokenResponse = registry.register(

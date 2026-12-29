@@ -50,6 +50,16 @@ export const registerSchema = z.object({
 });
 export type RegisterValues = z.infer<typeof registerSchema>;
 
+/** Add a provider by adding its own object to this union. */
+export const socialLoginSchema = z.discriminatedUnion("provider", [
+  z.object({
+    provider: z.literal("GOOGLE"),
+    idToken: z.string().min(1).max(8192),
+  }),
+]);
+export type SocialLoginValues = z.infer<typeof socialLoginSchema>;
+export type SocialProvider = SocialLoginValues["provider"];
+
 const refreshTokenField = z
   .string()
   .length(64)
@@ -110,3 +120,11 @@ export const authSessionSchema = authTokensSchema.extend({
   user: emailVerificationStatusSchema.extend({ uuid: z.uuid() }),
 });
 export type AuthSession = z.infer<typeof authSessionSchema>;
+
+export const socialLoginSessionSchema = authSessionSchema.extend({
+  isNewUser: z.boolean(),
+});
+export type SocialLoginSession = z.infer<typeof socialLoginSessionSchema>;
+
+export const authNonceSchema = z.object({ nonce: z.string() });
+export type AuthNonce = z.infer<typeof authNonceSchema>;

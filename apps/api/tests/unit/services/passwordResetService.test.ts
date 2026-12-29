@@ -75,11 +75,11 @@ beforeEach(() => {
 });
 
 describe("PasswordResetService.trySendCode", () => {
-  it("sends a code to the account with the normalized email", async () => {
+  it("looks up the normalized email among accounts without a provider", async () => {
     await service.trySendCode(" USER@example.com ");
 
     expect(prisma.user.findUnique).toHaveBeenCalledWith({
-      where: { email: EMAIL },
+      where: { email: EMAIL, identities: { none: {} } },
       select: { id: true },
     });
     expect(emailCodeService.issueCode).toHaveBeenCalledWith(

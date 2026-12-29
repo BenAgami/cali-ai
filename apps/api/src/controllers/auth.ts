@@ -6,10 +6,12 @@ import type {
   LoginValues,
   RefreshTokenValues,
   LogoutValues,
+  SocialLoginValues,
 } from "@repo/common";
 
 import authService from "../services/authService";
 import refreshTokenService from "../services/refreshTokenService";
+import socialAuthService from "../services/socialAuthService";
 
 /**
  * Register a new user
@@ -47,6 +49,34 @@ export const loginUser = async (req: Request, res: Response) => {
     success: true,
     message: "User logged in successfully",
     data: { user, token, refreshToken },
+  });
+};
+
+/**
+ * Create a single-use nonce for a provider sign-in
+ * @route POST /api/auth/nonce
+ */
+export const createAuthNonce = async (_req: Request, res: Response) => {
+  const nonce = await socialAuthService.createNonce();
+
+  res.status(StatusCodes.CREATED).json({
+    success: true,
+    message: "Nonce created",
+    data: { nonce },
+  });
+};
+
+/**
+ * Sign in with a provider, creating the user on first sign-in
+ * @route POST /api/auth/social
+ */
+export const socialLoginUser = async (req: Request, res: Response) => {
+  const session = await socialAuthService.signIn(req.body as SocialLoginValues);
+
+  res.status(StatusCodes.OK).json({
+    success: true,
+    message: "User signed in successfully",
+    data: session,
   });
 };
 

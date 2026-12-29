@@ -6,16 +6,19 @@ import {
   registerSchema,
   refreshTokenSchema,
   logoutSchema,
+  socialLoginSchema,
 } from "@repo/common";
 
 import validateSchema from "../middlewares/validateSchema";
-import { authRateLimiter } from "../middlewares/rateLimiters";
+import { authRateLimiter, nonceRateLimiter } from "../middlewares/rateLimiters";
 
 import {
   registerUser,
   loginUser,
   refreshUserToken,
   logoutUser,
+  createAuthNonce,
+  socialLoginUser,
 } from "../controllers/auth";
 
 const router: Router = Router();
@@ -32,6 +35,15 @@ router.post(
   authRateLimiter,
   validateSchema(z.object({ body: loginSchema })),
   loginUser,
+);
+
+router.post("/nonce", nonceRateLimiter, createAuthNonce);
+
+router.post(
+  "/social",
+  authRateLimiter,
+  validateSchema(z.object({ body: socialLoginSchema })),
+  socialLoginUser,
 );
 
 router.post(

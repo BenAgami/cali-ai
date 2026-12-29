@@ -1,0 +1,15 @@
+model UserIdentity {
+  id Int @id @default(autoincrement())
+
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId Int  @map("user_id")
+
+  provider       AuthProvider
+  providerUserId String       @map("provider_user_id")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([provider, providerUserId])
+  @@index([userId])
+  @@map("user_identities")
+}

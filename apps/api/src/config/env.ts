@@ -32,6 +32,15 @@ export const envSchema = z
     REFRESH_TOKEN_EXPIRES_IN: durationString().default("7d" as StringValue),
     REDIS_URL: z.string().default("redis://localhost:6379"),
     CORS_ALLOWED_ORIGINS: z.string().default("http://localhost:8081"),
+    GOOGLE_CLIENT_IDS: z
+      .string()
+      .default("")
+      .transform((v) =>
+        v
+          .split(",")
+          .map((id) => id.trim())
+          .filter(Boolean),
+      ),
     R2_ACCOUNT_ID: z.string().min(1),
     R2_ACCESS_KEY_ID: z.string().min(1),
     R2_SECRET_ACCESS_KEY: z.string().min(1),
@@ -203,6 +212,7 @@ export const env = {
     refreshExpiresIn: parsedData.REFRESH_TOKEN_EXPIRES_IN,
   },
   corsAllowedOrigins: parsedData.CORS_ALLOWED_ORIGINS,
+  googleClientIds: parsedData.GOOGLE_CLIENT_IDS,
   redis: {
     url: parsedData.REDIS_URL,
   },

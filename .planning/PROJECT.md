@@ -22,6 +22,7 @@ Users can record themselves doing calisthenics exercises and get actionable AI f
 ### Active
 
 - [ ] AI form analysis — user can record a set; automatic analysis of the captured keypoints when the set ends
+- [ ] Social login — sign in with Google and Apple next to email and password (#77)
 - [ ] Progress tracking — session history, form scores over time, trend visualization
 - [ ] Core exercise AI coverage — push-ups, pull-ups, dips, squats (expandable)
 
@@ -29,7 +30,6 @@ Users can record themselves doing calisthenics exercises and get actionable AI f
 
 - Real-time chat between users — social complexity, not core to the fitness value
 - Web app (Next.js) as primary surface — mobile-first; web app remains a placeholder for now
-- OAuth / social login — email/password sufficient for v1
 - Video upload and hosting — video never leaves the device; the server receives keypoints only
 - Gallery video import — v1 analyzes live capture only
 - Real-time form cues during a set — deferred to a future version; v1 gives feedback after the set

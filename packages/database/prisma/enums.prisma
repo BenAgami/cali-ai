@@ -3,6 +3,11 @@ enum Role {
   ADMIN
 }
 
+enum AuthProvider {
+  GOOGLE
+  APPLE
+}
+
 enum ExperienceLevel {
   BEGINNER
   INTERMEDIATE

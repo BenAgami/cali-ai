@@ -14,6 +14,7 @@ This model is designed for the MVP while staying compatible with near-term growt
 
 ```mermaid
 erDiagram
+    User ||--o{ UserIdentity : signs_in_with
     User ||--o{ BodyMetric : records
     User ||--o{ UserGoal : sets
     User ||--o{ RecordedSet : performs
@@ -38,6 +39,14 @@ erDiagram
         string experience_level
         timestamp created_at
         timestamp updated_at
+    }
+
+    UserIdentity {
+        int id PK
+        int user_id FK
+        string provider
+        string provider_user_id
+        timestamp created_at
     }
 
     Exercise {
@@ -128,6 +137,11 @@ erDiagram
 - `USER`
 - `ADMIN`
 
+`AuthProvider`
+
+- `GOOGLE`
+- `APPLE`
+
 `ExperienceLevel`
 
 - `BEGINNER`
@@ -193,8 +207,8 @@ Fields:
 - `email` TEXT UNIQUE (store normalized lowercase).
 - `username` TEXT UNIQUE.
 - `full_name` TEXT.
-- `password_hash` TEXT.
-- `email_verified_at` TIMESTAMPTZ NULL (null until the user enters an emailed verification or password reset code; unverified users are blocked from most of the API).
+- `password_hash` TEXT NULL (null for users who sign in with a provider).
+- `email_verified_at` TIMESTAMPTZ NULL (null until the user enters an emailed verification or password reset code; set at signup for provider sign-ins; unverified users are blocked from most of the API).
 - `session_version` INT DEFAULT `0` (raised by a password reset; access tokens carrying another version are rejected).
 - `role` `Role` DEFAULT `USER`.
 - `experience_level` `ExperienceLevel` NULL (nullable; new users start unset and set it during onboarding or via Generate with AI).
@@ -205,6 +219,23 @@ Fields:
 Indexes:
 
 - unique on `email`, `username`, `uuid`.
+
+### 4.1a `user_identities`
+
+Purpose: links a user to the provider accounts they sign in with.
+
+Fields:
+
+- `id` INT PK.
+- `user_id` INT FK -> `users(id)` ON DELETE CASCADE.
+- `provider` `AuthProvider`.
+- `provider_user_id` TEXT (the provider's own ID for the account, never the email).
+- `created_at` TIMESTAMPTZ DEFAULT `now()`.
+
+Indexes:
+
+- unique on (`provider`, `provider_user_id`).
+- index on `user_id`.
 
 ### 4.2 `user_goals`
 
