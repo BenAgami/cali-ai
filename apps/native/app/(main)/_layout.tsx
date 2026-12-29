@@ -2,6 +2,7 @@ import React from "react";
 import { Redirect, Stack } from "expo-router";
 
 import AnalysisToast from "@src/components/formAnalysis/AnalysisToast";
+import SignedOutRedirect from "@src/components/SignedOutRedirect";
 import { AnalysisTrackerProvider } from "@src/context/AnalysisTrackerContext";
 import { useAuth } from "@src/context/AuthContext";
 
@@ -9,7 +10,7 @@ const MainLayout: React.FC = () => {
   const { token, isEmailVerified, isLoading } = useAuth();
 
   if (isLoading) return null;
-  if (!token) return <Redirect href="/(auth)/login" />;
+  if (!token) return <SignedOutRedirect />;
   if (!isEmailVerified) return <Redirect href="/(auth)/verify-email" />;
 
   return (
