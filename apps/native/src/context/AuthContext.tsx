@@ -7,6 +7,8 @@ import React, {
   useState,
 } from "react";
 
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
 import type { AuthSession } from "@repo/common";
 
 import {
@@ -23,10 +25,26 @@ import { clearGeneratedPlan } from "@src/state/generatedPlanStore";
 import { clearPickedExercise } from "@src/state/pickedExerciseStore";
 import { clearRecordedSetDone } from "@src/state/recordedSetStore";
 
-type EndSessionOptions = { shouldCancelReminders: boolean };
+const SIGNED_IN_BEFORE_KEY = "has_signed_in_before";
+
+const rememberSignIn = async () => {
+  try {
+    await AsyncStorage.setItem(SIGNED_IN_BEFORE_KEY, "true");
+  } catch (e) {
+    console.warn("[AuthContext] Failed to remember the sign-in", e);
+  }
+};
+
+type EndSessionOptions = {
+  shouldCancelReminders: boolean;
+  /** After deleting the account, so the app starts at Welcome again. */
+  shouldForgetSignIn?: boolean;
+};
 
 type AuthContextType = {
   token: string | null;
+  /** Decides whether a signed-out user sees Log in or Welcome. */
+  hasSignedInBefore: boolean;
   /** True until the API says otherwise, since a stored token may be old. */
   isEmailVerified: boolean;
   markEmailVerified: () => void;
@@ -38,6 +56,7 @@ type AuthContextType = {
 
 const AuthContext = createContext<AuthContextType>({
   token: null,
+  hasSignedInBefore: false,
   isEmailVerified: true,
   markEmailVerified: () => {},
   startSession: async () => {},
@@ -49,6 +68,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
   children,
 }) => {
   const [token, setToken] = useState<string | null>(null);
+  const [hasSignedInBefore, setHasSignedInBefore] = useState(false);
   const [isEmailVerified, setIsEmailVerified] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -57,13 +77,33 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
       try {
         const stored = await tokenStore.getAccessToken();
         setToken(stored);
+        return stored;
       } catch (e) {
         console.warn("[AuthContext] Failed to load token from storage", e);
-      } finally {
-        setIsLoading(false);
+        return null;
       }
     };
-    void loadToken();
+    const loadSignedInBefore = async () => {
+      try {
+        const stored = await AsyncStorage.getItem(SIGNED_IN_BEFORE_KEY);
+        setHasSignedInBefore(stored === "true");
+      } catch (e) {
+        console.warn("[AuthContext] Failed to load the earlier sign-in", e);
+      }
+    };
+    const load = async () => {
+      const [storedToken] = await Promise.all([
+        loadToken(),
+        loadSignedInBefore(),
+      ]);
+      // Users who signed in before the app started to remember it.
+      if (storedToken) {
+        setHasSignedInBefore(true);
+        void rememberSignIn();
+      }
+      setIsLoading(false);
+    };
+    void load();
   }, []);
 
   const startSession = useCallback(async (session: AuthSession) => {
@@ -74,6 +114,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
       console.warn("[AuthContext] Failed to check reminder owner", e);
     }
     await tokenStore.startSession(session);
+    await rememberSignIn();
+    setHasSignedInBefore(true);
     setIsEmailVerified(session.user.isEmailVerified);
     setToken(session.token);
   }, []);
@@ -81,7 +123,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
   const markEmailVerified = useCallback(() => setIsEmailVerified(true), []);
 
   const endSession = useCallback(
-    async ({ shouldCancelReminders }: EndSessionOptions) => {
+    async ({
+      shouldCancelReminders,
+      shouldForgetSignIn = false,
+    }: EndSessionOptions) => {
+      if (shouldForgetSignIn) setHasSignedInBefore(false);
       setToken(null);
       queryClient.clear();
       clearGeneratedPlan();
@@ -91,6 +137,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
       const results = await Promise.allSettled([
         tokenStore.endSession(),
         shouldCancelReminders ? cancelReminders() : undefined,
+        shouldForgetSignIn
+          ? AsyncStorage.removeItem(SIGNED_IN_BEFORE_KEY)
+          : undefined,
       ]);
       for (const result of results) {
         if (result.status === "rejected") {
@@ -115,6 +164,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
     <AuthContext.Provider
       value={{
         token,
+        hasSignedInBefore,
         isEmailVerified,
         markEmailVerified,
         startSession,
