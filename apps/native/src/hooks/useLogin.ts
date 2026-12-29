@@ -6,6 +6,7 @@ import type { LoginValues } from "@repo/common";
 import { ApiError, authApi } from "@src/api";
 import { WRONG_LOGIN_DETAILS_MESSAGE } from "@src/constants/authMessages";
 import { useEnterApp } from "@src/hooks/useEnterApp";
+import { useSignInRequest } from "@src/hooks/useSignInRequest";
 import type { FormMessage } from "@src/types/form";
 import { toAuthFormMessage } from "@src/utils/authErrors";
 
@@ -17,19 +18,17 @@ const toLoginMessage = (error: unknown): FormMessage =>
 export const useLogin = () => {
   const enterApp = useEnterApp();
   const [message, setMessage] = useState<FormMessage | null>(null);
-  const [isBusy, setIsBusy] = useState(false);
+  const { isBusy, runSignIn } = useSignInRequest();
 
-  const handleSignIn = async (data: LoginValues) => {
-    setMessage(null);
-    setIsBusy(true);
-    try {
-      await enterApp(await authApi.login(data), { isNewUser: false });
-    } catch (error) {
-      setMessage(toLoginMessage(error));
-    } finally {
-      setIsBusy(false);
-    }
-  };
+  const handleSignIn = (data: LoginValues) =>
+    runSignIn(async () => {
+      setMessage(null);
+      try {
+        await enterApp(await authApi.login(data), { isNewUser: false });
+      } catch (error) {
+        setMessage(toLoginMessage(error));
+      }
+    });
 
   return {
     handleSignIn,

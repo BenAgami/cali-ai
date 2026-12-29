@@ -7,16 +7,26 @@ import { controlSize, typography } from "@src/theme/tokens";
 type TextLinkProps = {
   label: string;
   onPress: () => void;
+  isDisabled?: boolean;
 };
 
-const TextLink: React.FC<TextLinkProps> = ({ label, onPress }) => {
+const TextLink: React.FC<TextLinkProps> = ({
+  label,
+  onPress,
+  isDisabled = false,
+}) => {
   const { tokens } = useTheme();
 
   return (
     <Pressable
-      style={({ pressed }) => [styles.link, pressed && styles.dimmed]}
+      style={({ pressed }) => [
+        styles.link,
+        (pressed || isDisabled) && styles.dimmed,
+      ]}
       onPress={onPress}
+      disabled={isDisabled}
       accessibilityRole="link"
+      accessibilityState={{ disabled: isDisabled }}
     >
       <Text style={[typography.link, { color: tokens.text }]}>{label}</Text>
     </Pressable>

@@ -46,6 +46,7 @@ type AuthScreenLayoutProps = {
   /** Where the title starts on the design. Shorter phones get less. */
   contentTop: number;
   onBack?: () => void;
+  isBackDisabled?: boolean;
   /** About the whole form. It is shown below the title. */
   message?: FormMessage | null;
   fieldErrorCount?: number;
@@ -65,6 +66,7 @@ const AuthScreenLayout: React.FC<AuthScreenLayoutProps> = ({
   subtitle,
   contentTop,
   onBack,
+  isBackDisabled = false,
   message,
   fieldErrorCount = 0,
   children,
@@ -214,6 +216,8 @@ const AuthScreenLayout: React.FC<AuthScreenLayoutProps> = ({
             },
           ]}
           onPress={onBack}
+          disabled={isBackDisabled}
+          accessibilityState={{ disabled: isBackDisabled }}
           accessibilityRole="button"
           accessibilityLabel="Back"
         >

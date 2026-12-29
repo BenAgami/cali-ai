@@ -110,7 +110,11 @@ const WelcomeScreen: React.FC = () => {
               tone={social.message.tone}
             />
           ) : null}
-          <Button label="Create account" onPress={openRegister} />
+          <Button
+            label="Create account"
+            onPress={openRegister}
+            isDisabled={social.isBusy}
+          />
           <SocialButtons {...social} />
         </View>
 
@@ -119,6 +123,7 @@ const WelcomeScreen: React.FC = () => {
             text="Already have an account?"
             linkLabel="Log in"
             onPressLink={openLogin}
+            isDisabled={social.isBusy}
           />
         </View>
         {PRIVACY_POLICY_URL || __DEV__ ? (

@@ -89,6 +89,7 @@ const RegisterScreen: React.FC = () => {
       title="Create your account."
       contentTop={CONTENT_TOP}
       onBack={backToWelcome}
+      isBackDisabled={isBusy}
       message={register.message ?? social.message}
       fieldErrorCount={fieldErrorCount}
       action={
@@ -107,6 +108,7 @@ const RegisterScreen: React.FC = () => {
           text="Already have an account?"
           linkLabel="Log in"
           onPressLink={switchToLogin}
+          isDisabled={isBusy}
         />
       }
     >

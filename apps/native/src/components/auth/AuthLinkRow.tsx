@@ -9,6 +9,7 @@ type AuthLinkRowProps = {
   text: string;
   linkLabel: string;
   onPressLink: () => void;
+  isDisabled?: boolean;
 };
 
 /** A question with a link to another auth screen. */
@@ -16,6 +17,7 @@ const AuthLinkRow: React.FC<AuthLinkRowProps> = ({
   text,
   linkLabel,
   onPressLink,
+  isDisabled,
 }) => {
   const { tokens } = useTheme();
 
@@ -24,7 +26,11 @@ const AuthLinkRow: React.FC<AuthLinkRowProps> = ({
       <Text style={[typography.linkContext, { color: tokens.textSecondary }]}>
         {text}
       </Text>
-      <TextLink label={linkLabel} onPress={onPressLink} />
+      <TextLink
+        label={linkLabel}
+        onPress={onPressLink}
+        isDisabled={isDisabled}
+      />
     </View>
   );
 };

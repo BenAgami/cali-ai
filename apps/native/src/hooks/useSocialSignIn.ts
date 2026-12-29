@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Platform } from "react-native";
 import { StatusCodes } from "http-status-codes";
 import {
@@ -21,6 +21,7 @@ import {
   SOCIAL_EMAIL_REQUIRED_MESSAGE,
 } from "@src/constants/authMessages";
 import { useEnterApp } from "@src/hooks/useEnterApp";
+import { useSignInRequest } from "@src/hooks/useSignInRequest";
 import type { FormMessage } from "@src/types/form";
 import { toAuthFormMessage } from "@src/utils/authErrors";
 
@@ -90,32 +91,25 @@ const requestGoogleToken = async (): Promise<GoogleResult> => {
 export const useSocialSignIn = () => {
   const enterApp = useEnterApp();
   const [message, setMessage] = useState<FormMessage | null>(null);
-  const [isBusy, setIsBusy] = useState(false);
-  /** Set at once, unlike state, so a double tap can't start two sign-ins. */
-  const isRunning = useRef(false);
+  const { isBusy, runSignIn } = useSignInRequest();
 
-  const signInWithGoogle = async () => {
-    if (isRunning.current) return;
-    isRunning.current = true;
-    setMessage(null);
-    setIsBusy(true);
-    try {
-      const result = await requestGoogleToken();
-      if (result.type === "failed") setMessage(result.message);
-      if (result.type === "token") {
-        const session = await authApi.socialLogin({
-          provider: "GOOGLE",
-          idToken: result.idToken,
-        });
-        await enterApp(session, { isNewUser: session.isNewUser });
+  const signInWithGoogle = () =>
+    runSignIn(async () => {
+      setMessage(null);
+      try {
+        const result = await requestGoogleToken();
+        if (result.type === "failed") setMessage(result.message);
+        if (result.type === "token") {
+          const session = await authApi.socialLogin({
+            provider: "GOOGLE",
+            idToken: result.idToken,
+          });
+          await enterApp(session, { isNewUser: session.isNewUser });
+        }
+      } catch (error) {
+        if (!isCancellation(error)) setMessage(toGoogleMessage(error));
       }
-    } catch (error) {
-      if (!isCancellation(error)) setMessage(toGoogleMessage(error));
-    } finally {
-      isRunning.current = false;
-      setIsBusy(false);
-    }
-  };
+    });
 
   return {
     /** A button that does nothing could get the app rejected by a store. */

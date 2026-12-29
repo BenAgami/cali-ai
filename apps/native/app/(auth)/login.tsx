@@ -65,6 +65,7 @@ const LoginScreen: React.FC = () => {
       title="Welcome back."
       contentTop={CONTENT_TOP}
       onBack={backToWelcome}
+      isBackDisabled={isBusy}
       message={login.message ?? social.message}
       action={
         <Button
@@ -82,6 +83,7 @@ const LoginScreen: React.FC = () => {
           text="New to Cali AI?"
           linkLabel="Create account"
           onPressLink={switchToRegister}
+          isDisabled={isBusy}
         />
       }
     >
@@ -130,6 +132,7 @@ const LoginScreen: React.FC = () => {
       <View style={styles.forgot}>
         <TextLink
           label="Forgot password?"
+          isDisabled={isBusy}
           onPress={() =>
             router.push({
               pathname: "/forgot-password",
