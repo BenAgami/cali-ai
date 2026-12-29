@@ -84,6 +84,8 @@ const PasswordRules: React.FC<{ password: string }> = ({ password }) => {
               styles.label,
               { color: isMet ? tokens.text : tokens.textSecondary },
             ]}
+            numberOfLines={1}
+            maxFontSizeMultiplier={1}
           >
             {RULE_LABELS[rule]}
           </Text>
@@ -110,5 +112,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  label: { marginTop: 4, textAlign: "center" },
+  /** "Lowercase" is wider than its column on small phones, so it may overlap. */
+  label: { marginTop: 4, marginHorizontal: -8, textAlign: "center" },
 });
