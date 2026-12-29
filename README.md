@@ -89,6 +89,7 @@ Run these from the repo root.
 | `yarn format`                      | Format with Prettier                                           |
 | `yarn knip`                        | Find unused files, exports and dependencies                    |
 | `yarn deps:lint` / `yarn deps:fix` | Check or align dependency versions across workspaces           |
+| `yarn media:check`                 | Check that the auth images and videos fit their size budget    |
 
 [CI](.github/workflows/ci.yml) runs the build, these checks and the tests on every pull request, with integration tests against real PostgreSQL and Redis. It then boots the production build and verifies that it shuts down cleanly.
 
