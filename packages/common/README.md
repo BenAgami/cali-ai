@@ -50,12 +50,14 @@ Imports go one way: `logic` → `schemas` → `constants`. A one-line guard stay
 | `poseCapture`     | `buildPoseCapturePayload` prepares the upload; `quantizeCapture` rounds it to save space                               |
 | `formFeedback`    | `bandFromScore` turns a score into a band; `buildUntrackableAdvice` words the advice for a set that couldn't be scored |
 | `passwordRules`   | `isPasswordRuleMet` checks one rule of a new password, to tick it off while the user types                             |
+| `emailSuggestion` | `getEmailCompletion` suggests the rest of a common email domain while the user types                                   |
 | `aiPrerequisites` | `getMissingAiPrerequisites` lists what a user still needs to use generation                                            |
 
 ### Constants (`src/constants/`)
 
 - `apiErrors`: the error `code` values clients branch on, and the analysis limit messages.
 - `emailCode`: the length of emailed codes.
+- `emailDomains`: the email domains that `getEmailCompletion` suggests. Internal, not exported from the index.
 - `form`: supported exercises, camera setup, BlazePose joints, bands, dimensions, and untrackable reasons with their advice text.
 - `messages`: auth validation messages. Internal, not exported from the index.
 - `passwordRules`: the length and patterns behind the password schema and `isPasswordRuleMet`. Internal, not exported from the index.
