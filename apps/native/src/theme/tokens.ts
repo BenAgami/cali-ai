@@ -1,0 +1,137 @@
+import type { TextStyle } from "react-native";
+
+import type { ThemeNames } from "./colors";
+
+export type ColorTokens = {
+  background: string;
+  /** `background` at zero opacity, so a fade to it doesn't pass through gray. */
+  backgroundTransparent: string;
+  text: string;
+  textSecondary: string;
+  textPlaceholder: string;
+  accent: string;
+  onAccent: string;
+  accentButtonShadow: string;
+  danger: string;
+  onDanger: string;
+  secondaryButton: string;
+  secondaryButtonBorder: string;
+  disabledButton: string;
+  onDisabledButton: string;
+  backButton: string;
+  field: string;
+  fieldBorder: string;
+  fieldFocus: string;
+  fieldFocusGlow: string;
+  error: string;
+  errorMessage: string;
+  onErrorMessage: string;
+  infoMessage: string;
+  onInfoMessage: string;
+  line: string;
+};
+
+export const colorTokens: Record<ThemeNames, ColorTokens> = {
+  dark: {
+    background: "#0F1012",
+    backgroundTransparent: "#0F101200",
+    text: "#F4F5F6",
+    textSecondary: "#B9BDC4",
+    textPlaceholder: "#989EA7",
+    accent: "#FFB938",
+    onAccent: "#17130A",
+    accentButtonShadow:
+      "inset 0 1.5px 0 rgba(255,255,255,0.6), inset 0 -12px 18px rgba(120,60,0,0.20), 0 10px 30px rgba(255,185,56,0.14)",
+    danger: "#D13A34",
+    onDanger: "#FFFFFF",
+    secondaryButton: "#131314",
+    secondaryButtonBorder: "#5C6068",
+    disabledButton: "#2A2D31",
+    onDisabledButton: "#A3A9B2",
+    backButton: "#26292D",
+    field: "#1B1D20",
+    fieldBorder: "#6F757E",
+    fieldFocus: "#FFB938",
+    fieldFocusGlow: "0 0 0 4px rgba(255,185,56,0.22)",
+    error: "#FF9B8F",
+    errorMessage: "#2B1715",
+    onErrorMessage: "#FFC2BA",
+    infoMessage: "#24272B",
+    onInfoMessage: "#E3E6EA",
+    line: "#4A4F57",
+  },
+  light: {
+    background: "#E4E8EB",
+    backgroundTransparent: "#E4E8EB00",
+    text: "#14161A",
+    textSecondary: "#4A515B",
+    textPlaceholder: "#646B75",
+    accent: "#FFB938",
+    onAccent: "#17130A",
+    accentButtonShadow:
+      "inset 0 1.5px 0 rgba(255,255,255,0.75), inset 0 -12px 18px rgba(150,80,0,0.16), 0 1px 2px rgba(60,40,0,0.35), 0 10px 22px rgba(120,76,0,0.16)",
+    danger: "#B3261E",
+    onDanger: "#FFFFFF",
+    secondaryButton: "#FFFFFF",
+    secondaryButtonBorder: "#8A9099",
+    disabledButton: "#CDD2D8",
+    onDisabledButton: "#535A64",
+    backButton: "#FFFFFF",
+    field: "#FFFFFF",
+    fieldBorder: "#7A818B",
+    fieldFocus: "#14161A",
+    fieldFocusGlow: "0 0 0 4px rgba(255,185,56,0.55)",
+    error: "#B3261E",
+    errorMessage: "#FBE4E1",
+    onErrorMessage: "#8C1D18",
+    infoMessage: "#D3D8DD",
+    onInfoMessage: "#22262C",
+    line: "#A9B0B9",
+  },
+};
+
+export const spacing = {
+  xs: 6,
+  sm: 8,
+  md: 12,
+  lg: 14,
+  xl: 16,
+  screen: 24,
+} as const;
+
+export const radius = {
+  message: 14,
+  backButton: 14,
+  codeSlot: 15,
+  field: 16,
+  button: 18,
+} as const;
+
+export const controlSize = {
+  touchTarget: 44,
+  field: 54,
+  button: 56,
+  codeSlot: 62,
+} as const;
+
+const FONT_FAMILY = "Instrument Sans";
+
+const regular = { fontFamily: FONT_FAMILY, fontWeight: "400" } as const;
+const medium = { fontFamily: FONT_FAMILY, fontWeight: "500" } as const;
+const semiBold = { fontFamily: FONT_FAMILY, fontWeight: "600" } as const;
+
+export const typography = {
+  title: { ...semiBold, fontSize: 36, lineHeight: 40, letterSpacing: -1.26 },
+  body: { ...regular, fontSize: 17, lineHeight: 24 },
+  /** Has no line height, which would misplace the text in an iOS input. */
+  input: { ...regular, fontSize: 17 },
+  button: { ...semiBold, fontSize: 17, lineHeight: 24 },
+  buttonSecondary: { ...medium, fontSize: 17, lineHeight: 24 },
+  fieldAction: { ...semiBold, fontSize: 15, lineHeight: 20 },
+  label: { ...medium, fontSize: 15, lineHeight: 20 },
+  message: { ...regular, fontSize: 15, lineHeight: 20 },
+  fieldError: { ...regular, fontSize: 14, lineHeight: 18 },
+  caption: { ...regular, fontSize: 13, lineHeight: 18 },
+  captionStrong: { ...semiBold, fontSize: 13, lineHeight: 18 },
+  code: { ...semiBold, fontSize: 26, lineHeight: 32 },
+} as const satisfies Record<string, TextStyle>;
