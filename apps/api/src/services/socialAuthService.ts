@@ -60,10 +60,7 @@ class SocialAuthService {
     return this.signUp(identity);
   }
 
-  /**
-   * Returns null when the token is invalid or was already used. Each token
-   * works once, so the caller can't verify the same one again.
-   */
+  /** Uses up the nonce, so the same token can't be verified twice. */
   private async verifyIdentity({
     provider,
     idToken,
@@ -122,7 +119,6 @@ class SocialAuthService {
       }
     }
 
-    // A simultaneous first sign-in may have created this same user.
     const concurrentUser = await this.findUserByIdentity(identity);
     if (concurrentUser) return this.startSession(concurrentUser, false);
 
