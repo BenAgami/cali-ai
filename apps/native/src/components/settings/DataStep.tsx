@@ -26,7 +26,11 @@ const DataStep: React.FC<DataStepProps> = ({
 
   return (
     <View style={styles.step}>
-      <View style={styles.rail}>
+      <View
+        style={styles.rail}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
         <View
           style={[
             styles.icon,
