@@ -49,6 +49,7 @@ const RegisterScreen: React.FC = () => {
   const social = useSocialSignIn();
   const emailRef = useRef<TextInput>(null);
   const passwordRef = useRef<TextInput>(null);
+  const passwordContainerRef = useRef<View>(null);
   const {
     control,
     formState: { errors },
@@ -92,6 +93,7 @@ const RegisterScreen: React.FC = () => {
       isBackDisabled={isBusy}
       message={register.message ?? social.message}
       fieldErrorCount={fieldErrorCount}
+      fieldWithHelp={{ input: passwordRef, container: passwordContainerRef }}
       action={
         <Button
           label="Create account"
@@ -159,7 +161,7 @@ const RegisterScreen: React.FC = () => {
           control={control}
           name="password"
           render={({ field, fieldState }) => (
-            <>
+            <View ref={passwordContainerRef} style={styles.password}>
               <TextField
                 ref={passwordRef}
                 label="Password"
@@ -177,7 +179,7 @@ const RegisterScreen: React.FC = () => {
                 onSubmitEditing={submit}
               />
               <PasswordRules password={field.value} />
-            </>
+            </View>
           )}
         />
       </View>
@@ -189,4 +191,5 @@ export default RegisterScreen;
 
 const styles = StyleSheet.create({
   fields: { gap: spacing.md, paddingBottom: spacing.xl },
+  password: { gap: spacing.md },
 });

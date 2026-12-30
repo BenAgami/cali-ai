@@ -18,7 +18,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import InlineMessage from "@src/components/form/InlineMessage";
 import { useTheme } from "@src/context/ThemeContext";
 import { useIsKeyboardVisible } from "@src/hooks/useIsKeyboardVisible";
-import { useRevealFocusedField } from "@src/hooks/useRevealFocusedField";
+import {
+  type FieldWithHelp,
+  useRevealFocusedField,
+} from "@src/hooks/useRevealFocusedField";
 import type { AuthPicture } from "@src/media/authMedia";
 import { controlSize, radius, spacing, typography } from "@src/theme/tokens";
 import type { FormMessage } from "@src/types/form";
@@ -50,6 +53,8 @@ type AuthScreenLayoutProps = {
   /** About the whole form. It is shown below the title. */
   message?: FormMessage | null;
   fieldErrorCount?: number;
+  /** Its help stays visible above the keyboard when there is room. */
+  fieldWithHelp?: FieldWithHelp;
   children: React.ReactNode;
   /** The main button. It stays above the keyboard, however small the phone. */
   action?: React.ReactNode;
@@ -69,6 +74,7 @@ const AuthScreenLayout: React.FC<AuthScreenLayoutProps> = ({
   isBackDisabled = false,
   message,
   fieldErrorCount = 0,
+  fieldWithHelp,
   children,
   action,
   alternatives,
@@ -79,11 +85,13 @@ const AuthScreenLayout: React.FC<AuthScreenLayoutProps> = ({
   const insets = useSafeAreaInsets();
   const isKeyboardVisible = useIsKeyboardVisible();
   const scrollY = useRef(new Animated.Value(0)).current;
-  const { scrollRef, trackOffset, reveal } = useRevealFocusedField();
-
   const backTop = insets.top + spacing.sm;
   /** Leaves room for the back button only, so the form fits above the keyboard. */
   const topWithKeyboard = backTop + controlSize.touchTarget + spacing.md;
+  const { scrollRef, trackOffset, reveal } = useRevealFocusedField({
+    coveredTop: topWithKeyboard,
+    fieldWithHelp,
+  });
   const lift =
     (message ? MESSAGE_LIFT : 0) +
     Math.min(MAX_FIELD_ERRORS_LIFT, FIELD_ERROR_LIFT * fieldErrorCount);
