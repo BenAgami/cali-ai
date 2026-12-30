@@ -1,6 +1,6 @@
 import React from "react";
 
-import { Redirect, router } from "expo-router";
+import { router } from "expo-router";
 
 import { changeEmailSchema, type ChangeEmailValues } from "@repo/common";
 import { AuthInput } from "@repo/ui";
@@ -11,6 +11,7 @@ import AuthFormFields, {
 } from "@src/components/AuthFormFields";
 import LinkButton from "@src/components/LinkButton";
 import PrimaryButton from "@src/components/PrimaryButton";
+import SignedOutRedirect from "@src/components/SignedOutRedirect";
 import { EMAIL_CODE_INPUT_PROPS } from "@src/constants/emailCode";
 import { useAuth } from "@src/context/AuthContext";
 import { useEmailVerification } from "@src/hooks/useEmailVerification";
@@ -33,7 +34,7 @@ const VerifyEmailScreen: React.FC = () => {
   const { handleSignOut, isLoading: isSigningOut } = useLogout();
 
   if (isLoading) return null;
-  if (!token) return <Redirect href="/(auth)/login" />;
+  if (!token) return <SignedOutRedirect />;
 
   const { email, hasSentCode, isBusy, secondsUntilResend } = verification;
   const address = email ?? "your email address";

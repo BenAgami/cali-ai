@@ -1,9 +1,10 @@
 export const AUTH_MESSAGES = {
-  nameRequired: "Name is required",
-  nameInvalid: "Full name can only contain letters, spaces, and hyphens.",
-  nameTooShort: "Full name must contain at least two words.",
-  emailInvalid: "Enter a valid email",
+  nameRequired: "Enter your full name.",
+  nameInvalid:
+    "Your name can only contain letters, spaces, hyphens and apostrophes.",
+  emailInvalid: "Enter a valid email, like you@example.com.",
   emailCodeInvalid: "Enter the 6-digit code",
+  passwordRequired: "Enter your password.",
   passwordTooShort: (n: number) => `Password must be at least ${n} characters`,
   passwordTooLong: (n: number) =>
     `Password must be at most ${n} characters. Accented letters and emoji count as more than one.`,

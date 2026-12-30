@@ -1,203 +1,153 @@
-import React, { useState } from "react";
+import React, { useRef } from "react";
 import {
-  View,
-  StyleSheet,
-  KeyboardAvoidingView,
+  Keyboard,
   Platform,
-  Text,
-  Pressable,
-  ScrollView,
+  StyleSheet,
+  type TextInput,
+  View,
 } from "react-native";
-
-import { StatusBar } from "expo-status-bar";
-import { LinearGradient } from "expo-linear-gradient";
-import { Stack, useRouter } from "expo-router";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useRouter } from "expo-router";
+import { Controller, useForm } from "react-hook-form";
 
 import { loginSchema, type LoginValues } from "@repo/common";
-import {
-  AuthImageHeader,
-  AuthHeader,
-  AuthRememberRow,
-  AuthOrDivider,
-  GoogleSignInButton,
-  AuthFooter,
-} from "@repo/ui";
 
-import AuthFormFields, {
-  type FieldConfig,
-} from "@src/components/AuthFormFields";
+import AuthLinkRow from "@src/components/auth/AuthLinkRow";
+import AuthScreenLayout from "@src/components/auth/AuthScreenLayout";
+import EmailField from "@src/components/auth/EmailField";
+import SocialButtons from "@src/components/auth/SocialButtons";
+import Button from "@src/components/form/Button";
+import TextField from "@src/components/form/TextField";
+import TextLink from "@src/components/form/TextLink";
+import { useAuthNavigation } from "@src/hooks/useAuthNavigation";
 import { useLogin } from "@src/hooks/useLogin";
-import marsImage from "@assets/images/mars.png";
+import { useSocialSignIn } from "@src/hooks/useSocialSignIn";
+import { AUTH_MEDIA } from "@src/media/authMedia";
+import { spacing } from "@src/theme/tokens";
 
-const defaultFormData: LoginValues = {
-  email: "",
-  password: "",
-};
+const CONTENT_TOP = Platform.OS === "ios" ? 248 : 290;
 
-const signInFields: FieldConfig<LoginValues>[] = [
-  {
-    name: "email",
-    label: "Email",
-    icon: "mail",
-    placeholder: "you@example.com",
-    keyboardType: "email-address",
-    autoCapitalize: "none",
-  },
-  {
-    name: "password",
-    label: "Password",
-    icon: "lock",
-    placeholder: "••••••••",
-    secureTextEntry: true,
-  },
-];
-
-const SignInScreen: React.FC = () => {
-  const [shouldRememberMe, setShouldRememberMe] = useState(false);
-  const { handleSignIn, error } = useLogin();
+const LoginScreen: React.FC = () => {
   const router = useRouter();
+  const { backToWelcome, switchToRegister } = useAuthNavigation();
+  const login = useLogin();
+  const social = useSocialSignIn();
+  const passwordRef = useRef<TextInput>(null);
+  const { control, getValues, handleSubmit } = useForm<LoginValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { email: "", password: "" },
+    shouldFocusError: false,
+  });
 
-  const handleGoogleSignIn = () => {
-    // Google sign-in not yet implemented
+  const isBusy = login.isBusy || social.isBusy;
+
+  const clearMessages = () => {
+    login.clearMessage();
+    social.clearMessage();
+  };
+
+  const submit = () => {
+    if (isBusy) return;
+    Keyboard.dismiss();
+    clearMessages();
+    void handleSubmit(login.handleSignIn)();
+  };
+
+  const signInWithGoogle = async () => {
+    if (isBusy) return;
+    clearMessages();
+    await social.signInWithGoogle();
   };
 
   return (
-    <>
-      <Stack.Screen options={{ headerShown: false }} />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        style={{ flex: 1 }}
-      >
-        <StatusBar style="light" />
-        <LinearGradient
-          colors={["#0f0c29", "#302b63", "#24243e"]}
-          style={{ flex: 1 }}
-        >
-          <ScrollView
-            contentContainerStyle={{ flexGrow: 1 }}
-            keyboardShouldPersistTaps="handled"
-            bounces={false}
-            showsVerticalScrollIndicator={false}
-          >
-            <AuthImageHeader
-              image={marsImage}
-              overlay={
-                <LinearGradient
-                  colors={["transparent", "rgba(10, 10, 10, 0.8)"]}
-                  style={styles.imageOverlay}
-                />
-              }
+    <AuthScreenLayout
+      picture={AUTH_MEDIA.pictures.login}
+      title="Welcome back."
+      contentTop={CONTENT_TOP}
+      onBack={backToWelcome}
+      isBackDisabled={isBusy}
+      message={login.message ?? social.message}
+      action={
+        <Button
+          label="Log in"
+          loadingLabel="Logging in"
+          isLoading={login.isBusy}
+          onPress={submit}
+        />
+      }
+      alternatives={
+        <SocialButtons {...social} signInWithGoogle={signInWithGoogle} />
+      }
+      footer={
+        <AuthLinkRow
+          text="New to Cali AI?"
+          linkLabel="Create account"
+          onPressLink={switchToRegister}
+          isDisabled={isBusy}
+        />
+      }
+    >
+      <View style={styles.fields}>
+        <Controller
+          control={control}
+          name="email"
+          render={({ field, fieldState }) => (
+            <EmailField
+              value={field.value}
+              onChangeText={(text) => {
+                clearMessages();
+                field.onChange(text);
+              }}
+              onBlur={field.onBlur}
+              error={fieldState.error?.message}
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => passwordRef.current?.focus()}
             />
-
-            <View style={styles.formWrapper}>
-              <AuthHeader
-                title="Welcome Back"
-                subtitle="Sign in to continue your journey"
-              />
-
-              <View style={styles.formContainer}>
-                {error && <Text style={styles.errorText}>{error}</Text>}
-                <AuthFormFields
-                  schema={loginSchema}
-                  defaultValues={defaultFormData}
-                  fields={signInFields}
-                  onSubmit={handleSignIn}
-                  renderExtraRow={(getValues) => (
-                    <AuthRememberRow
-                      shouldRememberMe={shouldRememberMe}
-                      onToggleRemember={() =>
-                        setShouldRememberMe(!shouldRememberMe)
-                      }
-                      onForgotPassword={() =>
-                        router.push({
-                          pathname: "/forgot-password",
-                          params: { email: getValues().email },
-                        })
-                      }
-                    />
-                  )}
-                  renderSubmit={(submit) => (
-                    <Pressable
-                      style={({ pressed }) => [
-                        styles.submitButton,
-                        pressed && styles.pressed,
-                      ]}
-                      onPress={submit}
-                    >
-                      <LinearGradient
-                        colors={["#667eea", "#764ba2"]}
-                        style={styles.buttonGradient}
-                        start={{ x: 0, y: 0 }}
-                        end={{ x: 1, y: 0 }}
-                      >
-                        <Text style={styles.submitButtonText}>Sign In</Text>
-                      </LinearGradient>
-                    </Pressable>
-                  )}
-                />
-
-                <AuthOrDivider />
-
-                <GoogleSignInButton onPress={handleGoogleSignIn} />
-
-                <AuthFooter
-                  text="Don't have an account?"
-                  linkText="Sign Up"
-                  onPressLink={() => router.push("/register")}
-                />
-              </View>
-            </View>
-          </ScrollView>
-        </LinearGradient>
-      </KeyboardAvoidingView>
-    </>
+          )}
+        />
+        <Controller
+          control={control}
+          name="password"
+          render={({ field, fieldState }) => (
+            <TextField
+              ref={passwordRef}
+              label="Password"
+              isPassword
+              value={field.value}
+              onChangeText={(text) => {
+                clearMessages();
+                field.onChange(text);
+              }}
+              onBlur={field.onBlur}
+              error={fieldState.error?.message}
+              autoComplete="current-password"
+              textContentType="password"
+              returnKeyType="go"
+              onSubmitEditing={submit}
+            />
+          )}
+        />
+      </View>
+      <View style={styles.forgot}>
+        <TextLink
+          label="Forgot password?"
+          isDisabled={isBusy}
+          onPress={() =>
+            router.push({
+              pathname: "/forgot-password",
+              params: { email: getValues("email") },
+            })
+          }
+        />
+      </View>
+    </AuthScreenLayout>
   );
 };
 
-export default SignInScreen;
+export default LoginScreen;
 
 const styles = StyleSheet.create({
-  pressed: {
-    opacity: 0.8,
-  },
-  imageOverlay: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    height: 100,
-  },
-  formWrapper: {
-    paddingHorizontal: 24,
-    paddingTop: 32,
-    paddingBottom: 48,
-  },
-  formContainer: {
-    backgroundColor: "rgba(255, 255, 255, 0.08)",
-    borderRadius: 24,
-    padding: 24,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.15)",
-  },
-  submitButton: {
-    borderRadius: 8,
-    overflow: "hidden",
-    marginTop: 8,
-  },
-  buttonGradient: {
-    paddingVertical: 14,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  submitButtonText: {
-    color: "#ffffff",
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  errorText: {
-    color: "#E57373",
-    fontSize: 13,
-    textAlign: "center",
-    marginBottom: 12,
-  },
+  fields: { gap: spacing.lg },
+  forgot: { alignItems: "flex-end" },
 });

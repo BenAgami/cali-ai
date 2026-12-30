@@ -108,16 +108,6 @@ const Settings: React.FC = () => {
                   <Pressable
                     style={styles.linkRow}
                     onPress={() => {
-                      router.push("/dev-google-nonce-check");
-                    }}
-                  >
-                    <Text style={{ color: colors.text }}>
-                      Google nonce check
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    style={styles.linkRow}
-                    onPress={() => {
                       router.push("/dev-auth-components");
                     }}
                   >

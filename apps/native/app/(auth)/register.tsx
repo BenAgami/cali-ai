@@ -1,195 +1,195 @@
-import React from "react";
+import React, { useRef } from "react";
 import {
-  View,
-  StyleSheet,
-  ScrollView,
-  KeyboardAvoidingView,
+  Keyboard,
   Platform,
-  Text,
-  Pressable,
+  StyleSheet,
+  type TextInput,
+  View,
 } from "react-native";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Controller, useForm } from "react-hook-form";
 
-import { Stack, useRouter } from "expo-router";
-import { StatusBar } from "expo-status-bar";
-import { LinearGradient } from "expo-linear-gradient";
-
-import { registerSchema, type RegisterValues } from "@repo/common";
 import {
-  AuthImageHeader,
-  AuthHeader,
-  AuthOrDivider,
-  GoogleSignInButton,
-  AuthFooter,
-} from "@repo/ui";
+  isPasswordRuleMet,
+  PASSWORD_RULES,
+  registerSchema,
+  type RegisterValues,
+} from "@repo/common";
 
-import AuthFormFields, {
-  type FieldConfig,
-} from "@src/components/AuthFormFields";
+import AuthLinkRow from "@src/components/auth/AuthLinkRow";
+import AuthScreenLayout from "@src/components/auth/AuthScreenLayout";
+import EmailField from "@src/components/auth/EmailField";
+import PasswordRules from "@src/components/auth/PasswordRules";
+import SocialButtons from "@src/components/auth/SocialButtons";
+import Button from "@src/components/form/Button";
+import TextField from "@src/components/form/TextField";
+import { PASSWORD_RULES_FIELD_ERROR } from "@src/constants/authMessages";
+import { useAuthNavigation } from "@src/hooks/useAuthNavigation";
 import { useRegister } from "@src/hooks/useRegister";
-import saturnImage from "@assets/images/saturn.png";
+import { useSocialSignIn } from "@src/hooks/useSocialSignIn";
+import { AUTH_MEDIA } from "@src/media/authMedia";
+import { spacing } from "@src/theme/tokens";
 
-const defaultFormData: RegisterValues = {
-  name: "",
-  email: "",
-  password: "",
+const CONTENT_TOP = Platform.OS === "ios" ? 214 : 246;
+
+/** The list below the field shows which rule is missing. */
+const toPasswordError = (
+  password: string,
+  schemaError: string | undefined,
+): string | undefined => {
+  if (!schemaError) return undefined;
+  return PASSWORD_RULES.every((rule) => isPasswordRuleMet(rule, password))
+    ? schemaError
+    : PASSWORD_RULES_FIELD_ERROR;
 };
 
-const registerFields: FieldConfig<RegisterValues>[] = [
-  {
-    name: "name",
-    label: "Full Name",
-    icon: "user",
-    placeholder: "John Doe",
-    autoCapitalize: "words",
-  },
-  {
-    name: "email",
-    label: "Email",
-    icon: "mail",
-    placeholder: "you@example.com",
-    keyboardType: "email-address",
-  },
-  {
-    name: "password",
-    label: "Password",
-    icon: "lock",
-    placeholder: "••••••••",
-    secureTextEntry: true,
-  },
-];
+const RegisterScreen: React.FC = () => {
+  const { backToWelcome, switchToLogin } = useAuthNavigation();
+  const register = useRegister();
+  const social = useSocialSignIn();
+  const emailRef = useRef<TextInput>(null);
+  const passwordRef = useRef<TextInput>(null);
+  const passwordContainerRef = useRef<View>(null);
+  const {
+    control,
+    formState: { errors },
+    handleSubmit,
+  } = useForm<RegisterValues>({
+    resolver: zodResolver(registerSchema),
+    defaultValues: { name: "", email: "", password: "" },
+    shouldFocusError: false,
+  });
 
-const RegistrationScreen: React.FC = () => {
-  const { handleSignUp, error } = useRegister();
-  const router = useRouter();
+  const isBusy = register.isBusy || social.isBusy;
+  const emailError = errors.email?.message ?? register.emailError ?? undefined;
+  const fieldErrorCount = [errors.name, emailError, errors.password].filter(
+    Boolean,
+  ).length;
 
-  const handleGoogleSignIn = () => {
-    // Google sign-in not yet implemented
+  const clearMessages = () => {
+    register.clearErrors();
+    social.clearMessage();
+  };
+
+  const submit = () => {
+    if (isBusy) return;
+    Keyboard.dismiss();
+    clearMessages();
+    void handleSubmit(register.handleSignUp)();
+  };
+
+  const signInWithGoogle = async () => {
+    if (isBusy) return;
+    clearMessages();
+    await social.signInWithGoogle();
   };
 
   return (
-    <>
-      <Stack.Screen options={{ headerShown: false }} />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        style={{ flex: 1 }}
-      >
-        <StatusBar style="light" />
-        <LinearGradient
-          colors={["#1e1b4b", "#581c87", "#0f172a"]}
-          style={{ flex: 1 }}
-        >
-          <ScrollView
-            contentContainerStyle={{ flexGrow: 1 }}
-            bounces={false}
-            showsVerticalScrollIndicator={false}
-          >
-            <AuthImageHeader
-              image={saturnImage}
-              overlay={
-                <LinearGradient
-                  colors={["transparent", "rgba(30, 27, 75, 0.8)"]}
-                  style={styles.imageOverlay}
-                />
-              }
+    <AuthScreenLayout
+      picture={AUTH_MEDIA.pictures.register}
+      title="Create your account."
+      contentTop={CONTENT_TOP}
+      onBack={backToWelcome}
+      isBackDisabled={isBusy}
+      message={register.message ?? social.message}
+      fieldErrorCount={fieldErrorCount}
+      fieldWithHelp={{ input: passwordRef, container: passwordContainerRef }}
+      action={
+        <Button
+          label="Create account"
+          loadingLabel="Creating account"
+          isLoading={register.isBusy}
+          onPress={submit}
+        />
+      }
+      alternatives={
+        <SocialButtons {...social} signInWithGoogle={signInWithGoogle} />
+      }
+      footer={
+        <AuthLinkRow
+          text="Already have an account?"
+          linkLabel="Log in"
+          onPressLink={switchToLogin}
+          isDisabled={isBusy}
+        />
+      }
+    >
+      <View style={styles.fields}>
+        <Controller
+          control={control}
+          name="name"
+          render={({ field, fieldState }) => (
+            <TextField
+              label="Full name"
+              value={field.value}
+              onChangeText={(text) => {
+                clearMessages();
+                field.onChange(text);
+              }}
+              onBlur={field.onBlur}
+              error={fieldState.error?.message}
+              autoCapitalize="words"
+              autoCorrect={false}
+              autoComplete="name"
+              textContentType="name"
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => emailRef.current?.focus()}
             />
-
-            <View style={styles.formWrapper}>
-              <AuthHeader
-                title="Create Account"
-                subtitle="Join us and explore the cosmos"
+          )}
+        />
+        <Controller
+          control={control}
+          name="email"
+          render={({ field }) => (
+            <EmailField
+              ref={emailRef}
+              value={field.value}
+              onChangeText={(text) => {
+                clearMessages();
+                field.onChange(text);
+              }}
+              onBlur={field.onBlur}
+              error={emailError}
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => passwordRef.current?.focus()}
+            />
+          )}
+        />
+        <Controller
+          control={control}
+          name="password"
+          render={({ field, fieldState }) => (
+            <View ref={passwordContainerRef} style={styles.password}>
+              <TextField
+                ref={passwordRef}
+                label="Password"
+                isPassword
+                value={field.value}
+                onChangeText={(text) => {
+                  clearMessages();
+                  field.onChange(text);
+                }}
+                onBlur={field.onBlur}
+                error={toPasswordError(field.value, fieldState.error?.message)}
+                autoComplete="new-password"
+                textContentType="newPassword"
+                returnKeyType="go"
+                onSubmitEditing={submit}
               />
-
-              <View style={styles.formContainer}>
-                {error && <Text style={styles.errorText}>{error}</Text>}
-                <AuthFormFields
-                  schema={registerSchema}
-                  defaultValues={defaultFormData}
-                  fields={registerFields}
-                  onSubmit={handleSignUp}
-                  renderSubmit={(submit) => (
-                    <Pressable
-                      style={({ pressed }) => [
-                        styles.submitButton,
-                        pressed && styles.pressed,
-                      ]}
-                      onPress={submit}
-                    >
-                      <LinearGradient
-                        colors={["#9333ea", "#4f46e5"]}
-                        style={styles.buttonGradient}
-                        start={{ x: 0, y: 0 }}
-                        end={{ x: 1, y: 0 }}
-                      >
-                        <Text style={styles.submitButtonText}>
-                          Create Account
-                        </Text>
-                      </LinearGradient>
-                    </Pressable>
-                  )}
-                />
-
-                <AuthOrDivider />
-
-                <GoogleSignInButton onPress={handleGoogleSignIn} />
-
-                <AuthFooter
-                  text="Already have an account?"
-                  linkText="Sign In"
-                  onPressLink={() => router.push("/login")}
-                />
-              </View>
+              <PasswordRules password={field.value} />
             </View>
-          </ScrollView>
-        </LinearGradient>
-      </KeyboardAvoidingView>
-    </>
+          )}
+        />
+      </View>
+    </AuthScreenLayout>
   );
 };
 
-export default RegistrationScreen;
+export default RegisterScreen;
 
 const styles = StyleSheet.create({
-  pressed: {
-    opacity: 0.8,
-  },
-  imageOverlay: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    height: 100,
-  },
-  formWrapper: {
-    paddingHorizontal: 24,
-    paddingTop: 32,
-    paddingBottom: 48,
-  },
-  formContainer: {
-    backgroundColor: "rgba(255, 255, 255, 0.1)",
-    borderRadius: 24,
-    padding: 24,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.2)",
-  },
-  submitButton: {
-    borderRadius: 8,
-    overflow: "hidden",
-    marginTop: 8,
-  },
-  buttonGradient: {
-    paddingVertical: 14,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  submitButtonText: {
-    color: "#ffffff",
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  errorText: {
-    color: "#E57373",
-    fontSize: 13,
-    textAlign: "center",
-    marginBottom: 12,
-  },
+  fields: { gap: spacing.md, paddingBottom: spacing.xl },
+  password: { gap: spacing.md },
 });

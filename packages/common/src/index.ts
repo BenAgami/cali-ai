@@ -16,6 +16,7 @@ export * from "./schemas/workoutGeneration";
 export * from "./schemas/workoutPlan";
 
 export * from "./logic/aiPrerequisites";
+export * from "./logic/emailSuggestion";
 export * from "./logic/formFeedback";
 export * from "./logic/formSetEnd";
 export * from "./logic/formSetup";

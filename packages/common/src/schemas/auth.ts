@@ -7,15 +7,19 @@ import {
   PASSWORD_PATTERNS,
 } from "../constants/passwordRules";
 
+/**
+ * Letters of any alphabet with their accents. Between them: spaces, hyphens,
+ * apostrophes, the Hebrew maqaf (05BE) and geresh (05F3), and the invisible
+ * joiners (200C, 200D) that some Persian and Indian names need.
+ */
+const FULL_NAME_PATTERN =
+  /^\p{L}[\u200D\u200C\p{L}\p{M}\s'\u2018\u2019\u02BC\u05F3\u05BE-]*$/u;
+
 const fullNameSchema: ZodString = z
   .string()
   .trim()
   .min(1, AUTH_MESSAGES.nameRequired)
-  .regex(/^[a-zA-Z\s-]+$/, AUTH_MESSAGES.nameInvalid)
-  .refine(
-    (val) => val.trim().split(/\s+/).length >= 2,
-    AUTH_MESSAGES.nameTooShort,
-  );
+  .regex(FULL_NAME_PATTERN, AUTH_MESSAGES.nameInvalid);
 
 /** The longest address that email servers accept. */
 const EMAIL_MAX_LENGTH = 254;
@@ -24,26 +28,24 @@ const emailSchema: ZodEmail = z
   .email(AUTH_MESSAGES.emailInvalid)
   .max(EMAIL_MAX_LENGTH, AUTH_MESSAGES.emailInvalid);
 
-const strongPasswordSchema: ZodString = z
+/** bcrypt ignores everything after this many bytes. */
+const PASSWORD_MAX_BYTES = 72;
+
+const newPasswordSchema: ZodString = z
   .string()
   .min(PASSWORD_MIN_LENGTH, AUTH_MESSAGES.passwordTooShort(PASSWORD_MIN_LENGTH))
   .regex(PASSWORD_PATTERNS.uppercase, AUTH_MESSAGES.passwordUppercase)
   .regex(PASSWORD_PATTERNS.lowercase, AUTH_MESSAGES.passwordLowercase)
   .regex(PASSWORD_PATTERNS.number, AUTH_MESSAGES.passwordNumber)
-  .regex(PASSWORD_PATTERNS.symbol, AUTH_MESSAGES.passwordSpecialChar);
-
-/** bcrypt ignores everything after this many bytes. */
-const PASSWORD_MAX_BYTES = 72;
-
-/** Login doesn't use this, so that longer passwords set earlier still work. */
-const newPasswordSchema: ZodString = strongPasswordSchema.refine(
-  (val) => new TextEncoder().encode(val).length <= PASSWORD_MAX_BYTES,
-  AUTH_MESSAGES.passwordTooLong(PASSWORD_MAX_BYTES),
-);
+  .regex(PASSWORD_PATTERNS.symbol, AUTH_MESSAGES.passwordSpecialChar)
+  .refine(
+    (val) => new TextEncoder().encode(val).length <= PASSWORD_MAX_BYTES,
+    AUTH_MESSAGES.passwordTooLong(PASSWORD_MAX_BYTES),
+  );
 
 export const loginSchema = z.object({
   email: emailSchema,
-  password: strongPasswordSchema,
+  password: z.string().min(1, AUTH_MESSAGES.passwordRequired),
 });
 export type LoginValues = z.infer<typeof loginSchema>;
 

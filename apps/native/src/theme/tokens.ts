@@ -19,6 +19,7 @@ export type ColorTokens = {
   disabledButton: string;
   onDisabledButton: string;
   backButton: string;
+  backButtonShadow: string;
   field: string;
   fieldBorder: string;
   fieldFocus: string;
@@ -49,6 +50,7 @@ export const colorTokens: Record<ThemeNames, ColorTokens> = {
     disabledButton: "#2A2D31",
     onDisabledButton: "#A3A9B2",
     backButton: "#26292D",
+    backButtonShadow: "0 1px 2px rgba(0,0,0,0.25)",
     field: "#1B1D20",
     fieldBorder: "#6F757E",
     fieldFocus: "#FFB938",
@@ -77,6 +79,7 @@ export const colorTokens: Record<ThemeNames, ColorTokens> = {
     disabledButton: "#CDD2D8",
     onDisabledButton: "#535A64",
     backButton: "#FFFFFF",
+    backButtonShadow: "0 1px 2px rgba(0,0,0,0.25)",
     field: "#FFFFFF",
     fieldBorder: "#7A818B",
     fieldFocus: "#14161A",
@@ -89,6 +92,12 @@ export const colorTokens: Record<ThemeNames, ColorTokens> = {
     line: "#A9B0B9",
   },
 };
+
+/**
+ * Hides text that still has to take up space. React Native on Android treats
+ * fully transparent as "no color set" and would draw the default color.
+ */
+export const INVISIBLE_TEXT = "#00000001";
 
 export const spacing = {
   xs: 6,
@@ -123,16 +132,29 @@ const medium = { fontFamily: "InstrumentSans-Medium" } as const;
 const semiBold = { fontFamily: "InstrumentSans-SemiBold" } as const;
 
 export const typography = {
+  display: { ...semiBold, fontSize: 48, lineHeight: 49, letterSpacing: -1.92 },
+  /** For iPhones, whose design is narrower. */
+  displayCompact: {
+    ...semiBold,
+    fontSize: 46,
+    lineHeight: 47,
+    letterSpacing: -1.84,
+  },
   title: { ...semiBold, fontSize: 36, lineHeight: 40, letterSpacing: -1.26 },
+  brand: { ...semiBold, fontSize: 20, lineHeight: 24, letterSpacing: -0.4 },
   body: { ...regular, fontSize: 17, lineHeight: 24 },
   /** Has no line height, which would misplace the text in an iOS input. */
   input: { ...regular, fontSize: 17 },
   button: { ...semiBold, fontSize: 17, lineHeight: 24 },
   buttonSecondary: { ...medium, fontSize: 17, lineHeight: 24 },
+  link: { ...semiBold, fontSize: 16, lineHeight: 24 },
+  linkContext: { ...regular, fontSize: 16, lineHeight: 24 },
   fieldAction: { ...semiBold, fontSize: 15, lineHeight: 20 },
   label: { ...medium, fontSize: 15, lineHeight: 20 },
   message: { ...regular, fontSize: 15, lineHeight: 20 },
   fieldError: { ...regular, fontSize: 14, lineHeight: 18 },
+  legal: { ...regular, fontSize: 14, lineHeight: 20 },
+  cue: { ...medium, fontSize: 14, lineHeight: 20 },
   caption: { ...regular, fontSize: 13, lineHeight: 18 },
   captionStrong: { ...semiBold, fontSize: 13, lineHeight: 18 },
   code: { ...semiBold, fontSize: 26, lineHeight: 32 },

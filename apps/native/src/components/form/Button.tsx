@@ -20,6 +20,9 @@ type ButtonProps = {
   isLoading?: boolean;
   /** Replaces the label while loading. */
   loadingLabel?: string;
+  icon?: React.ReactNode;
+  /** Shows only the icon. Screen readers still read the label. */
+  isLabelHidden?: boolean;
 };
 
 const getVariantStyle = (variant: ButtonVariant, tokens: ColorTokens) => {
@@ -56,6 +59,8 @@ const Button: React.FC<ButtonProps> = ({
   isDisabled = false,
   isLoading = false,
   loadingLabel = label,
+  icon,
+  isLabelHidden = false,
 }) => {
   const { tokens } = useTheme();
   const { container, textColor } = isDisabled
@@ -76,23 +81,26 @@ const Button: React.FC<ButtonProps> = ({
       onPress={onPress}
       disabled={isDisabled || isLoading}
       accessibilityRole="button"
+      accessibilityLabel={isLoading ? loadingLabel : label}
       accessibilityState={{
         disabled: isDisabled || isLoading,
         busy: isLoading,
       }}
     >
-      {isLoading ? <ActivityIndicator size={20} color={textColor} /> : null}
-      <Text
-        style={[
-          variant === "secondary"
-            ? typography.buttonSecondary
-            : typography.button,
-          styles.label,
-          { color: textColor },
-        ]}
-      >
-        {isLoading ? loadingLabel : label}
-      </Text>
+      {isLoading ? <ActivityIndicator size={20} color={textColor} /> : icon}
+      {isLabelHidden ? null : (
+        <Text
+          style={[
+            variant === "secondary"
+              ? typography.buttonSecondary
+              : typography.button,
+            styles.label,
+            { color: textColor },
+          ]}
+        >
+          {isLoading ? loadingLabel : label}
+        </Text>
+      )}
     </Pressable>
   );
 };

@@ -4,11 +4,11 @@ import { Ionicons } from "@expo/vector-icons";
 
 import { useTheme } from "@src/context/ThemeContext";
 import { radius, spacing, typography } from "@src/theme/tokens";
+import type { FormMessage } from "@src/types/form";
 
 type InlineMessageProps = {
   message: string;
-  /** `info` is for news that isn't the user's mistake, such as being offline. */
-  tone?: "error" | "info";
+  tone?: FormMessage["tone"];
 };
 
 /** A message about the whole form, such as a rejected login. */

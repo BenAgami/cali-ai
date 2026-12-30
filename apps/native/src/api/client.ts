@@ -238,7 +238,14 @@ const isEmailNotVerifiedError = (error: unknown): boolean =>
   error instanceof ApiError &&
   error.code === API_ERROR_CODES.EMAIL_NOT_VERIFIED;
 
-type RequestOptions = { timeoutMs?: number };
+type RequestOptions = {
+  timeoutMs?: number;
+  /**
+   * False for a request that must not be sent twice, such as one with a
+   * single-use token. It is sent without the session, and a 401 is an error.
+   */
+  shouldUseSession?: boolean;
+};
 
 const request = async <T>(
   path: string,
@@ -246,9 +253,15 @@ const request = async <T>(
   options?: RequestOptions,
 ): Promise<T> => {
   const sessionId = tokenStore.getSessionId();
+  const shouldUseSession = options?.shouldUseSession ?? true;
   try {
-    const res = await sendRequest(path, init, true, options?.timeoutMs);
-    if (res.status === StatusCode.UNAUTHORIZED) {
+    const res = await sendRequest(
+      path,
+      init,
+      shouldUseSession,
+      options?.timeoutMs,
+    );
+    if (shouldUseSession && res.status === StatusCode.UNAUTHORIZED) {
       return await tryRefreshAndRetry<T>(
         path,
         init,

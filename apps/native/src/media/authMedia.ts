@@ -6,6 +6,7 @@ import fallSmallDark from "@assets/auth/fallsm-dark.webp";
 import fallSmallLight from "@assets/auth/fallsm-light.webp";
 import fullHangDark from "@assets/auth/full-hang-dark.webp";
 import fullHangLight from "@assets/auth/full-hang-light.webp";
+import googleLogo from "@assets/auth/google-logo.webp";
 import poseHangDark from "@assets/auth/pose-hang-dark.webp";
 import poseHangLight from "@assets/auth/pose-hang-light.webp";
 import poseLowDark from "@assets/auth/pose-low-dark.webp";
@@ -27,6 +28,20 @@ export type AuthPicture = {
   offsetY?: number;
 };
 
+/** The two ends of the pull-up in the video. */
+export type PullUpPhase = "hang" | "top";
+
+/** In seconds from the start of the video, which loops from hang to hang. */
+const FIRST_HANG_END = 14 / 30;
+const TOP_START = 46 / 30;
+const TOP_END = 68 / 30;
+const LAST_HANG_START = 126 / 30;
+
+const getPullUpPhase = (seconds: number): PullUpPhase | null => {
+  if (seconds < FIRST_HANG_END || seconds >= LAST_HANG_START) return "hang";
+  return seconds >= TOP_START && seconds < TOP_END ? "top" : null;
+};
+
 const TALL = 824 / 1040;
 const SHORT = 824 / 720;
 
@@ -45,6 +60,8 @@ export const AUTH_MEDIA = {
     ThemeNames,
     number
   >,
+  getPullUpPhase,
+  googleLogo,
   pictures: {
     /** Matches the first frame of the video. */
     welcomePoster: {

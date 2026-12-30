@@ -84,7 +84,7 @@ describe("POST /api/auth/login", () => {
 
     expect(response.status).toBe(StatusCodes.BAD_REQUEST);
     expect(response.body.details[0].message).toBe(
-      "body.email - Enter a valid email",
+      "body.email - Enter a valid email, like you@example.com.",
     );
   });
 
@@ -97,7 +97,7 @@ describe("POST /api/auth/login", () => {
 
     expect(response.status).toBe(StatusCodes.BAD_REQUEST);
     expect(response.body.details[0].message).toBe(
-      "body.email - Enter a valid email",
+      "body.email - Enter a valid email, like you@example.com.",
     );
   });
 
