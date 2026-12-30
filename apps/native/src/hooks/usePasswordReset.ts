@@ -68,33 +68,37 @@ const useResetRequest = () => {
 type PasswordResetRequestOptions = {
   origin?: PasswordResetOrigin;
   /** Runs just before the second step opens. */
-  onCodeSent?: () => void;
+  onNextStep?: () => void;
 };
 
 /** The first step: asks for a code, then opens the second step. */
 export const usePasswordResetRequest = ({
   origin = "login",
-  onCodeSent,
+  onNextStep,
 }: PasswordResetRequestOptions = {}) => {
   const { errors, clearErrors, isBusy, run } = useResetRequest();
   useStayOnScreen({ isActive: isBusy });
 
+  const openNextStep = (params: {
+    email: string;
+    hasExistingCode?: "true";
+  }) => {
+    onNextStep?.();
+    router.push({
+      pathname: "/reset-password",
+      params: { ...params, ...(origin === "settings" && { origin }) },
+    });
+  };
+
   const handleRequestCode = ({ email }: RequestPasswordResetValues) =>
     run("send", async () => {
       await authApi.requestPasswordReset({ email });
-      onCodeSent?.();
-      router.push({
-        pathname: "/reset-password",
-        params: { email, ...(origin === "settings" && { origin }) },
-      });
+      openNextStep({ email });
     });
 
   /** Sends nothing, so it works even when no more codes can be requested. */
   const handleUseExistingCode = ({ email }: RequestPasswordResetValues) =>
-    router.push({
-      pathname: "/reset-password",
-      params: { email, hasExistingCode: "true" },
-    });
+    openNextStep({ email, hasExistingCode: "true" });
 
   return {
     message: errors.message,

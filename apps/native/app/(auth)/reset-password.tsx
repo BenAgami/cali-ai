@@ -100,14 +100,14 @@ const ResetPasswordScreen: React.FC = () => {
       picture={AUTH_MEDIA.pictures.confirmPasswordReset}
       title="Set a new password."
       subtitle={
-        isFromSettings ? (
+        isUsingExistingCode ? (
+          <>
+            Enter the newest code we sent to <EmailInText email={email} />.
+          </>
+        ) : isFromSettings ? (
           <>
             Enter the 6-digit code we sent to <EmailInText email={email} />.
             Check your spam folder too.
-          </>
-        ) : isUsingExistingCode ? (
-          <>
-            Enter the newest code we sent to <EmailInText email={email} />.
           </>
         ) : (
           <>

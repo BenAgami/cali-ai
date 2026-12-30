@@ -4,7 +4,9 @@ import { StyleSheet, View } from "react-native";
 import BottomSheet from "@src/components/BottomSheet";
 import Button from "@src/components/form/Button";
 import InlineMessage from "@src/components/form/InlineMessage";
+import TextLink from "@src/components/form/TextLink";
 import { usePasswordResetRequest } from "@src/hooks/usePasswordReset";
+import { spacing } from "@src/theme/tokens";
 
 type ChangePasswordSheetProps = {
   isOpen: boolean;
@@ -17,12 +19,22 @@ const ChangePasswordSheet: React.FC<ChangePasswordSheetProps> = ({
   onClose,
   email,
 }) => {
-  const { message, clearErrors, isBusy, handleRequestCode } =
-    usePasswordResetRequest({ origin: "settings", onCodeSent: onClose });
+  const {
+    message,
+    clearErrors,
+    isBusy,
+    handleRequestCode,
+    handleUseExistingCode,
+  } = usePasswordResetRequest({ origin: "settings", onNextStep: onClose });
 
   const close = () => {
     clearErrors();
     onClose();
+  };
+
+  const enterExistingCode = () => {
+    clearErrors();
+    handleUseExistingCode({ email });
   };
 
   return (
@@ -46,6 +58,13 @@ const ChangePasswordSheet: React.FC<ChangePasswordSheetProps> = ({
           onPress={() => void handleRequestCode({ email })}
         />
       </View>
+      <View style={styles.link}>
+        <TextLink
+          label="I already have a code"
+          onPress={enterExistingCode}
+          isDisabled={isBusy}
+        />
+      </View>
     </BottomSheet>
   );
 };
@@ -55,4 +74,5 @@ export default ChangePasswordSheet;
 const styles = StyleSheet.create({
   message: { marginTop: 14 },
   action: { marginTop: 22 },
+  link: { alignItems: "center", marginTop: spacing.xs },
 });
