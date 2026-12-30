@@ -52,6 +52,7 @@ Imports go one way: `logic` → `schemas` → `constants`. A one-line guard stay
 | `passwordRules`   | `isPasswordRuleMet` checks one rule of a new password, to tick it off while the user types                             |
 | `emailSuggestion` | `getEmailCompletion` suggests the rest of a common email domain while the user types                                   |
 | `aiPrerequisites` | `getMissingAiPrerequisites` lists what a user still needs to use generation                                            |
+| `units`           | Converts and formats heights and weights, and picks the default units for a region                                     |
 
 ### Constants (`src/constants/`)
 
