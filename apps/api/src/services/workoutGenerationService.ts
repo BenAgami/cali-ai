@@ -8,6 +8,7 @@ import type {
 import { env } from "../config/env";
 import {
   ConflictError,
+  PreconditionRequiredError,
   ServiceUnavailableError,
   TooManyRequestsError,
 } from "../errors";
@@ -198,6 +199,7 @@ export class WorkoutGenerationService {
 
     for (const [index, attempt] of ladder.entries()) {
       if (run.signal.aborted) break;
+      if (index > 0) await this.assertStillHasConsent(run);
       run.attemptsMade = index + 1;
 
       try {
@@ -216,6 +218,18 @@ export class WorkoutGenerationService {
       "We couldn't generate a workout. Please try again.",
       "GENERATION_FAILED",
     );
+  }
+
+  /** The user can turn AI workouts off between two attempts. */
+  private async assertStillHasConsent(run: GenerationRun) {
+    try {
+      await aiPrerequisitesService.assertAiConsent(run.context.userId);
+    } catch (error) {
+      if (error instanceof PreconditionRequiredError) {
+        await this.markFailed(run, "AI_CONSENT_REQUIRED", run.attemptsMade);
+      }
+      throw error;
+    }
   }
 
   private async tryAttempt(

@@ -248,6 +248,28 @@ describe("POST /api/workout-plans/generate", () => {
     expect(generateWorkoutPlan).toHaveBeenCalledTimes(1);
   });
 
+  it("stops retrying when consent is withdrawn during a generation", async () => {
+    const { token, email } = await makeReadyUser();
+    generateWorkoutPlan.mockImplementation(async () => {
+      await deleteMyAiConsent(app, token);
+      return invalidResult();
+    });
+
+    const res = await postGenerateWorkoutPlan(app, GOAL, token);
+
+    expect(res.status).toBe(StatusCodes.PRECONDITION_REQUIRED);
+    expect(res.body.code).toBe("AI_CONSENT_REQUIRED");
+    expect(generateWorkoutPlan).toHaveBeenCalledTimes(1);
+    const row = await prisma.workoutGeneration.findFirstOrThrow({
+      where: { user: { email } },
+    });
+    expect(row).toMatchObject({
+      status: "FAILED",
+      errorCode: "AI_CONSENT_REQUIRED",
+      attempts: 1,
+    });
+  });
+
   it("returns 429 DAILY_LIMIT_REACHED once the cap is used", async () => {
     const { token, email } = await makeReadyUser();
     const user = await prisma.user.findFirstOrThrow({ where: { email } });

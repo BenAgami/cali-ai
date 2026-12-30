@@ -1,5 +1,6 @@
 import { getPrismaClient, type ExperienceLevel, type GoalType } from "@repo/db";
 import {
+  AI_CONSENT_VERSION,
   getMissingAiPrerequisites,
   type AiPrerequisiteCode,
 } from "@repo/common";
@@ -69,6 +70,25 @@ export class AiPrerequisitesService {
       heightCm: bodyMetric!.heightCm,
       weightKg: bodyMetric!.weightKg,
     };
+  }
+
+  /** For work that is already running, when consent may have been withdrawn. */
+  async assertAiConsent(userId: number): Promise<void> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { aiConsentVersion: true },
+    });
+
+    if (!user) {
+      throw new NotFoundError("User not found");
+    }
+
+    if (user.aiConsentVersion !== AI_CONSENT_VERSION) {
+      throw new PreconditionRequiredError(
+        MESSAGES.AI_CONSENT_REQUIRED,
+        "AI_CONSENT_REQUIRED",
+      );
+    }
   }
 }
 
