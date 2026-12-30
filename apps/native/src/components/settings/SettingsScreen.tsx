@@ -8,6 +8,7 @@ import TextLink from "@src/components/form/TextLink";
 import PageLayout from "@src/components/PageLayout";
 import AppearanceSheet from "@src/components/settings/AppearanceSheet";
 import ChangePasswordSheet from "@src/components/settings/ChangePasswordSheet";
+import LogOutSheet from "@src/components/settings/LogOutSheet";
 import SettingsGroup from "@src/components/settings/SettingsGroup";
 import SettingsRow from "@src/components/settings/SettingsRow";
 import UnitsSheet from "@src/components/settings/UnitsSheet";
@@ -24,7 +25,7 @@ import {
   openPrivacyPolicy,
 } from "@src/utils/privacyPolicy";
 
-type Sheet = "units" | "appearance" | "password";
+type Sheet = "units" | "appearance" | "password" | "logout";
 
 const labelOf = <Value extends string>(
   options: readonly { value: Value; label: string }[],
@@ -113,6 +114,12 @@ const SettingsScreen: React.FC = () => {
             </View>
           ) : null}
           <SettingsRow
+            icon="log-out-outline"
+            title="Log out"
+            onPress={() => setOpenSheet("logout")}
+            isAction
+          />
+          <SettingsRow
             icon="trash-outline"
             title="Delete account"
             onPress={() => router.push("/delete-account")}
@@ -159,6 +166,7 @@ const SettingsScreen: React.FC = () => {
           email={user.email}
         />
       ) : null}
+      <LogOutSheet isOpen={openSheet === "logout"} onClose={closeSheet} />
     </>
   );
 };
