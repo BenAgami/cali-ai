@@ -28,7 +28,7 @@ import type { PullUpPhase } from "@src/media/authMedia";
 import { controlSize, spacing, typography } from "@src/theme/tokens";
 
 /** The height of everything below the athlete on the design. */
-const CONTENT_HEIGHT = 414;
+const CONTENT_HEIGHT = 438;
 /** Keeps some of the athlete in view when large text fills the screen. */
 const MIN_HERO_HEIGHT = 200;
 
@@ -100,7 +100,7 @@ const WelcomeScreen: React.FC = () => {
             { color: tokens.textSecondary },
           ]}
         >
-          {"Every rep checked. Every mistake caught.\nEvery win celebrated."}
+          {"Every rep checked.\nEvery mistake caught.\nEvery win celebrated."}
         </Text>
 
         <View style={styles.actions}>
