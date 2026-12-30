@@ -16,6 +16,8 @@ const useAiConsentMutation = (request: () => Promise<AiConsentStatus>) => {
         userKeys.me(),
         (profile) => profile && { ...profile, ...consent },
       );
+      // The cancelled request may have carried other profile changes.
+      void queryClient.invalidateQueries({ queryKey: userKeys.me() });
     },
     // The change may have been saved, with only the answer lost.
     onError: () => {
