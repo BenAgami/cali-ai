@@ -25,13 +25,19 @@ import {
 const hasCode = (error: unknown, code: string): boolean =>
   error instanceof ApiError && error.code === code;
 
-type VerifyEmailParams = { returnTo?: string; isNewUser?: string };
+type VerifyEmailParams = {
+  returnTo?: string;
+  isNewUser?: string;
+  /** Opens the form to change the email, from the delete screen. */
+  shouldChangeEmail?: string;
+};
 type VerifyEmailStep = "send" | "code" | "change";
 type VerifyEmailAction = "confirm" | "send" | "change" | "refresh";
 
 export const useEmailVerification = () => {
   const params = useLocalSearchParams<VerifyEmailParams>();
   const isNewUser = params.isNewUser === "true";
+  const shouldChangeEmail = params.shouldChangeEmail === "true";
   const returnTo = params.returnTo?.startsWith("/") ? params.returnTo : "/";
 
   const { startSession, markEmailVerified } = useAuth();
@@ -164,6 +170,20 @@ export const useEmailVerification = () => {
     setIsEditingEmail(isOpen);
   };
 
+  useEffect(() => {
+    if (!shouldChangeEmail) return;
+    setErrors({});
+    setIsEditingEmail(true);
+    // Otherwise, the link would work only once.
+    router.setParams({ shouldChangeEmail: undefined });
+  }, [shouldChangeEmail]);
+
+  const openDeleteAccount = () =>
+    router.push({
+      pathname: "/delete-unverified-account",
+      params: { returnTo, ...(isNewUser && { isNewUser: "true" }) },
+    });
+
   const codeStep: VerifyEmailStep = hasSentCode ? "code" : "send";
   const step: VerifyEmailStep = isEditingEmail ? "change" : codeStep;
 
@@ -185,6 +205,7 @@ export const useEmailVerification = () => {
     handleChangeEmail,
     openEmailForm: () => setEmailFormOpen(true),
     closeEmailForm: () => setEmailFormOpen(false),
+    openDeleteAccount,
     handleContinue,
   };
 };

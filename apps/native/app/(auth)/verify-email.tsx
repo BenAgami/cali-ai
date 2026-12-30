@@ -1,7 +1,6 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Keyboard, Platform, StyleSheet, View } from "react-native";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { router } from "expo-router";
 import { Controller, useForm } from "react-hook-form";
 
 import { changeEmailSchema, type ChangeEmailValues } from "@repo/common";
@@ -33,6 +32,12 @@ const VerifyEmailScreen: React.FC = () => {
     defaultValues: { email: "" },
     shouldFocusError: false,
   });
+
+  const { reset: resetEmailForm } = emailForm;
+  const isChangingEmail = verification.step === "change";
+  useEffect(() => {
+    if (isChangingEmail) resetEmailForm();
+  }, [isChangingEmail, resetEmailForm]);
 
   if (isLoading) return null;
   if (!token) return <SignedOutRedirect />;
@@ -67,11 +72,6 @@ const VerifyEmailScreen: React.FC = () => {
     void emailForm.handleSubmit(verification.handleChangeEmail)();
   };
 
-  const openEmailForm = () => {
-    emailForm.reset();
-    verification.openEmailForm();
-  };
-
   const message = errors.message ? (
     <InlineMessage message={errors.message.text} tone={errors.message.tone} />
   ) : null;
@@ -79,7 +79,7 @@ const VerifyEmailScreen: React.FC = () => {
   const differentEmailLink = (
     <TextLink
       label="Use a different email"
-      onPress={openEmailForm}
+      onPress={verification.openEmailForm}
       isDisabled={isLocked}
     />
   );
@@ -206,7 +206,7 @@ const VerifyEmailScreen: React.FC = () => {
           />
           <TextLink
             label="Delete account"
-            onPress={() => router.push("/delete-unverified-account")}
+            onPress={verification.openDeleteAccount}
             isDisabled={isLocked}
           />
         </View>

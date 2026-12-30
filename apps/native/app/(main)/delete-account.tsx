@@ -1,3 +1,9 @@
-import DeleteAccountForm from "@src/components/DeleteAccountForm";
+import React from "react";
 
-export default DeleteAccountForm;
+import DeleteAccountScreen from "@src/components/auth/DeleteAccountScreen";
+
+const DeleteVerifiedAccountScreen: React.FC = () => (
+  <DeleteAccountScreen origin="settings" />
+);
+
+export default DeleteVerifiedAccountScreen;
