@@ -70,7 +70,7 @@ last_mapped_at: 2026-12-13
 - `apps/native` also loads `eslint-plugin-react-hooks` (`recommended-latest`). One `eslint-disable-next-line react-hooks/exhaustive-deps` is used in `apps/native/src/hooks/useWorkoutPlanExecution.ts`; treat new disables as a last resort.
 - `apps/api/tests/**` relaxes the `no-unsafe-*` rules and `unbound-method` (see `apps/api/eslint.config.mjs`).
 - Type checking: `yarn check-types` per workspace (`tsc --noEmit`). `apps/api` and `apps/native` both run `strict: true`.
-- Other CI gates: `yarn knip` (unused deps, files, exports; tag deliberate public exports `/** @public */`), `yarn deps:lint` (syncpack; internal `@repo/*` deps pinned to `*`).
+- Other CI gates: `yarn knip` (unused deps, files, exports; tag deliberate public exports `/** @public */`), `yarn deps:lint` (syncpack; internal `@repo/*` deps pinned to `*`), `yarn licences:check` (the generated licence list is up to date).
 
 **Lint suppression:**
 

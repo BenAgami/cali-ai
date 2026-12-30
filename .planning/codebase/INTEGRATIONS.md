@@ -139,7 +139,7 @@ last_mapped_at: 2026-12-13
 
 - GitHub Actions, `.github/workflows/ci.yml`. Triggers: push to `main`, all pull requests.
 - Services: `postgres:18-alpine` on `:5432` and `redis:7-alpine` on `:6379`.
-- Steps: install (`yarn install --frozen-lockfile`), build, `yarn format:check`, `yarn knip`, `yarn deps:lint`, lint, `check-types`, `yarn workspace api test:unit`, `yarn workspace api test:integration`, and a production boot smoke test of `apps/api/dist/index.js` with a health check and SIGTERM shutdown check.
+- Steps: install (`yarn install --frozen-lockfile`), build, `yarn format:check`, `yarn knip`, `yarn deps:lint`, `yarn licences:check`, lint, `check-types`, `yarn workspace api test:unit`, `yarn workspace api test:integration`, and a production boot smoke test of `apps/api/dist/index.js` with a health check and SIGTERM shutdown check.
 - CI uses dummy values for `JWT_SECRET`, `ANTHROPIC_API_KEY`, and R2 variables (set in the workflow `env` block).
 
 ## Environment Configuration

@@ -29,6 +29,8 @@
     "deps:lint": "syncpack lint",
     "deps:fix": "syncpack fix",
     "media:check": "node scripts/check-auth-media-size.mjs",
+    "licences:generate": "node scripts/generate-licences.mjs",
+    "licences:check": "node scripts/generate-licences.mjs --check",
     "postinstall": "patch-package"
   },
   "devDependencies": {
