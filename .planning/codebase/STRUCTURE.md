@@ -134,7 +134,7 @@ cali-ai/
 **`apps/native/src/hooks/`:**
 
 - Purpose: React Query and screen-orchestration hooks.
-- Contains: `queries/` (`useExercises.ts`, `useRecordedSets.ts`, `useWorkoutPlans.ts`, `useWorkoutPlanDetail.ts`, `useRecordedSetAnalysis.ts`, `useProfile.ts`, `useExerciseDetail.ts`), `mutations/` (`useCreateWorkoutPlan.ts`, `useGenerateWorkoutPlan.ts`, `useStartWorkoutRun.ts`, `useCompleteWorkoutRun.ts`, `useSaveBodyMetrics.ts`, `useAcceptAiConsent.ts`, and others), plus top-level orchestration hooks such as `useWorkoutPlanExecution.ts`, `useRecordedSet.ts`, `useAnalysisStatus.ts`, `usePoseCheck.ts`, `useSpokenCues.ts`.
+- Contains: `queries/` (`useExercises.ts`, `useRecordedSets.ts`, `useWorkoutPlans.ts`, `useWorkoutPlanDetail.ts`, `useRecordedSetAnalysis.ts`, `useProfile.ts`, `useExerciseDetail.ts`), `mutations/` (`useCreateWorkoutPlan.ts`, `useGenerateWorkoutPlan.ts`, `useStartWorkoutRun.ts`, `useCompleteWorkoutRun.ts`, `useSaveBodyMetrics.ts`, `useAiConsent.ts`, and others), plus top-level orchestration hooks such as `useWorkoutPlanExecution.ts`, `useRecordedSet.ts`, `useAnalysisStatus.ts`, `usePoseCheck.ts`, `useSpokenCues.ts`.
 
 **`apps/native/src/components/`:**
 

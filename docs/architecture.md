@@ -164,10 +164,11 @@ that already costs nothing.
 # 6a. AI Workout Generation
 
 - Synchronous `POST /api/workout-plans/generate` (no queue); returns a draft plan the client previews, then saves through the normal workout endpoint.
+- Consent can be withdrawn (`DELETE /api/users/me/ai-consent`, from Your data in Settings). Generation then fails with 428 `AI_CONSENT_REQUIRED`, and a running one stops before its next attempt.
 - Shared gate `aiPrerequisitesService.assertAiPrerequisites` checks profile completeness, AI consent and catalog; Phase 5 reuses it for form analysis (where it now only supplies the experience level).
 - `LlmProvider` interface with `AnthropicProvider`: structured outputs, a per-request exercise-code enum (no exercise outside the catalog), `maxRetries: 0`, `AbortSignal` for timeouts (no `withTimeout`).
 - Attempt ladder: the primary model, the primary again with validation feedback, then the fallback. Both default to Claude Sonnet 5.5, with higher effort on the fallback (`LLM_MODEL_*`, `LLM_EFFORT_*`).
-- Errors: 428 `PROFILE_INCOMPLETE`, 429 `DAILY_LIMIT_REACHED`, 409 `GENERATION_IN_PROGRESS`, 503 `GENERATION_FAILED` / `CATALOG_EMPTY`.
+- Errors: 428 `PROFILE_INCOMPLETE` / `BODY_METRICS_REQUIRED` / `AI_CONSENT_REQUIRED`, 429 `DAILY_LIMIT_REACHED`, 409 `GENERATION_IN_PROGRESS`, 503 `GENERATION_FAILED` / `CATALOG_EMPTY`.
 - Daily cap via `AI_GENERATION_DAILY_CAP` (rolling 24h, counts all `workout_generations` rows).
 - Provenance: saved plans carry `ai_model` and `generation_id`.
 - Deploy: run `yarn workspace @repo/db db:seed` after `db:migrate:deploy` so the `dip` exercise exists.

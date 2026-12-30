@@ -113,6 +113,7 @@ decided before launch. If the answer is opt-in:
 
 - Appearance: same as the phone, dark or light
 - Units: height in cm or in feet and inches, weight in kg or lb. They are chosen separately, saved on the phone, and start from the phone's region. They change how values are shown and typed, never what is stored
+- Your data: what stays on the phone, what is saved in the account and what is sent to Anthropic. The user turns AI workouts on or off there. Turning them off asks for confirmation, withdraws the AI consent and keeps existing workouts. Turning them on shows the consent text first
 - Change password, hidden for accounts that only sign in with Google
 - Log out, after a confirmation
 - Contact support by email, and the Privacy Policy once it has an address
