@@ -1,7 +1,7 @@
 import { getPrismaClient, type ExperienceLevel, type GoalType } from "@repo/db";
 import {
-  AI_CONSENT_VERSION,
   getMissingAiPrerequisites,
+  hasCurrentAiConsent,
   type AiPrerequisiteCode,
 } from "@repo/common";
 
@@ -83,7 +83,7 @@ export class AiPrerequisitesService {
       throw new NotFoundError("User not found");
     }
 
-    if (user.aiConsentVersion !== AI_CONSENT_VERSION) {
+    if (!hasCurrentAiConsent(user.aiConsentVersion)) {
       throw new PreconditionRequiredError(
         MESSAGES.AI_CONSENT_REQUIRED,
         "AI_CONSENT_REQUIRED",
