@@ -18,7 +18,7 @@ const AiConsentNotice: React.FC<AiConsentNoticeProps> = ({
   return (
     <View>
       <Text style={[styles.heading, { color: colors.text }]}>
-        Before your first AI workout
+        Before you use AI workouts
       </Text>
       <Text style={[styles.body, { color: colors.text }]}>
         {AI_CONSENT_BODY_TEXT}
