@@ -77,10 +77,9 @@ Import with `@src/*` and `@assets/*` instead of long relative paths.
 
 There are no automated tests for the app. Run `yarn workspace native lint` and `yarn workspace native check-types`, then try the change on a device.
 
-In development builds, Settings has three extra screens:
+In development builds, Settings has two extra screens:
 
 - **Pipeline check** sends a made-up capture through the API, so it needs no camera, and shows the analysis progress.
 - **BlazePose check** shows live pose tracking over the camera. It uses the same model as recording: MediaPipe PoseLandmarker (BlazePose Full, 33 keypoints), which runs on the phone.
-- **Auth components** shows the parts of the new auth screens in their different states, with every auth picture and a theme switch.
 
 Google sign-in needs `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` in `apps/native/.env`: the **web** client ID, which must also be in the API's `GOOGLE_CLIENT_IDS`. On iOS it also needs `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`: the **iOS** client ID. Without them, development builds show an error when the button is pressed, and production builds hide the button. The Apple button does nothing yet, and only shows in development builds on iOS.

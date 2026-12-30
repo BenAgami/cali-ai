@@ -57,7 +57,6 @@ A Yarn workspaces monorepo, run with Turborepo.
 | [`apps/native`](apps/native/README.md)                               | React Native app, built with Expo               |
 | [`packages/common`](packages/common/README.md)                       | Schemas and logic shared by the API and the app |
 | [`packages/database`](packages/database/README.md)                   | Prisma schema, migrations and PostgreSQL client |
-| [`packages/ui`](packages/ui/README.md)                               | Shared React Native components                  |
 | [`packages/eslint-config`](packages/eslint-config/README.md)         | Shared ESLint config                            |
 | [`packages/typescript-config`](packages/typescript-config/README.md) | Shared TypeScript configs                       |
 

@@ -21,7 +21,6 @@
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/datetimepicker": "9.1.0",
     "@repo/common": "*",
-    "@repo/ui": "*",
     "@tanstack/react-query": "^5.96.2",
     "expo": "~57.0.34",
     "expo-constants": "~57.0.25",

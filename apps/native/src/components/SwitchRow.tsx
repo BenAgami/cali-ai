@@ -2,7 +2,7 @@ import React from "react";
 import { Text, Switch, StyleSheet, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 
-export type SwitchRowProps = {
+type SwitchRowProps = {
   label: string;
   isEnabled: boolean;
   onToggle: (value: boolean) => void;
@@ -14,7 +14,7 @@ export type SwitchRowProps = {
   iconBackground: string;
 };
 
-export const SwitchRow: React.FC<SwitchRowProps> = ({
+const SwitchRow: React.FC<SwitchRowProps> = ({
   label,
   isEnabled,
   onToggle,
@@ -34,6 +34,8 @@ export const SwitchRow: React.FC<SwitchRowProps> = ({
     </View>
   );
 };
+
+export default SwitchRow;
 
 const styles = StyleSheet.create({
   container: {

@@ -1,13 +1,13 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-export type ScreenHeaderProps = {
+type ScreenHeaderProps = {
   title: string;
   subtitle?: string;
   color: string;
 };
 
-export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
+const ScreenHeader: React.FC<ScreenHeaderProps> = ({
   title,
   subtitle,
   color,
@@ -21,6 +21,8 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
     </View>
   );
 };
+
+export default ScreenHeader;
 
 const styles = StyleSheet.create({
   container: {

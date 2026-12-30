@@ -3,8 +3,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Stack, useRouter } from "expo-router";
 
-import { ScreenHeader, SwitchRow } from "@repo/ui";
-
+import ScreenHeader from "@src/components/ScreenHeader";
+import SwitchRow from "@src/components/SwitchRow";
 import { useTheme } from "@src/context/ThemeContext";
 import { baseColors } from "@src/theme/colors";
 
@@ -104,14 +104,6 @@ const Settings: React.FC = () => {
                     }}
                   >
                     <Text style={{ color: colors.text }}>BlazePose check</Text>
-                  </Pressable>
-                  <Pressable
-                    style={styles.linkRow}
-                    onPress={() => {
-                      router.push("/dev-auth-components");
-                    }}
-                  >
-                    <Text style={{ color: colors.text }}>Auth components</Text>
                   </Pressable>
                 </View>
               </View>

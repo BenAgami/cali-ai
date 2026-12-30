@@ -13,7 +13,6 @@ apps/api          Express 5 REST API (TypeScript)
 apps/native       React Native + Expo SDK 57 (Expo Router)
 packages/database Prisma 7 schema + generated client (@repo/db)
 packages/common   Zod schemas shared across apps (@repo/common)
-packages/ui       React Native component library (@repo/ui)
 ```
 
 Package manager: Yarn Classic 1.22.19. Task runner: Turborepo.
@@ -58,7 +57,7 @@ Prettier is enforced in CI via `yarn format:check` (root `.prettierrc`, `printWi
 
 Knip (`knip.ts` at the root) is enforced in CI via `yarn knip` — it fails on unused or unlisted dependencies, unused files, and unused exports across all workspaces. It runs once from the root, not as a Turborepo task. Declare every dependency in the workspace that imports it — don't rely on hoisting from another workspace. Fix findings by deleting dead code; add an `ignoreDependencies` entry only for deps Knip can't see, such as ones loaded by string name or from gitignored generated code, and tag deliberately unused exports `/** @public */`.
 
-syncpack (`.syncpackrc.json` at the root) is enforced in CI via `yarn deps:lint` — every workspace depending on the same package must use the same version range. Run `yarn deps:fix` to align them. Internal `@repo/*` packages are always referenced as `*`. Shared runtime libraries in `packages/ui` (`react`, `react-native`, `@expo/vector-icons`) are `peerDependencies` plus matching `devDependencies`, so the app's copy is the only one installed.
+syncpack (`.syncpackrc.json` at the root) is enforced in CI via `yarn deps:lint` — every workspace depending on the same package must use the same version range. Run `yarn deps:fix` to align them. Internal `@repo/*` packages are always referenced as `*`.
 
 ## Phase 1 Scope (Infrastructure)
 

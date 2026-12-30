@@ -13,7 +13,7 @@ last_mapped_at: 2026-12-13
 - Vitest 4 (`apps/api/package.json`: `vitest ^4.0.17`, `@vitest/coverage-v8 4.0.18`).
 - Config: `apps/api/vitest.config.ts`. Two projects, `unit` and `integration`, both extending the base config.
 - Base settings: `environment: "node"`, `globals: true`, `clearMocks: true`, `restoreMocks: true`, `unstubEnvs: true`.
-- Only `apps/api` has a test runner. `apps/native`, `packages/ui`, `packages/common`, and `packages/database` have no test scripts or test files. Native and common logic is covered indirectly through API tests that import `@repo/common`.
+- Only `apps/api` has a test runner. `apps/native`, `packages/common`, and `packages/database` have no test scripts or test files. Native and common logic is covered indirectly through API tests that import `@repo/common`.
 
 **Assertion Library:**
 

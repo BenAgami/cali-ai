@@ -10,7 +10,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 
-import { ScreenHeader } from "@repo/ui";
+import ScreenHeader from "@src/components/ScreenHeader";
 import { useTheme } from "@src/context/ThemeContext";
 import { useExercises } from "@src/hooks/queries/useExercises";
 import ExerciseCard from "@src/components/ExerciseCard";

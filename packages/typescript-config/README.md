@@ -2,11 +2,10 @@
 
 Shared `tsconfig` bases. Plain JSON, so there is nothing to build.
 
-| Config                      | For                                                                | Used by                                           |
-| --------------------------- | ------------------------------------------------------------------ | ------------------------------------------------- |
-| `base.json`                 | Strict defaults that the other two extend                          | `@repo/common`, `@repo/db`, `@repo/eslint-config` |
-| `node.json`                 | Node apps: ES2023, bundler resolution, Node types                  | `apps/api`                                        |
-| `react-native-library.json` | React Native packages: JSX, bundler resolution, type checking only | `@repo/ui`                                        |
+| Config      | For                                               | Used by                                           |
+| ----------- | ------------------------------------------------- | ------------------------------------------------- |
+| `base.json` | Strict defaults that `node.json` extends          | `@repo/common`, `@repo/db`, `@repo/eslint-config` |
+| `node.json` | Node apps: ES2023, bundler resolution, Node types | `apps/api`                                        |
 
 `apps/native` extends `expo/tsconfig.base` instead, so changes here don't reach it.
 
