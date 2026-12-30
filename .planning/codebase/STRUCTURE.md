@@ -139,9 +139,9 @@ cali-ai/
 **`apps/native/src/components/`:**
 
 - Purpose: app-specific UI.
-- Contains: feature components (`WorkoutPlanCard.tsx`, `ExerciseCard.tsx`, `RestTimer.tsx`, `ScreenHeader.tsx`, `SwitchRow.tsx`, `BodyMetricsForm.tsx`, `AiConsentNotice.tsx`, `AiPrerequisiteSteps.tsx`, `ReminderPicker.tsx`, ...) and `formAnalysis/` (`RecordedSetCard.tsx`, `FeedbackBlocks.tsx`, `FramingGuide.tsx`, `AnalysisToast.tsx`, `BandBadge.tsx`, `DimensionRow.tsx`, `CameraAdvice.tsx`, `AnalysingRow.tsx`, `ShowEarlierSetsButton.tsx`).
+- Contains: feature components (`WorkoutPlanCard.tsx`, `ExerciseCard.tsx`, `RestTimer.tsx`, `ScreenHeader.tsx`, `BottomSheet.tsx`, `SegmentedControl.tsx`, `PageLayout.tsx`, `BodyMetricsForm.tsx`, `AiConsentNotice.tsx`, `AiPrerequisiteSteps.tsx`, `ReminderPicker.tsx`, ...) and `formAnalysis/` (`RecordedSetCard.tsx`, `FeedbackBlocks.tsx`, `FramingGuide.tsx`, `AnalysisToast.tsx`, `BandBadge.tsx`, `DimensionRow.tsx`, `CameraAdvice.tsx`, `AnalysingRow.tsx`, `ShowEarlierSetsButton.tsx`), and `settings/` (`SettingsScreen.tsx`, its rows and its sheets).
 
-**`apps/native/src/context/`:** `AuthContext.tsx`, `ThemeContext.tsx`, `AnalysisTrackerContext.tsx`.
+**`apps/native/src/context/`:** `AuthContext.tsx`, `ThemeContext.tsx`, `UnitsContext.tsx`, `AnalysisTrackerContext.tsx`.
 
 **`apps/native/src/state/`:** `recordedSetStore.ts`, `generatedPlanStore.ts`, `pickedExerciseStore.ts`. Local UI and in-flight data only.
 
@@ -153,7 +153,7 @@ cali-ai/
 
 **`apps/native/src/types/`:** local-only UI and form-state shapes (`user.ts`, `reminder.ts`, `images.d.ts`). Server response shapes do not belong here; they come from `@repo/common`.
 
-**`apps/native/src/utils/`:** `aiPrerequisites.ts`, `groupRecordedSetsByRun.ts`, `parsePositiveIntParam.ts`, `units.ts`.
+**`apps/native/src/utils/`:** `aiPrerequisites.ts`, `groupRecordedSetsByRun.ts`, `parsePositiveIntParam.ts`, `licences.ts`, `privacyPolicy.ts`.
 
 **`packages/common/src/`:**
 
