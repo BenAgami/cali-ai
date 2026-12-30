@@ -109,6 +109,7 @@ const AuthScreenLayout: React.FC<AuthScreenLayoutProps> = ({
         <Animated.ScrollView
           ref={scrollRef}
           onLayout={reveal}
+          onContentSizeChange={reveal}
           style={isKeyboardVisible && styles.scrollAboveAction}
           contentContainerStyle={[
             styles.content,
@@ -226,7 +227,7 @@ const styles = StyleSheet.create({
   scrollAboveAction: { flexGrow: 0, flexShrink: 1 },
   actionAboveKeyboard: {
     paddingHorizontal: spacing.screen,
-    paddingBottom: spacing.md,
+    paddingBottom: spacing.sm,
   },
   content: { flexGrow: 1, paddingHorizontal: spacing.screen },
   topBar: { position: "absolute", top: 0, left: 0, right: 0 },

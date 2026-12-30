@@ -189,7 +189,7 @@ export default ResetPasswordScreen;
 
 const styles = StyleSheet.create({
   message: { marginTop: spacing.sm, marginBottom: spacing.sm },
-  password: { marginTop: 4, paddingBottom: spacing.xl, gap: spacing.md },
+  password: { marginTop: 4, marginBottom: spacing.xl, gap: spacing.md },
   links: { alignItems: "center", marginTop: -spacing.sm },
   footer: { alignItems: "center" },
 });
