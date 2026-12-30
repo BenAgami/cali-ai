@@ -141,10 +141,11 @@ export const typography = {
     letterSpacing: -1.84,
   },
   title: { ...semiBold, fontSize: 36, lineHeight: 40, letterSpacing: -1.26 },
+  /** Taller than the 44 of the design, where Android would cut off the "g". */
   successTitle: {
     ...semiBold,
     fontSize: 42,
-    lineHeight: 44,
+    lineHeight: 52,
     letterSpacing: -1.68,
   },
   brand: { ...semiBold, fontSize: 20, lineHeight: 24, letterSpacing: -0.4 },

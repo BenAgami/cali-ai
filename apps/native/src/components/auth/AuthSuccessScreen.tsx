@@ -58,7 +58,11 @@ const AuthSuccessScreen: React.FC<AuthSuccessScreenProps> = ({
           accessibilityLabel="An athlete with their chin over the bar"
         />
         <Text
-          style={[typography.successTitle, { color: tokens.text }]}
+          style={[
+            typography.successTitle,
+            styles.title,
+            { color: tokens.text },
+          ]}
           accessibilityRole="header"
           accessibilityLiveRegion="polite"
         >
@@ -88,6 +92,8 @@ export default AuthSuccessScreen;
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   content: { flexGrow: 1, paddingHorizontal: spacing.screen },
+  /** Makes up for the extra line height, so the text stays in its place. */
+  title: { marginVertical: -4 },
   subtitle: { marginTop: spacing.sm },
   action: { marginTop: "auto", paddingTop: spacing.xl },
 });
