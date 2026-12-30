@@ -9,6 +9,8 @@ import {
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
 
+import { hasCurrentAiConsent } from "@repo/common";
+
 import InlineMessage from "@src/components/form/InlineMessage";
 import TextLink from "@src/components/form/TextLink";
 import PageLayout from "@src/components/PageLayout";
@@ -67,6 +69,15 @@ const SettingsScreen: React.FC = () => {
             title="Appearance"
             detail={labelOf(THEME_CHOICES, themeChoice)}
             onPress={() => setOpenSheet("appearance")}
+          />
+          <SettingsRow
+            icon="shield-checkmark-outline"
+            title="Your data"
+            detail={
+              user &&
+              `AI workouts ${hasCurrentAiConsent(user.aiConsentVersion) ? "on" : "off"}`
+            }
+            onPress={() => router.push("/your-data")}
           />
         </SettingsGroup>
 

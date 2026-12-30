@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { userApi, userKeys } from "@src/api";
 import { useProfile } from "@src/hooks/queries/useProfile";
-import { useAcceptAiConsent } from "@src/hooks/mutations/useAcceptAiConsent";
+import { useAcceptAiConsent } from "@src/hooks/mutations/useAiConsent";
 import { useSaveBodyMetrics } from "@src/hooks/mutations/useSaveBodyMetrics";
 import { useBodyMetricsForm } from "@src/hooks/useBodyMetricsForm";
 import { GENERIC_ERROR_MESSAGE } from "@src/constants/messages";
