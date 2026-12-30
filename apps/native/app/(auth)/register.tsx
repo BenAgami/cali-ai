@@ -9,12 +9,7 @@ import {
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
 
-import {
-  isPasswordRuleMet,
-  PASSWORD_RULES,
-  registerSchema,
-  type RegisterValues,
-} from "@repo/common";
+import { registerSchema, type RegisterValues } from "@repo/common";
 
 import AuthLinkRow from "@src/components/auth/AuthLinkRow";
 import AuthScreenLayout from "@src/components/auth/AuthScreenLayout";
@@ -23,25 +18,14 @@ import PasswordRules from "@src/components/auth/PasswordRules";
 import SocialButtons from "@src/components/auth/SocialButtons";
 import Button from "@src/components/form/Button";
 import TextField from "@src/components/form/TextField";
-import { PASSWORD_RULES_FIELD_ERROR } from "@src/constants/authMessages";
 import { useAuthNavigation } from "@src/hooks/useAuthNavigation";
 import { useRegister } from "@src/hooks/useRegister";
 import { useSocialSignIn } from "@src/hooks/useSocialSignIn";
 import { AUTH_MEDIA } from "@src/media/authMedia";
 import { spacing } from "@src/theme/tokens";
+import { toPasswordError } from "@src/utils/toPasswordError";
 
 const CONTENT_TOP = Platform.OS === "ios" ? 214 : 246;
-
-/** The list below the field shows which rule is missing. */
-const toPasswordError = (
-  password: string,
-  schemaError: string | undefined,
-): string | undefined => {
-  if (!schemaError) return undefined;
-  return PASSWORD_RULES.every((rule) => isPasswordRuleMet(rule, password))
-    ? schemaError
-    : PASSWORD_RULES_FIELD_ERROR;
-};
 
 const RegisterScreen: React.FC = () => {
   const { backToWelcome, switchToLogin } = useAuthNavigation();

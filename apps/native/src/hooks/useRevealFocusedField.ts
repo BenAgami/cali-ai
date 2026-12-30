@@ -13,7 +13,7 @@ const MARGIN = 12;
 /** A field with help below it, which should show while the user types. */
 export type FieldWithHelp = {
   input: RefObject<TextInput | null>;
-  /** Holds the label, the field and the help. */
+  /** Holds the label, the field and the help, with no padding below. */
   container: RefObject<View | null>;
 };
 
@@ -25,8 +25,8 @@ type RevealOptions = {
 
 /**
  * Android scrolls only until the cursor shows, which can leave half of the
- * field hidden. This scrolls until the whole field shows, and its help too if
- * both fit.
+ * field hidden. This scrolls until the whole field shows, and its help too. If
+ * they don't fit with the label, the label makes room.
  */
 export const useRevealFocusedField = ({
   coveredTop,
@@ -52,7 +52,7 @@ export const useRevealFocusedField = ({
       if (!field || !scroll) return;
       scroll.measureInWindow((_x, scrollTop, _width, scrollHeight) => {
         const toHidden = (top: number, height: number) =>
-          top + height + MARGIN - (scrollTop + scrollHeight);
+          top + height - (scrollTop + scrollHeight);
         const scrollBy = (distance: number) => {
           if (distance <= 0) return;
           scrollRef.current?.scrollTo({
@@ -62,7 +62,7 @@ export const useRevealFocusedField = ({
         };
 
         field.measureInWindow((_fx, fieldTop, _fWidth, fieldHeight) => {
-          const hiddenField = toHidden(fieldTop, fieldHeight);
+          const hiddenField = toHidden(fieldTop, fieldHeight) + MARGIN;
           const container = helpInput?.current?.isFocused()
             ? helpContainer?.current
             : null;
@@ -71,11 +71,14 @@ export const useRevealFocusedField = ({
             return;
           }
           container.measureInWindow((_cx, top, _cWidth, height) => {
-            const spaceAbove = top - scrollTop - coveredTop;
+            const hiddenHelp = toHidden(top, height);
+            const aboveLabel = top - scrollTop - coveredTop;
+            const aboveField = fieldTop - scrollTop - coveredTop + MARGIN;
             scrollBy(
               Math.max(
                 hiddenField,
-                Math.min(toHidden(top, height), spaceAbove),
+                Math.min(hiddenHelp + MARGIN, aboveLabel),
+                Math.min(hiddenHelp, aboveField),
               ),
             );
           });

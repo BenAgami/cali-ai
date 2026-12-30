@@ -61,8 +61,7 @@
     "react-native-vision-camera": "^4.7.3",
     "react-native-web": "^0.21.0",
     "react-native-worklets": "0.10.1",
-    "react-native-worklets-core": "^1.6.3",
-    "zod": "^4.3.6"
+    "react-native-worklets-core": "^1.6.3"
   },
   "devDependencies": {
     "@babel/core": "^7.23.7",

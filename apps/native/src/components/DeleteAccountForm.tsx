@@ -17,10 +17,7 @@ import {
   DELETE_ACCOUNT_WRONG_EMAIL_NOTE,
   DELETED_DATA_ITEMS,
 } from "@src/constants/accountDeletionMessages";
-import {
-  EMAIL_CODE_INPUT_PROPS,
-  EMAIL_CODE_TEXT_INPUT_PROPS,
-} from "@src/constants/emailCode";
+import { EMAIL_CODE_TEXT_INPUT_PROPS } from "@src/constants/emailCode";
 import { useTheme } from "@src/context/ThemeContext";
 import { useDeleteAccount } from "@src/hooks/useDeleteAccount";
 import { baseColors } from "@src/theme/colors";
@@ -139,7 +136,7 @@ const DeleteAccountForm: React.FC = () => {
               value={code}
               onChangeText={handleCodeChange}
               editable={!isBusy}
-              accessibilityLabel={EMAIL_CODE_INPUT_PROPS.label}
+              accessibilityLabel="Code"
             />
             {errorText}
             <Pressable

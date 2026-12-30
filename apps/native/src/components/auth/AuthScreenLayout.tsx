@@ -1,7 +1,6 @@
 import React, { useRef } from "react";
 import {
   Animated,
-  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -15,6 +14,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import AthletePicture from "@src/components/auth/AthletePicture";
 import InlineMessage from "@src/components/form/InlineMessage";
 import { useTheme } from "@src/context/ThemeContext";
 import { useIsKeyboardVisible } from "@src/hooks/useIsKeyboardVisible";
@@ -25,14 +25,11 @@ import {
 import type { AuthPicture } from "@src/media/authMedia";
 import { controlSize, radius, spacing, typography } from "@src/theme/tokens";
 import type { FormMessage } from "@src/types/form";
-
-/** The pictures were drawn for this width. */
-const DESIGN_WIDTH = 412;
-/** The height of the phone that `contentTop` was drawn for. */
-const DESIGN_HEIGHT = Platform.OS === "ios" ? 852 : 892;
+import { fitToPhone } from "@src/utils/fitToPhone";
 
 /** How far the picture reaches below the top of the title. */
 const PICTURE_OVERLAP = 12;
+const PICTURE_FADE = [0.52, 0.98] as const;
 
 /** The top bar is fully visible after scrolling this far. */
 const TOP_BAR_FADE_DISTANCE = 24;
@@ -52,6 +49,8 @@ type AuthScreenLayoutProps = {
   isBackDisabled?: boolean;
   /** About the whole form. It is shown below the title. */
   message?: FormMessage | null;
+  /** The form shows a message itself, so it needs the same room. */
+  hasMessageInForm?: boolean;
   fieldErrorCount?: number;
   /** Its help stays visible above the keyboard when there is room. */
   fieldWithHelp?: FieldWithHelp;
@@ -73,6 +72,7 @@ const AuthScreenLayout: React.FC<AuthScreenLayoutProps> = ({
   onBack,
   isBackDisabled = false,
   message,
+  hasMessageInForm = false,
   fieldErrorCount = 0,
   fieldWithHelp,
   children,
@@ -81,7 +81,7 @@ const AuthScreenLayout: React.FC<AuthScreenLayoutProps> = ({
   footer,
 }) => {
   const { currentTheme, tokens } = useTheme();
-  const { width, height } = useWindowDimensions();
+  const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const isKeyboardVisible = useIsKeyboardVisible();
   const scrollY = useRef(new Animated.Value(0)).current;
@@ -93,12 +93,11 @@ const AuthScreenLayout: React.FC<AuthScreenLayoutProps> = ({
     fieldWithHelp,
   });
   const lift =
-    (message ? MESSAGE_LIFT : 0) +
+    (message || hasMessageInForm ? MESSAGE_LIFT : 0) +
     Math.min(MAX_FIELD_ERRORS_LIFT, FIELD_ERROR_LIFT * fieldErrorCount);
   const top = isKeyboardVisible
     ? topWithKeyboard
-    : (contentTop - lift) * Math.min(1, height / DESIGN_HEIGHT);
-  const pictureWidth = Math.max(DESIGN_WIDTH, width);
+    : fitToPhone(contentTop - lift, height);
 
   return (
     <View style={[styles.fill, { backgroundColor: tokens.background }]}>
@@ -110,6 +109,7 @@ const AuthScreenLayout: React.FC<AuthScreenLayoutProps> = ({
         <Animated.ScrollView
           ref={scrollRef}
           onLayout={reveal}
+          onContentSizeChange={reveal}
           style={isKeyboardVisible && styles.scrollAboveAction}
           contentContainerStyle={[
             styles.content,
@@ -124,28 +124,11 @@ const AuthScreenLayout: React.FC<AuthScreenLayoutProps> = ({
             { useNativeDriver: true, listener: trackOffset },
           )}
         >
-          <View
-            style={[styles.picture, { height: top + PICTURE_OVERLAP }]}
-            pointerEvents="none"
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-          >
-            <Image
-              source={picture.sources[currentTheme]}
-              fadeDuration={0}
-              style={{
-                width: pictureWidth,
-                height: pictureWidth / picture.aspectRatio,
-                marginTop: picture.offsetY,
-                marginLeft: (width - pictureWidth) / 2,
-              }}
-            />
-            <LinearGradient
-              colors={[tokens.backgroundTransparent, tokens.background]}
-              locations={[0.52, 0.98]}
-              style={StyleSheet.absoluteFill}
-            />
-          </View>
+          <AthletePicture
+            picture={picture}
+            height={top + PICTURE_OVERLAP}
+            fade={PICTURE_FADE}
+          />
 
           <Text
             style={[typography.title, { color: tokens.text }]}
@@ -244,16 +227,9 @@ const styles = StyleSheet.create({
   scrollAboveAction: { flexGrow: 0, flexShrink: 1 },
   actionAboveKeyboard: {
     paddingHorizontal: spacing.screen,
-    paddingBottom: spacing.md,
+    paddingBottom: spacing.sm,
   },
   content: { flexGrow: 1, paddingHorizontal: spacing.screen },
-  picture: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    overflow: "hidden",
-  },
   topBar: { position: "absolute", top: 0, left: 0, right: 0 },
   topBarEdge: { height: spacing.md },
   subtitle: { marginTop: spacing.sm },
