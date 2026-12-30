@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Linking } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { StatusCodes } from "http-status-codes";
 
@@ -11,9 +10,9 @@ import {
   DELETE_ACCOUNT_UNKNOWN_OUTCOME_MESSAGE,
 } from "@src/constants/accountDeletionMessages";
 import { RESEND_COOLDOWN_SECONDS } from "@src/constants/emailCode";
-import { SUPPORT_EMAIL } from "@src/constants/support";
 import { useAuth } from "@src/context/AuthContext";
 import { useProfile } from "@src/hooks/queries/useProfile";
+import { useContactSupport } from "@src/hooks/useContactSupport";
 import { useCountdown } from "@src/hooks/useCountdown";
 import { usePendingAction } from "@src/hooks/usePendingAction";
 import { useStayOnScreen } from "@src/hooks/useStayOnScreen";
@@ -67,7 +66,7 @@ export const useDeleteAccount = (origin: DeleteAccountOrigin) => {
   const [errors, setErrors] = useState<EmailCodeErrors>({});
   const [hasSentCode, setHasSentCode] = useState(false);
   const [isOutcomeUnknown, setIsOutcomeUnknown] = useState(false);
-  const [hasMailAppFailed, setHasMailAppFailed] = useState(false);
+  const { contactSupport, hasMailAppFailed } = useContactSupport();
 
   const endDeletedSession = async () => {
     // Otherwise, going back would return to the verify email screen.
@@ -148,12 +147,6 @@ export const useDeleteAccount = (origin: DeleteAccountOrigin) => {
       pathname: "/verify-email",
       params: { ...verifyEmailParams, shouldChangeEmail: "true" },
     });
-
-  const contactSupport = () => {
-    Linking.openURL(`mailto:${SUPPORT_EMAIL}`).catch(() =>
-      setHasMailAppFailed(true),
-    );
-  };
 
   const secondsUntilResend = isRunning ? secondsLeft : 0;
   const isCodeOverdue = hasSentCode && secondsUntilResend === 0;

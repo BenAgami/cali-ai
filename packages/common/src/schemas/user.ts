@@ -55,6 +55,8 @@ export const userProfileSchema = emailVerificationStatusSchema.extend({
   email: z.email(),
   fullName: z.string(),
   avatarUrl: z.url().nullable(),
+  /** False for an account that only signs in with a provider. */
+  hasPassword: z.boolean(),
   experienceLevel: z.enum(EXPERIENCE_LEVELS).nullable(),
   goals: z.array(goalSchema),
   bodyMetric: bodyMetricSchema.nullable(),

@@ -10,6 +10,7 @@ import {
 import { buildApiUrl } from "@src/api/client";
 import { tokenStore } from "@src/api/tokenStore";
 import { RECORDED_SET_ROUTES } from "@src/constants/routes";
+import { useAuth } from "@src/context/AuthContext";
 
 const RECONNECT_INTERVAL_MS = 3_000;
 const SESSION_EXPIRED_MESSAGE = "Session expired. Please log in again.";
@@ -30,10 +31,13 @@ export const useAnalysisStatus = (
   recordedSetId: number | null,
   runKey: string | null,
 ) => {
+  const { token: sessionToken } = useAuth();
   const [event, setEvent] = useState<AnalysisStatusEvent | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    // A new session revokes the token of an open stream, so it must reopen.
+    if (sessionToken === null) return;
     if (recordedSetId === null || runKey === null) return;
 
     let source: EventSource<"status"> | null = null;
@@ -42,6 +46,7 @@ export const useAnalysisStatus = (
     setError(null);
 
     void (async () => {
+      // The stored token may be newer: a refresh doesn't update `sessionToken`.
       const token = await tokenStore.getAccessToken();
       if (isCancelled) return;
 
@@ -85,7 +90,7 @@ export const useAnalysisStatus = (
       isCancelled = true;
       source?.close();
     };
-  }, [recordedSetId, runKey]);
+  }, [recordedSetId, runKey, sessionToken]);
 
   return { event, error };
 };

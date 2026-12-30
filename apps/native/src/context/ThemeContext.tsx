@@ -11,9 +11,14 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { themes, type ThemeNames, type ThemeColors } from "../theme/colors";
 import { colorTokens, type ColorTokens } from "../theme/tokens";
 
+export type ThemeChoice = "phone" | ThemeNames;
+
+const THEME_KEY = "theme";
+
 type ThemeContextType = {
   currentTheme: ThemeNames;
-  toggleTheme: () => void | Promise<void>;
+  themeChoice: ThemeChoice;
+  chooseTheme: (choice: ThemeChoice) => Promise<void>;
   colors: ThemeColors;
   /** The colors of the new design. Screens built before it use `colors`. */
   tokens: ColorTokens;
@@ -21,7 +26,8 @@ type ThemeContextType = {
 
 const ThemeContext = createContext<ThemeContextType>({
   currentTheme: "light",
-  toggleTheme: () => {},
+  themeChoice: "phone",
+  chooseTheme: async () => {},
   colors: themes.light,
   tokens: colorTokens.light,
 });
@@ -35,7 +41,7 @@ const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
     const getTheme = async () => {
       try {
         const savedTheme = (await AsyncStorage.getItem(
-          "theme",
+          THEME_KEY,
         )) as ThemeNames | null;
 
         if (savedTheme && themes[savedTheme]) {
@@ -48,11 +54,11 @@ const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
     void getTheme();
   }, []);
 
-  const toggleTheme = async () => {
-    const newTheme: ThemeNames = theme === "light" ? "dark" : "light";
-    setChosenTheme(newTheme);
+  const chooseTheme = async (choice: ThemeChoice) => {
+    setChosenTheme(choice === "phone" ? null : choice);
     try {
-      await AsyncStorage.setItem("theme", newTheme);
+      if (choice === "phone") await AsyncStorage.removeItem(THEME_KEY);
+      else await AsyncStorage.setItem(THEME_KEY, choice);
     } catch (e) {
       console.warn("[ThemeContext] Failed to persist theme to storage", e);
     }
@@ -64,7 +70,8 @@ const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
     <ThemeContext.Provider
       value={{
         currentTheme: theme,
-        toggleTheme,
+        themeChoice: chosenTheme ?? "phone",
+        chooseTheme,
         colors,
         tokens: colorTokens[theme],
       }}

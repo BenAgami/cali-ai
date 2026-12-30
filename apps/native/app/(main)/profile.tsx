@@ -10,9 +10,11 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 
+import { formatHeight, formatWeight } from "@repo/common";
+
 import { useTheme } from "@src/context/ThemeContext";
+import { useUnits } from "@src/context/UnitsContext";
 import { useProfile } from "@src/hooks/queries/useProfile";
-import { useLogout } from "@src/hooks/useLogout";
 import AvatarDisplay from "@src/components/AvatarDisplay";
 
 const formatExperienceLevel = (level: string | null): string =>
@@ -21,7 +23,7 @@ const formatExperienceLevel = (level: string | null): string =>
 const ProfileScreen: React.FC = () => {
   const { colors } = useTheme();
   const { data: user, isLoading, error } = useProfile();
-  const { handleSignOut, isLoading: isSigningOut } = useLogout();
+  const { heightUnit, weightUnit } = useUnits();
   const activeGoal = user?.goals?.[0] ?? null;
 
   return (
@@ -84,7 +86,7 @@ const ProfileScreen: React.FC = () => {
               >
                 <Text style={[styles.badgeText, { color: colors.text }]}>
                   {user.bodyMetric
-                    ? `${user.bodyMetric.heightCm} cm`
+                    ? formatHeight(user.bodyMetric.heightCm, heightUnit)
                     : "Not set"}
                 </Text>
               </View>
@@ -99,7 +101,7 @@ const ProfileScreen: React.FC = () => {
               >
                 <Text style={[styles.badgeText, { color: colors.text }]}>
                   {user.bodyMetric
-                    ? `${user.bodyMetric.weightKg} kg`
+                    ? formatWeight(user.bodyMetric.weightKg, weightUnit)
                     : "Not set"}
                 </Text>
               </View>
@@ -139,21 +141,6 @@ const ProfileScreen: React.FC = () => {
               onPress={() => router.push("/profile-edit")}
             >
               <Text style={styles.editButtonText}>Edit Profile</Text>
-            </Pressable>
-
-            <Pressable
-              style={({ pressed }) => [
-                styles.signOutButton,
-                { opacity: pressed || isSigningOut ? 0.7 : 1 },
-              ]}
-              onPress={() => {
-                void handleSignOut();
-              }}
-              disabled={isSigningOut}
-            >
-              <Text style={styles.signOutButtonText}>
-                {isSigningOut ? "Signing out…" : "Sign Out"}
-              </Text>
             </Pressable>
           </>
         )}
@@ -205,15 +192,4 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   editButtonText: { color: "#FFFFFF", fontSize: 16, fontWeight: "600" },
-  signOutButton: {
-    marginTop: 12,
-    width: "100%",
-    paddingVertical: 16,
-    borderRadius: 12,
-    alignItems: "center",
-    backgroundColor: "transparent",
-    borderWidth: 1,
-    borderColor: "#E57373",
-  },
-  signOutButtonText: { color: "#E57373", fontSize: 16, fontWeight: "600" },
 });

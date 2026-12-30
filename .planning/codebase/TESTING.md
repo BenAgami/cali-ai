@@ -309,7 +309,7 @@ yarn workspace api test:coverage
 
 **Other static gates run in CI (`.github/workflows/ci.yml`):**
 
-- `yarn build`, `yarn format:check`, `yarn knip`, `yarn deps:lint`, `yarn lint`, `yarn check-types`, then `yarn workspace api test:unit` and `test:integration`.
+- `yarn build`, `yarn format:check`, `yarn knip`, `yarn deps:lint`, `yarn licences:check`, `yarn lint`, `yarn check-types`, then `yarn workspace api test:unit` and `test:integration`.
 - `apps/api/tsconfig.json` includes `tests/**/*.ts`, so `yarn check-types` type-checks test files too (with `vitest/globals` in `types`). ESLint's type-aware rules apply to them, with `no-unsafe-*` and `unbound-method` relaxed under `apps/api/tests/**`.
 
 ## Common Patterns
@@ -371,7 +371,7 @@ it.for<[string, () => Promise<unknown>]>([
 **Schema Tests (`apps/api/tests/unit/common/`):**
 
 - These test the real `@repo/common` schemas. They mirror the package's `schemas/`, `logic/` and `constants/` folders.
-- Coverage: test files are named after the module they cover: `schemas/{formAnalysis,poseCapture,user}`, `logic/{formFeedback,formSetEnd,formSetup,poseCapture}` and `constants/form`. The rest are exercised through the integration suite's request validation. Add a unit file only for logic integration can't reach (refinements, transforms).
+- Coverage: test files are named after the module they cover: `schemas/{formAnalysis,poseCapture,user}`, `logic/{formFeedback,formSetEnd,formSetup,poseCapture,units}` and `constants/form`. The rest are exercised through the integration suite's request validation. Add a unit file only for logic integration can't reach (refinements, transforms).
 
 **Unit Test Coverage Map (what exists vs. source):**
 

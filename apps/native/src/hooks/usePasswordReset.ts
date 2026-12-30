@@ -35,6 +35,9 @@ const isExpectedAfterChange = (error: unknown): boolean =>
 
 type ResetAction = "send" | "save";
 
+/** The screen that the reset was started from. */
+export type PasswordResetOrigin = "login" | "settings";
+
 const useResetRequest = () => {
   const { pendingAction, runAction } = usePendingAction<ResetAction>();
   const [errors, setErrors] = useState<EmailCodeErrors>({});
@@ -62,23 +65,40 @@ const useResetRequest = () => {
   };
 };
 
+type PasswordResetRequestOptions = {
+  origin?: PasswordResetOrigin;
+  /** Runs just before the second step opens. */
+  onNextStep?: () => void;
+};
+
 /** The first step: asks for a code, then opens the second step. */
-export const usePasswordResetRequest = () => {
+export const usePasswordResetRequest = ({
+  origin = "login",
+  onNextStep,
+}: PasswordResetRequestOptions = {}) => {
   const { errors, clearErrors, isBusy, run } = useResetRequest();
   useStayOnScreen({ isActive: isBusy });
+
+  const openNextStep = (params: {
+    email: string;
+    hasExistingCode?: "true";
+  }) => {
+    onNextStep?.();
+    router.push({
+      pathname: "/reset-password",
+      params: { ...params, ...(origin === "settings" && { origin }) },
+    });
+  };
 
   const handleRequestCode = ({ email }: RequestPasswordResetValues) =>
     run("send", async () => {
       await authApi.requestPasswordReset({ email });
-      router.push({ pathname: "/reset-password", params: { email } });
+      openNextStep({ email });
     });
 
   /** Sends nothing, so it works even when no more codes can be requested. */
   const handleUseExistingCode = ({ email }: RequestPasswordResetValues) =>
-    router.push({
-      pathname: "/reset-password",
-      params: { email, hasExistingCode: "true" },
-    });
+    openNextStep({ email, hasExistingCode: "true" });
 
   return {
     message: errors.message,
@@ -93,7 +113,11 @@ export const usePasswordResetRequest = () => {
  * The second step. The API never says that a code wasn't sent, so the countdown
  * is what stops the user from resending during its cooldown.
  */
-export const usePasswordReset = (email: string, hasExistingCode: boolean) => {
+export const usePasswordReset = (
+  email: string,
+  hasExistingCode: boolean,
+  origin: PasswordResetOrigin,
+) => {
   const { startSession } = useAuth();
   const { errors, clearErrors, pendingAction, isBusy, run } = useResetRequest();
   const { secondsLeft, isRunning, start } = useCountdown(
@@ -108,9 +132,22 @@ export const usePasswordReset = (email: string, hasExistingCode: boolean) => {
     if (!hasExistingCode) start();
   }, [hasExistingCode, start]);
 
+  const handleBack = () => {
+    if (origin === "login") {
+      router.dismissTo("/forgot-password");
+      return;
+    }
+    if (router.canGoBack()) router.back();
+    else router.replace("/settings");
+  };
+
   const handleContinue = () => {
     if (hasLeft.current) return;
     hasLeft.current = true;
+    if (origin === "settings") {
+      handleBack();
+      return;
+    }
     // Otherwise, going back would return to the sign-in screens.
     if (router.canDismiss()) router.dismissAll();
     router.replace("/");
@@ -161,6 +198,7 @@ export const usePasswordReset = (email: string, hasExistingCode: boolean) => {
     secondsUntilResend: isRunning ? secondsLeft : 0,
     handleResendCode,
     handleResetPassword,
+    handleBack,
     handleContinue,
   };
 };

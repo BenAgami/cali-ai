@@ -94,6 +94,26 @@ describe("UserService.getUserByUuid", () => {
     expect(result.bodyMetric).toBeNull();
   });
 
+  it.for([
+    ["a password", "stored-hash", true],
+    ["only a provider", null, false],
+  ] as const)(
+    "tells whether an account with %s has a password, without the hash",
+    async ([_label, passwordHash, expected]) => {
+      prisma.user.findUnique.mockResolvedValue({
+        id: 1,
+        passwordHash,
+        goals: [],
+        bodyMetrics: [],
+      });
+
+      const result = await userService.getUserByUuid("uuid-1");
+
+      expect(result.hasPassword).toBe(expected);
+      expect(result).not.toHaveProperty("passwordHash");
+    },
+  );
+
   it("selects only the most recent active goal", async () => {
     prisma.user.findUnique.mockResolvedValue({
       id: 1,
