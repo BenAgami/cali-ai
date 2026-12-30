@@ -10,12 +10,12 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import AthletePicture from "@src/components/auth/AthletePicture";
 import InlineMessage from "@src/components/form/InlineMessage";
+import TopBarFade from "@src/components/TopBarFade";
 import { useTheme } from "@src/context/ThemeContext";
 import { useIsKeyboardVisible } from "@src/hooks/useIsKeyboardVisible";
 import {
@@ -29,9 +29,6 @@ import { fitToPhone } from "@src/utils/fitToPhone";
 
 const PICTURE_OVERLAP = 12;
 const PICTURE_FADE = [0.52, 0.98] as const;
-
-/** The top bar is fully visible after scrolling this far. */
-const TOP_BAR_FADE_DISTANCE = 24;
 
 /** How far the title moves up to make room for messages. */
 const MESSAGE_LIFT = 34;
@@ -175,31 +172,10 @@ const AuthScreenLayout: React.FC<AuthScreenLayoutProps> = ({
         ) : null}
       </KeyboardAvoidingView>
 
-      {/* Keeps scrolled text away from the clock and the back button. */}
-      <Animated.View
-        style={[
-          styles.topBar,
-          {
-            opacity: scrollY.interpolate({
-              inputRange: [0, TOP_BAR_FADE_DISTANCE],
-              outputRange: [0, 1],
-              extrapolate: "clamp",
-            }),
-          },
-        ]}
-        pointerEvents="none"
-      >
-        <View
-          style={{
-            height: backTop + controlSize.touchTarget,
-            backgroundColor: tokens.background,
-          }}
-        />
-        <LinearGradient
-          colors={[tokens.background, tokens.backgroundTransparent]}
-          style={styles.topBarEdge}
-        />
-      </Animated.View>
+      <TopBarFade
+        scrollY={scrollY}
+        height={backTop + controlSize.touchTarget}
+      />
 
       {onBack ? (
         <Pressable
@@ -235,8 +211,6 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.sm,
   },
   content: { flexGrow: 1, paddingHorizontal: spacing.screen },
-  topBar: { position: "absolute", top: 0, left: 0, right: 0 },
-  topBarEdge: { height: spacing.md },
   subtitle: { marginTop: spacing.sm },
   message: { marginTop: spacing.lg },
   form: { marginTop: spacing.xl },
