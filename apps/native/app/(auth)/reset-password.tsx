@@ -34,13 +34,23 @@ import { toPasswordError } from "@src/utils/toPasswordError";
 const CONTENT_TOP = Platform.OS === "ios" ? 196 : 232;
 
 const ResetPasswordScreen: React.FC = () => {
-  const { email = "", hasExistingCode } = useLocalSearchParams<{
+  const {
+    email = "",
+    hasExistingCode,
+    origin,
+  } = useLocalSearchParams<{
     email?: string;
     hasExistingCode?: string;
+    origin?: string;
   }>();
   const isUsingExistingCode = hasExistingCode === "true";
+  const isFromSettings = origin === "settings";
   const router = useRouter();
-  const reset = usePasswordReset(email, isUsingExistingCode);
+  const reset = usePasswordReset(
+    email,
+    isUsingExistingCode,
+    isFromSettings ? "settings" : "login",
+  );
   const passwordRef = useRef<TextInput>(null);
   const passwordContainerRef = useRef<View>(null);
   const {
@@ -55,7 +65,13 @@ const ResetPasswordScreen: React.FC = () => {
   });
 
   const isValidEmail = requestPasswordResetSchema.safeParse({ email }).success;
-  if (!isValidEmail) return <Redirect href="/(auth)/forgot-password" />;
+  if (!isValidEmail) {
+    return (
+      <Redirect
+        href={isFromSettings ? "/settings" : "/(auth)/forgot-password"}
+      />
+    );
+  }
 
   if (reset.isChanged) {
     return (
@@ -71,7 +87,6 @@ const ResetPasswordScreen: React.FC = () => {
   const { message } = reset.errors;
   const codeError = errors.code?.message ?? reset.errors.code;
   const passwordError = errors.newPassword?.message ?? reset.errors.password;
-  const backToEmail = () => router.dismissTo("/forgot-password");
 
   const submit = () => {
     if (isBusy) return;
@@ -85,7 +100,12 @@ const ResetPasswordScreen: React.FC = () => {
       picture={AUTH_MEDIA.pictures.confirmPasswordReset}
       title="Set a new password."
       subtitle={
-        isUsingExistingCode ? (
+        isFromSettings ? (
+          <>
+            Enter the 6-digit code we sent to <EmailInText email={email} />.
+            Check your spam folder too.
+          </>
+        ) : isUsingExistingCode ? (
           <>
             Enter the newest code we sent to <EmailInText email={email} />.
           </>
@@ -97,7 +117,7 @@ const ResetPasswordScreen: React.FC = () => {
         )
       }
       contentTop={CONTENT_TOP}
-      onBack={backToEmail}
+      onBack={reset.handleBack}
       isBackDisabled={isBusy}
       hasMessageInForm={message !== undefined}
       fieldErrorCount={[codeError, passwordError].filter(Boolean).length}
@@ -111,22 +131,26 @@ const ResetPasswordScreen: React.FC = () => {
         />
       }
       alternatives={
-        <View style={styles.links}>
-          <TextLink
-            label="Use a different email"
-            onPress={backToEmail}
-            isDisabled={isBusy}
-          />
-        </View>
+        isFromSettings ? null : (
+          <View style={styles.links}>
+            <TextLink
+              label="Use a different email"
+              onPress={reset.handleBack}
+              isDisabled={isBusy}
+            />
+          </View>
+        )
       }
       footer={
-        <View style={styles.footer}>
-          <TextLink
-            label="Back to log in"
-            onPress={() => router.dismissTo("/login")}
-            isDisabled={isBusy}
-          />
-        </View>
+        isFromSettings ? null : (
+          <View style={styles.footer}>
+            <TextLink
+              label="Back to log in"
+              onPress={() => router.dismissTo("/login")}
+              isDisabled={isBusy}
+            />
+          </View>
+        )
       }
     >
       <Controller

@@ -1,10 +1,13 @@
 import React, { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
 
+import InlineMessage from "@src/components/form/InlineMessage";
+import TextLink from "@src/components/form/TextLink";
 import PageLayout from "@src/components/PageLayout";
 import AppearanceSheet from "@src/components/settings/AppearanceSheet";
+import ChangePasswordSheet from "@src/components/settings/ChangePasswordSheet";
 import SettingsGroup from "@src/components/settings/SettingsGroup";
 import SettingsRow from "@src/components/settings/SettingsRow";
 import UnitsSheet from "@src/components/settings/UnitsSheet";
@@ -15,13 +18,13 @@ import { useTheme } from "@src/context/ThemeContext";
 import { useUnits } from "@src/context/UnitsContext";
 import { useProfile } from "@src/hooks/queries/useProfile";
 import { useContactSupport } from "@src/hooks/useContactSupport";
-import { spacing, typography } from "@src/theme/tokens";
+import { controlSize, spacing, typography } from "@src/theme/tokens";
 import {
   canShowPrivacyPolicy,
   openPrivacyPolicy,
 } from "@src/utils/privacyPolicy";
 
-type Sheet = "units" | "appearance";
+type Sheet = "units" | "appearance" | "password";
 
 const labelOf = <Value extends string>(
   options: readonly { value: Value; label: string }[],
@@ -33,10 +36,11 @@ const SettingsScreen: React.FC = () => {
   const { tokens, themeChoice } = useTheme();
   const { heightUnit, weightUnit } = useUnits();
   const router = useRouter();
-  const { data: user } = useProfile();
+  const profile = useProfile();
   const { contactSupport, hasMailAppFailed } = useContactSupport();
   const [openSheet, setOpenSheet] = useState<Sheet | null>(null);
   const closeSheet = () => setOpenSheet(null);
+  const user = profile.data;
 
   return (
     <>
@@ -80,6 +84,34 @@ const SettingsScreen: React.FC = () => {
         </SettingsGroup>
 
         <SettingsGroup title="Account">
+          {user?.hasPassword ? (
+            <SettingsRow
+              icon="key-outline"
+              title="Change password"
+              detail={user.email}
+              onPress={() => setOpenSheet("password")}
+            />
+          ) : null}
+          {!user && profile.isFetching ? (
+            <View style={styles.loading}>
+              <ActivityIndicator
+                color={tokens.textSecondary}
+                accessibilityLabel="Loading your account"
+              />
+            </View>
+          ) : null}
+          {!user && profile.isError && !profile.isFetching ? (
+            <View style={styles.error}>
+              <InlineMessage
+                message="We couldn’t load your account. Check your connection and try again."
+                tone="info"
+              />
+              <TextLink
+                label="Try again"
+                onPress={() => void profile.refetch()}
+              />
+            </View>
+          ) : null}
           <SettingsRow
             icon="trash-outline"
             title="Delete account"
@@ -120,6 +152,13 @@ const SettingsScreen: React.FC = () => {
         isOpen={openSheet === "appearance"}
         onClose={closeSheet}
       />
+      {user ? (
+        <ChangePasswordSheet
+          isOpen={openSheet === "password"}
+          onClose={closeSheet}
+          email={user.email}
+        />
+      ) : null}
     </>
   );
 };
@@ -127,6 +166,8 @@ const SettingsScreen: React.FC = () => {
 export default SettingsScreen;
 
 const styles = StyleSheet.create({
+  loading: { minHeight: controlSize.rowWithDetail, justifyContent: "center" },
+  error: { padding: spacing.md, alignItems: "center", gap: spacing.xs },
   about: {
     flexDirection: "row",
     flexWrap: "wrap",
