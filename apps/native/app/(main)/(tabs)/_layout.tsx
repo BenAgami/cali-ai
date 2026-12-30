@@ -5,7 +5,6 @@ import { StatusBar } from "expo-status-bar";
 import { Entypo, Ionicons } from "@expo/vector-icons";
 
 import { useTheme } from "@src/context/ThemeContext";
-import { baseColors } from "@src/theme/colors";
 
 Notifications.setNotificationHandler({
   handleNotification: () =>
@@ -19,14 +18,14 @@ Notifications.setNotificationHandler({
 });
 
 const TabsLayout: React.FC = () => {
-  const { currentTheme } = useTheme();
+  const { currentTheme, colors } = useTheme();
 
   return (
     <>
       <StatusBar style={currentTheme === "dark" ? "light" : "dark"} />
       <Tabs
         screenOptions={{
-          tabBarActiveTintColor: baseColors.black,
+          tabBarActiveTintColor: colors.text,
         }}
       >
         <Tabs.Screen

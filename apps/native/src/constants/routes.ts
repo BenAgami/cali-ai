@@ -2,6 +2,8 @@ export const AUTH_ROUTES = {
   login: "/api/auth/login",
   register: "/api/auth/register",
   logout: "/api/auth/logout",
+  nonce: "/api/auth/nonce",
+  social: "/api/auth/social",
   emailVerification: "/api/auth/email-verification",
   confirmEmail: "/api/auth/email-verification/confirm",
   changeUnverifiedEmail: "/api/auth/email-verification/email",

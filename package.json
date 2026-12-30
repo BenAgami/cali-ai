@@ -28,6 +28,7 @@
     "knip": "knip",
     "deps:lint": "syncpack lint",
     "deps:fix": "syncpack fix",
+    "media:check": "node scripts/check-auth-media-size.mjs",
     "postinstall": "patch-package"
   },
   "devDependencies": {

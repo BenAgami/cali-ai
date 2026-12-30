@@ -77,6 +77,11 @@ const MainLayout: React.FC = () => {
           name="dev-pipeline-check"
           options={{ headerShown: true, title: "Pipeline check" }}
         />
+        <Stack.Screen
+          name="dev-google-nonce-check"
+          options={{ headerShown: true, title: "Google nonce check" }}
+        />
+        <Stack.Screen name="dev-auth-components" />
       </Stack>
       <AnalysisToast />
     </AnalysisTrackerProvider>

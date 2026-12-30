@@ -64,7 +64,28 @@
           "resizeMode": "contain",
           "backgroundColor": "#ffffff",
           "imageWidth": 200,
-          "enableFullScreenImage_legacy": true
+          "enableFullScreenImage_legacy": true,
+          "dark": {
+            "image": "./assets/splash.png",
+            "backgroundColor": "#0F1012"
+          }
+        }
+      ],
+      "expo-video",
+      [
+        "react-native-nitro-google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.75240182381-0n3tass2v2cer7lpoi7p8k36ujt0uqag"
+        }
+      ],
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/InstrumentSans-Regular.ttf",
+            "./assets/fonts/InstrumentSans-Medium.ttf",
+            "./assets/fonts/InstrumentSans-SemiBold.ttf"
+          ]
         }
       ]
     ]
