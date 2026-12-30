@@ -15,13 +15,19 @@ import { CODE_NOT_SENT_MESSAGE } from "@src/constants/emailVerificationMessages"
 import { useAuth } from "@src/context/AuthContext";
 import { useProfile } from "@src/hooks/queries/useProfile";
 import { useCountdown } from "@src/hooks/useCountdown";
-import { toEmailCodeErrorMessage } from "@src/utils/emailCodeErrors";
-import { toEmailCodeInput } from "@src/utils/toEmailCodeInput";
+import { usePendingAction } from "@src/hooks/usePendingAction";
+import { useStayOnScreen } from "@src/hooks/useStayOnScreen";
+import {
+  toEmailCodeErrors,
+  type EmailCodeErrors,
+} from "@src/utils/emailCodeErrors";
 
 const hasCode = (error: unknown, code: string): boolean =>
   error instanceof ApiError && error.code === code;
 
 type VerifyEmailParams = { returnTo?: string; isNewUser?: string };
+type VerifyEmailStep = "send" | "code" | "change";
+type VerifyEmailAction = "confirm" | "send" | "change" | "refresh";
 
 export const useEmailVerification = () => {
   const params = useLocalSearchParams<VerifyEmailParams>();
@@ -33,12 +39,14 @@ export const useEmailVerification = () => {
   const { secondsLeft, isRunning, start } = useCountdown(
     RESEND_COOLDOWN_SECONDS,
   );
+  const { pendingAction, runAction } = usePendingAction<VerifyEmailAction>();
+  const isBusy = pendingAction !== null;
 
   const [code, setCode] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [isBusy, setIsBusy] = useState(false);
+  const [errors, setErrors] = useState<EmailCodeErrors>({});
   const [isEditingEmail, setIsEditingEmail] = useState(false);
   const [hasSentCode, setHasSentCode] = useState(isNewUser);
+  const [isVerified, setIsVerified] = useState(false);
 
   useEffect(() => {
     if (isNewUser) start();
@@ -46,7 +54,7 @@ export const useEmailVerification = () => {
 
   const hasLeft = useRef(false);
 
-  const leave = useCallback(() => {
+  const handleContinue = () => {
     if (hasLeft.current) return;
     hasLeft.current = true;
     if (isNewUser) {
@@ -57,59 +65,83 @@ export const useEmailVerification = () => {
       return;
     }
     router.replace(returnTo);
-  }, [isNewUser, returnTo]);
+  };
+
+  useStayOnScreen({
+    isActive: isBusy || isVerified,
+    onBackPress: isVerified ? handleContinue : undefined,
+    canSwipeBack: false,
+  });
 
   /** The email was verified on another device, so only the tokens are old. */
   const continueAsVerified = useCallback(async () => {
     await refreshSession();
     markEmailVerified();
-    leave();
-  }, [markEmailVerified, leave]);
+    setIsVerified(true);
+  }, [markEmailVerified]);
 
   const run = useCallback(
-    async (action: () => Promise<void>) => {
-      setError(null);
-      setIsBusy(true);
-      try {
-        await action().catch(async (err: unknown) => {
-          if (!hasCode(err, API_ERROR_CODES.EMAIL_ALREADY_VERIFIED)) throw err;
-          await continueAsVerified();
-        });
-      } catch (err) {
-        if (hasCode(err, API_ERROR_CODES.EMAIL_CODE_COOLDOWN)) {
-          setHasSentCode(true);
-          start();
+    (action: VerifyEmailAction, request: () => Promise<void>) =>
+      runAction(action, async () => {
+        setErrors({});
+        try {
+          await request().catch(async (err: unknown) => {
+            if (!hasCode(err, API_ERROR_CODES.EMAIL_ALREADY_VERIFIED)) {
+              throw err;
+            }
+            await continueAsVerified();
+          });
+        } catch (err) {
+          const nextErrors = toEmailCodeErrors(err);
+          const isOnCooldown = hasCode(
+            err,
+            API_ERROR_CODES.EMAIL_CODE_COOLDOWN,
+          );
+          if (isOnCooldown) start();
+          // An earlier code may still work, so the user needs the code input.
+          if (isOnCooldown || nextErrors.isDailyLimitReached) {
+            setHasSentCode(true);
+          }
+          setErrors(nextErrors);
         }
-        setError(toEmailCodeErrorMessage(err));
-      } finally {
-        setIsBusy(false);
-      }
-    },
-    [continueAsVerified, start],
+      }),
+    [runAction, continueAsVerified, start],
   );
 
-  const isVerifiedElsewhere = profile?.isEmailVerified === true;
+  /** One try per visit, so a refresh that keeps failing can't loop. */
+  const hasTriedRefresh = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      hasTriedRefresh.current = false;
+    }, []),
+  );
+
+  const shouldRefresh =
+    profile?.isEmailVerified === true && !isVerified && !isBusy;
   // Only while focused, so it can't replace the delete screen opened on top.
   useFocusEffect(
     useCallback(() => {
-      if (isVerifiedElsewhere) void run(continueAsVerified);
-    }, [isVerifiedElsewhere, run, continueAsVerified]),
+      if (!shouldRefresh || hasTriedRefresh.current) return;
+      hasTriedRefresh.current = true;
+      void run("refresh", continueAsVerified);
+    }, [shouldRefresh, run, continueAsVerified]),
   );
 
-  const handleCodeChange = (text: string) => {
-    setCode(toEmailCodeInput(text));
-    setError(null);
+  const clearErrors = () => setErrors({});
+
+  const handleCodeChange = (nextCode: string) => {
+    setCode(nextCode);
+    clearErrors();
   };
 
   const handleConfirm = () =>
-    run(async () => {
-      const session = await authApi.confirmEmail({ code });
-      await startSession(session);
-      leave();
+    run("confirm", async () => {
+      await startSession(await authApi.confirmEmail({ code }));
+      setIsVerified(true);
     });
 
   const handleSendCode = () =>
-    run(async () => {
+    run("send", async () => {
       await authApi.sendEmailVerificationCode();
       setCode("");
       setHasSentCode(true);
@@ -117,35 +149,42 @@ export const useEmailVerification = () => {
     });
 
   const handleChangeEmail = (values: ChangeEmailValues) =>
-    run(async () => {
+    run("change", async () => {
       const { isCodeSent } = await authApi.changeUnverifiedEmail(values);
       await queryClient.invalidateQueries({ queryKey: userKeys.me() });
       setCode("");
       setIsEditingEmail(false);
       setHasSentCode(isCodeSent);
       if (isCodeSent) start();
-      else setError(CODE_NOT_SENT_MESSAGE);
+      else setErrors({ message: CODE_NOT_SENT_MESSAGE });
     });
 
-  const toggleEmailForm = () => {
-    setError(null);
-    setIsEditingEmail((isEditing) => !isEditing);
+  const setEmailFormOpen = (isOpen: boolean) => {
+    clearErrors();
+    setIsEditingEmail(isOpen);
   };
 
+  const codeStep: VerifyEmailStep = hasSentCode ? "code" : "send";
+  const step: VerifyEmailStep = isEditingEmail ? "change" : codeStep;
+
   return {
+    step,
     email: profile?.email,
     code,
-    error,
+    errors,
+    pendingAction,
     isBusy,
-    isEditingEmail,
-    hasSentCode,
+    isNewUser,
+    isVerified,
+    isCodeComplete: code.length === EMAIL_CODE_LENGTH,
     secondsUntilResend: isRunning ? secondsLeft : 0,
-    canConfirm: code.length === EMAIL_CODE_LENGTH && !isBusy,
-    canSendCode: !isRunning && !isBusy,
+    clearErrors,
     handleCodeChange,
     handleConfirm,
     handleSendCode,
     handleChangeEmail,
-    toggleEmailForm,
+    openEmailForm: () => setEmailFormOpen(true),
+    closeEmailForm: () => setEmailFormOpen(false),
+    handleContinue,
   };
 };

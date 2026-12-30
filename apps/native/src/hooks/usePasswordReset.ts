@@ -13,7 +13,12 @@ import { RESEND_COOLDOWN_SECONDS } from "@src/constants/emailCode";
 import { PASSWORD_MAYBE_CHANGED_MESSAGE } from "@src/constants/emailVerificationMessages";
 import { useAuth } from "@src/context/AuthContext";
 import { useCountdown } from "@src/hooks/useCountdown";
-import { toEmailCodeErrorMessage } from "@src/utils/emailCodeErrors";
+import { usePendingAction } from "@src/hooks/usePendingAction";
+import { useStayOnScreen } from "@src/hooks/useStayOnScreen";
+import {
+  toEmailCodeErrors,
+  type EmailCodeErrors,
+} from "@src/utils/emailCodeErrors";
 
 /** The email comes from the previous screen, so the form doesn't ask for it. */
 export const newPasswordSchema = confirmPasswordResetSchema.omit({
@@ -28,34 +33,42 @@ const isExpectedAfterChange = (error: unknown): boolean =>
   error.code === API_ERROR_CODES.INVALID_EMAIL_CODE ||
   error.code === API_ERROR_CODES.PASSWORD_UNCHANGED;
 
-const useRequest = () => {
-  const [error, setError] = useState<string | null>(null);
-  const [isBusy, setIsBusy] = useState(false);
+type ResetAction = "send" | "save";
 
-  const run = async (
-    action: () => Promise<void>,
-    toErrorMessage = toEmailCodeErrorMessage,
-  ) => {
-    setError(null);
-    setIsBusy(true);
-    try {
-      await action();
-    } catch (err) {
-      setError(toErrorMessage(err));
-    } finally {
-      setIsBusy(false);
-    }
+const useResetRequest = () => {
+  const { pendingAction, runAction } = usePendingAction<ResetAction>();
+  const [errors, setErrors] = useState<EmailCodeErrors>({});
+
+  const run = (
+    action: ResetAction,
+    request: () => Promise<void>,
+    toErrors = toEmailCodeErrors,
+  ) =>
+    runAction(action, async () => {
+      setErrors({});
+      try {
+        await request();
+      } catch (err) {
+        setErrors(toErrors(err));
+      }
+    });
+
+  return {
+    errors,
+    clearErrors: () => setErrors({}),
+    pendingAction,
+    isBusy: pendingAction !== null,
+    run,
   };
-
-  return { error, isBusy, run };
 };
 
 /** The first step: asks for a code, then opens the second step. */
 export const usePasswordResetRequest = () => {
-  const { error, isBusy, run } = useRequest();
+  const { errors, clearErrors, isBusy, run } = useResetRequest();
+  useStayOnScreen({ isActive: isBusy });
 
   const handleRequestCode = ({ email }: RequestPasswordResetValues) =>
-    run(async () => {
+    run("send", async () => {
       await authApi.requestPasswordReset({ email });
       router.push({ pathname: "/reset-password", params: { email } });
     });
@@ -67,7 +80,13 @@ export const usePasswordResetRequest = () => {
       params: { email, hasExistingCode: "true" },
     });
 
-  return { error, isBusy, handleRequestCode, handleUseExistingCode };
+  return {
+    message: errors.message,
+    clearErrors,
+    isBusy,
+    handleRequestCode,
+    handleUseExistingCode,
+  };
 };
 
 /**
@@ -76,47 +95,72 @@ export const usePasswordResetRequest = () => {
  */
 export const usePasswordReset = (email: string, hasExistingCode: boolean) => {
   const { startSession } = useAuth();
-  const { error, isBusy, run } = useRequest();
+  const { errors, clearErrors, pendingAction, isBusy, run } = useResetRequest();
   const { secondsLeft, isRunning, start } = useCountdown(
     RESEND_COOLDOWN_SECONDS,
   );
+  const [isChanged, setIsChanged] = useState(false);
 
   const isMaybeChanged = useRef(false);
+  const hasLeft = useRef(false);
 
   useEffect(() => {
     if (!hasExistingCode) start();
   }, [hasExistingCode, start]);
 
+  const handleContinue = () => {
+    if (hasLeft.current) return;
+    hasLeft.current = true;
+    // Otherwise, going back would return to the sign-in screens.
+    if (router.canDismiss()) router.dismissAll();
+    router.replace("/");
+  };
+
+  useStayOnScreen({
+    isActive: isBusy || isChanged,
+    onBackPress: isChanged ? handleContinue : undefined,
+  });
+
   const handleResendCode = (clearCode: () => void) =>
-    run(async () => {
+    run("send", async () => {
       await authApi.requestPasswordReset({ email });
       clearCode();
       start();
     });
 
-  const toResetErrorMessage = (err: unknown): string => {
+  const toResetErrors = (err: unknown): EmailCodeErrors => {
     if (err instanceof ApiError && err.status === NO_RESPONSE_STATUS) {
       isMaybeChanged.current = true;
     }
     return isMaybeChanged.current && isExpectedAfterChange(err)
-      ? PASSWORD_MAYBE_CHANGED_MESSAGE
-      : toEmailCodeErrorMessage(err);
+      ? { message: PASSWORD_MAYBE_CHANGED_MESSAGE }
+      : toEmailCodeErrors(err);
   };
 
   const handleResetPassword = (values: NewPasswordValues) =>
-    run(async () => {
-      const session = await authApi.confirmPasswordReset({ ...values, email });
-      isMaybeChanged.current = true;
-      await startSession(session);
-      router.replace("/");
-    }, toResetErrorMessage);
+    run(
+      "save",
+      async () => {
+        const session = await authApi.confirmPasswordReset({
+          ...values,
+          email,
+        });
+        isMaybeChanged.current = true;
+        await startSession(session);
+        setIsChanged(true);
+      },
+      toResetErrors,
+    );
 
   return {
-    error,
+    errors,
+    clearErrors,
     isBusy,
+    isSaving: pendingAction === "save",
+    isChanged,
     secondsUntilResend: isRunning ? secondsLeft : 0,
-    canResendCode: !isRunning && !isBusy,
     handleResendCode,
     handleResetPassword,
+    handleContinue,
   };
 };
