@@ -141,8 +141,15 @@ export const typography = {
     letterSpacing: -1.84,
   },
   title: { ...semiBold, fontSize: 36, lineHeight: 40, letterSpacing: -1.26 },
+  successTitle: {
+    ...semiBold,
+    fontSize: 42,
+    lineHeight: 44,
+    letterSpacing: -1.68,
+  },
   brand: { ...semiBold, fontSize: 20, lineHeight: 24, letterSpacing: -0.4 },
   body: { ...regular, fontSize: 17, lineHeight: 24 },
+  bodyStrong: { ...semiBold, fontSize: 17, lineHeight: 24 },
   /** Has no line height, which would misplace the text in an iOS input. */
   input: { ...regular, fontSize: 17 },
   button: { ...semiBold, fontSize: 17, lineHeight: 24 },
