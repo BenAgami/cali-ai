@@ -125,6 +125,23 @@ export const recordMyAiConsent = async (req: Request, res: Response) => {
 };
 
 /**
+ * Withdraw the current user's acceptance of the AI privacy notice
+ * @route DELETE /api/users/me/ai-consent
+ */
+export const withdrawMyAiConsent = async (req: Request, res: Response) => {
+  const userUuid = requireUserUuid(req, res);
+  if (!userUuid) return;
+
+  const consent = await userService.withdrawAiConsent(userUuid);
+
+  res.status(StatusCodes.OK).json({
+    success: true,
+    message: "AI consent withdrawn",
+    data: consent,
+  });
+};
+
+/**
  * Email the current user a code that confirms deleting their account
  * @route POST /api/users/me/deletion/code
  */

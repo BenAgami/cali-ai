@@ -38,7 +38,7 @@ Imports go one way: `logic` → `schemas` → `constants`. A one-line guard stay
 | `poseCapture`       | Keypoint upload payload and accepted response, `CAPTURE_LIMITS`                                                             |
 | `analysis`          | Status stream (SSE) event, processing statuses, stages, failure reasons                                                     |
 | `formAnalysis`      | Form analysis response, recorded set summary and page                                                                       |
-| `aiConsent`         | AI consent input, `AI_CONSENT_VERSION`                                                                                      |
+| `aiConsent`         | AI consent input and status, `AI_CONSENT_VERSION`                                                                           |
 | `pagination`        | `paginatedSchema(item)`, `PageMeta`                                                                                         |
 
 ### Shared logic (`src/logic/`)

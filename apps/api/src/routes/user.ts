@@ -23,6 +23,7 @@ import {
   createMyGoal,
   saveMyBodyMetrics,
   recordMyAiConsent,
+  withdrawMyAiConsent,
   sendAccountDeletionCode,
   deleteMyAccount,
 } from "../controllers/user";
@@ -84,6 +85,12 @@ router.post(
   validateSchema(z.object({ body: aiConsentSchema })),
   recordMyAiConsent,
 );
+
+/**
+ * DELETE /me/ai-consent
+ * Withdraw acceptance of the AI privacy notice
+ */
+router.delete("/me/ai-consent", authenticateToken, withdrawMyAiConsent);
 
 /**
  * POST /me/deletion/code

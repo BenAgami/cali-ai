@@ -37,6 +37,7 @@ import {
   recordedSetListItemSchema,
   bodyMetricInputSchema,
   aiConsentSchema,
+  aiConsentStatusSchema,
   deleteAccountSchema,
   saveBodyMetricResponseSchema,
   generateWorkoutPlanSchema,
@@ -287,10 +288,7 @@ export const SaveBodyMetricResponse = registry.register(
 
 export const AiConsentResponse = registry.register(
   "AiConsentResponse",
-  z.object({
-    aiConsentAt: isoDateTime(),
-    aiConsentVersion: z.string(),
-  }),
+  aiConsentStatusSchema.extend({ aiConsentAt: isoDateTime().nullable() }),
 );
 
 export const UpdateProfileResponse = registry.register(

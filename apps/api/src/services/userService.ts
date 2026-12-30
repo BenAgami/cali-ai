@@ -186,6 +186,14 @@ export class UserService {
     });
   }
 
+  async withdrawAiConsent(uuid: string) {
+    return this.prisma.user.update({
+      where: { uuid },
+      data: { aiConsentAt: null, aiConsentVersion: null },
+      select: { aiConsentAt: true, aiConsentVersion: true },
+    });
+  }
+
   async createGoal(uuid: string, data: UpsertGoalValues) {
     const user = await this.prisma.user.findUnique({
       where: { uuid },
