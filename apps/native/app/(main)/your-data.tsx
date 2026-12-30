@@ -41,7 +41,7 @@ const YourDataScreen: React.FC = () => {
           <DataStep
             icon="phone-portrait-outline"
             title="Stays on your phone"
-            text="What the camera sees. Your movement is tracked here, so no video is ever saved or sent."
+            text="What the camera sees when you film a set. Your movement is tracked here, so no video is ever saved or sent."
             isHighlighted
             hasLine
           />
