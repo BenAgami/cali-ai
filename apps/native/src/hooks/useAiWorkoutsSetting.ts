@@ -50,6 +50,12 @@ export const useAiWorkoutsSetting = () => {
     setPendingChoice(newChoice);
   };
 
+  const cancel = () => {
+    setPendingChoice(null);
+    // A lost answer leaves the saved choice unknown.
+    if (turnOn.isError || turnOff.isError) void refetch();
+  };
+
   return {
     choice,
     isLoading: !profile && isFetching,
@@ -57,7 +63,7 @@ export const useAiWorkoutsSetting = () => {
     reload: () => void refetch(),
     pendingChoice,
     askToConfirm,
-    cancel: () => setPendingChoice(null),
+    cancel,
     turnOn: () => turnOn.mutate(),
     turnOff: () => turnOff.mutate(),
     isSaving: turnOn.isPending || turnOff.isPending,
