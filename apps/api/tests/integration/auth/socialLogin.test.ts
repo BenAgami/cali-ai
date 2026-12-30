@@ -117,6 +117,8 @@ describe("POST /api/auth/social", () => {
 
     const profile = await getMyUser(app, token);
     expect(profile.status).toBe(StatusCodes.OK);
+    expect(profile.body.data.hasPassword).toBe(false);
+    expect(profile.body.data).not.toHaveProperty("passwordHash");
 
     const refreshed = await refreshToken(app, rawToken);
     expect(refreshed.status).toBe(StatusCodes.OK);

@@ -259,6 +259,10 @@ export const UserProfileResponse = registry.register(
     fullName: z.string(),
     username: z.string(),
     avatarUrl: z.string().nullable(),
+    hasPassword: z.boolean().openapi({
+      description:
+        "False for an account that only signs in with a provider, such as Google.",
+    }),
     experienceLevel: ExperienceLevelEnum.nullable(),
     createdAt: isoDateTime(),
     updatedAt: isoDateTime(),

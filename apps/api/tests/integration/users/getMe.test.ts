@@ -43,6 +43,7 @@ describe("GET /api/me", () => {
     expect(response.body.success).toBe(true);
     expect(response.body.data.uuid).toBe(user.uuid);
     expect(response.body.data.role).toBe(user.role);
+    expect(response.body.data.hasPassword).toBe(true);
     expect(response.body.data).not.toHaveProperty("password");
     expect(response.body.data).not.toHaveProperty("passwordHash");
   });

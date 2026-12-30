@@ -62,6 +62,7 @@ export class UserService {
         updatedAt: true,
         role: true,
         emailVerifiedAt: true,
+        passwordHash: true,
         aiConsentAt: true,
         aiConsentVersion: true,
         goals: {
@@ -88,11 +89,12 @@ export class UserService {
       throw new NotFoundError("User not found");
     }
 
-    const { bodyMetrics, emailVerifiedAt, ...rest } = user;
+    const { bodyMetrics, emailVerifiedAt, passwordHash, ...rest } = user;
 
     return {
       ...rest,
       isEmailVerified: emailVerifiedAt !== null,
+      hasPassword: passwordHash !== null,
       bodyMetric: bodyMetrics[0] ?? null,
     };
   }
