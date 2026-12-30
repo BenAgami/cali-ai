@@ -33,11 +33,13 @@ export const useAiWorkoutsSetting = () => {
     null,
   );
 
-  const choice: AiWorkoutsChoice | null = profile
-    ? hasCurrentAiConsent(profile.aiConsentVersion)
-      ? "on"
-      : "off"
-    : null;
+  // After a failed load, the cached profile may hold an outdated choice.
+  const choice: AiWorkoutsChoice | null =
+    profile && !isError
+      ? hasCurrentAiConsent(profile.aiConsentVersion)
+        ? "on"
+        : "off"
+      : null;
 
   // Only the profile closes the sheet, so an unsaved choice never looks saved.
   if (pendingChoice !== null && pendingChoice === choice) {
@@ -58,8 +60,8 @@ export const useAiWorkoutsSetting = () => {
 
   return {
     choice,
-    isLoading: !profile && isFetching,
-    hasLoadFailed: !profile && isError && !isFetching,
+    isLoading: choice === null && isFetching,
+    hasLoadFailed: isError && !isFetching,
     reload: () => void refetch(),
     pendingChoice,
     askToConfirm,
