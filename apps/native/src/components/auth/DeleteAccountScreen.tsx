@@ -16,6 +16,7 @@ import CodeInput from "@src/components/form/CodeInput";
 import InlineMessage from "@src/components/form/InlineMessage";
 import TextLink from "@src/components/form/TextLink";
 import { OTHER_PHONE_REMINDERS_NOTE } from "@src/constants/accountDeletionMessages";
+import { SUPPORT_EMAIL } from "@src/constants/support";
 import { useTheme } from "@src/context/ThemeContext";
 import {
   type DeleteAccountOrigin,
@@ -46,7 +47,8 @@ const DeleteAccountScreen: React.FC<DeleteAccountScreenProps> = ({
     void deletion.handleDelete();
   };
 
-  const keepButton = (
+  // The account may already be gone, so the app can't promise to keep it.
+  const keepButton = deletion.isOutcomeUnknown ? null : (
     <Button
       label="Keep my account"
       variant="secondary"
@@ -54,7 +56,19 @@ const DeleteAccountScreen: React.FC<DeleteAccountScreenProps> = ({
       isDisabled={isBusy}
     />
   );
-  const supportLink = deletion.canContactSupport ? (
+  const supportLink = deletion.hasMailAppFailed ? (
+    <Text
+      style={[
+        typography.message,
+        styles.supportAddress,
+        { color: tokens.textSecondary },
+      ]}
+      accessibilityLiveRegion="polite"
+      selectable
+    >
+      Email us at {SUPPORT_EMAIL}
+    </Text>
+  ) : deletion.canContactSupport ? (
     <TextLink
       label="Contact support"
       onPress={deletion.contactSupport}
@@ -189,6 +203,7 @@ const styles = StyleSheet.create({
   note: { marginBottom: spacing.sm },
   message: { marginTop: spacing.lg },
   resend: { paddingBottom: 10 },
+  supportAddress: { textAlign: "center", paddingVertical: spacing.md },
   links: {
     flexDirection: "row",
     flexWrap: "wrap",

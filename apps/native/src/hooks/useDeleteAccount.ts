@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Linking } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { StatusCodes } from "http-status-codes";
@@ -49,10 +49,6 @@ const toDeletionErrors = (error: unknown): EmailCodeErrors => {
   return toEmailCodeErrors(error);
 };
 
-const contactSupport = () => {
-  Linking.openURL(`mailto:${SUPPORT_EMAIL}`).catch(() => {});
-};
-
 export const useDeleteAccount = (origin: DeleteAccountOrigin) => {
   const verifyEmailParams = useLocalSearchParams<{
     returnTo?: string;
@@ -70,7 +66,8 @@ export const useDeleteAccount = (origin: DeleteAccountOrigin) => {
   const [code, setCode] = useState("");
   const [errors, setErrors] = useState<EmailCodeErrors>({});
   const [hasSentCode, setHasSentCode] = useState(false);
-  const isOutcomeUnknown = useRef(false);
+  const [isOutcomeUnknown, setIsOutcomeUnknown] = useState(false);
+  const [hasMailAppFailed, setHasMailAppFailed] = useState(false);
 
   const endDeletedSession = async () => {
     // Otherwise, going back would return to the verify email screen.
@@ -92,10 +89,7 @@ export const useDeleteAccount = (origin: DeleteAccountOrigin) => {
       try {
         await request();
       } catch (err) {
-        if (
-          isOutcomeUnknown.current &&
-          hasStatus(err, StatusCodes.UNAUTHORIZED)
-        ) {
+        if (isOutcomeUnknown && hasStatus(err, StatusCodes.UNAUTHORIZED)) {
           await endDeletedSession();
           return;
         }
@@ -139,7 +133,7 @@ export const useDeleteAccount = (origin: DeleteAccountOrigin) => {
         await endDeletedSession();
       },
       (err) => {
-        if (isOutcomeUnknownAfter(err)) isOutcomeUnknown.current = true;
+        if (isOutcomeUnknownAfter(err)) setIsOutcomeUnknown(true);
         setErrors(toDeletionErrors(err));
       },
     );
@@ -154,6 +148,12 @@ export const useDeleteAccount = (origin: DeleteAccountOrigin) => {
       pathname: "/verify-email",
       params: { ...verifyEmailParams, shouldChangeEmail: "true" },
     });
+
+  const contactSupport = () => {
+    Linking.openURL(`mailto:${SUPPORT_EMAIL}`).catch(() =>
+      setHasMailAppFailed(true),
+    );
+  };
 
   const secondsUntilResend = isRunning ? secondsLeft : 0;
   const isCodeOverdue = hasSentCode && secondsUntilResend === 0;
@@ -174,6 +174,8 @@ export const useDeleteAccount = (origin: DeleteAccountOrigin) => {
       origin === "verify-email" && profile?.isEmailVerified !== true,
     canHaveReminders: origin === "settings",
     canContactSupport: isCodeOverdue || hasFailed,
+    isOutcomeUnknown,
+    hasMailAppFailed,
     handleCodeChange,
     handleSendCode,
     handleDelete,
