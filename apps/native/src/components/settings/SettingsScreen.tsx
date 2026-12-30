@@ -1,5 +1,11 @@
 import React, { useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
 
@@ -147,6 +153,21 @@ const SettingsScreen: React.FC = () => {
           <Text style={[typography.legal, { color: tokens.textSecondary }]}>
             Version {Constants.expoConfig?.version}
           </Text>
+          <Pressable
+            style={styles.licences}
+            onPress={() => router.push("/licences")}
+            accessibilityRole="link"
+          >
+            <Text
+              style={[
+                typography.legal,
+                styles.licencesText,
+                { color: tokens.textSecondary },
+              ]}
+            >
+              Licences
+            </Text>
+          </Pressable>
         </View>
       </PageLayout>
 
@@ -183,4 +204,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginTop: spacing.sm,
   },
+  licences: {
+    minHeight: controlSize.touchTarget,
+    justifyContent: "center",
+    paddingHorizontal: spacing.md,
+  },
+  licencesText: { textDecorationLine: "underline" },
 });
