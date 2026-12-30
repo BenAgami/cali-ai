@@ -9,7 +9,7 @@ import { useTheme } from "@src/context/ThemeContext";
 import { baseColors } from "@src/theme/colors";
 
 const Settings: React.FC = () => {
-  const { currentTheme, toggleTheme, colors } = useTheme();
+  const { currentTheme, chooseTheme, colors } = useTheme();
   const router = useRouter();
 
   return (
@@ -44,7 +44,9 @@ const Settings: React.FC = () => {
                     label="Dark Mode"
                     isEnabled={currentTheme === "dark"}
                     onToggle={() => {
-                      void toggleTheme();
+                      void chooseTheme(
+                        currentTheme === "dark" ? "light" : "dark",
+                      );
                     }}
                     colors={colors}
                     iconName="moon"
