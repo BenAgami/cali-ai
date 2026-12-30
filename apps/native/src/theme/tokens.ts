@@ -30,6 +30,18 @@ export type ColorTokens = {
   infoMessage: string;
   onInfoMessage: string;
   line: string;
+  card: string;
+  /** Divides the rows of a card. */
+  hairline: string;
+  /** A light fill for controls, on the background or on a card. */
+  subtleFill: string;
+  /** On a fill in the `text` color, such as the selected segment. */
+  onText: string;
+  selectedRing: string;
+  scrim: string;
+  sheetShadow: string;
+  /** Lights the top of a page. */
+  pageGlow: string;
 };
 
 export const colorTokens: Record<ThemeNames, ColorTokens> = {
@@ -61,6 +73,15 @@ export const colorTokens: Record<ThemeNames, ColorTokens> = {
     infoMessage: "#24272B",
     onInfoMessage: "#E3E6EA",
     line: "#4A4F57",
+    card: "#1B1D20",
+    hairline: "rgba(255,255,255,0.08)",
+    subtleFill: "rgba(255,255,255,0.10)",
+    onText: "#14161A",
+    selectedRing: "#FFB938",
+    scrim: "rgba(8,9,10,0.66)",
+    sheetShadow: "0 -20px 50px rgba(0,0,0,0.30)",
+    pageGlow:
+      "radial-gradient(75% 70% at 50% 0%, rgba(255,250,240,0.16), rgba(255,250,240,0.05) 45%, rgba(255,250,240,0) 100%)",
   },
   light: {
     background: "#E4E8EB",
@@ -90,8 +111,24 @@ export const colorTokens: Record<ThemeNames, ColorTokens> = {
     infoMessage: "#D3D8DD",
     onInfoMessage: "#22262C",
     line: "#A9B0B9",
+    card: "#F6F8F9",
+    hairline: "rgba(20,22,26,0.10)",
+    subtleFill: "rgba(20,22,26,0.08)",
+    onText: "#F4F5F6",
+    selectedRing: "#A86400",
+    scrim: "rgba(8,9,10,0.66)",
+    sheetShadow: "0 -20px 50px rgba(0,0,0,0.30)",
+    pageGlow:
+      "radial-gradient(90% 80% at 40% 0%, rgba(255,255,255,0.95), rgba(255,255,255,0) 100%)",
   },
 };
+
+/** Behind the athlete on each option of Appearance, the same in both themes. */
+export const themePreviews = {
+  phone: "linear-gradient(115deg, #17181A 50%, #E4E8EB 50.2%)",
+  dark: "radial-gradient(90% 60% at 50% 30%, #3A3B3D, #0F1012)",
+  light: "radial-gradient(90% 60% at 50% 30%, #FFFFFF, #DCE1E5)",
+} as const;
 
 /**
  * Hides text that still has to take up space. React Native on Android treats
@@ -114,6 +151,11 @@ export const radius = {
   codeSlot: 15,
   field: 16,
   button: 18,
+  segment: 13,
+  segmentedControl: 16,
+  themePreview: 22,
+  card: 24,
+  sheet: 32,
 } as const;
 
 export const controlSize = {
@@ -121,6 +163,10 @@ export const controlSize = {
   field: 54,
   button: 56,
   codeSlot: 62,
+  segmentedControl: 48,
+  sheetAction: 60,
+  row: 56,
+  rowWithDetail: 66,
 } as const;
 
 /**
@@ -147,6 +193,35 @@ export const typography = {
     fontSize: 42,
     lineHeight: 52,
     letterSpacing: -1.68,
+  },
+  pageTitle: {
+    ...semiBold,
+    fontSize: 36,
+    lineHeight: 42,
+    letterSpacing: -1.44,
+  },
+  sheetTitle: {
+    ...semiBold,
+    fontSize: 26,
+    lineHeight: 32,
+    letterSpacing: -0.78,
+  },
+  sectionTitle: {
+    ...semiBold,
+    fontSize: 20,
+    lineHeight: 26,
+    letterSpacing: -0.4,
+  },
+  rowTitle: { ...semiBold, fontSize: 17, lineHeight: 22, letterSpacing: -0.17 },
+  rowValue: { ...regular, fontSize: 17, lineHeight: 22 },
+  rowDetail: { ...regular, fontSize: 15, lineHeight: 20 },
+  sheetBody: { ...regular, fontSize: 16, lineHeight: 22 },
+  segment: { ...semiBold, fontSize: 16, lineHeight: 22 },
+  previewLabel: {
+    ...semiBold,
+    fontSize: 15,
+    lineHeight: 20,
+    letterSpacing: -0.3,
   },
   brand: { ...semiBold, fontSize: 20, lineHeight: 24, letterSpacing: -0.4 },
   body: { ...regular, fontSize: 17, lineHeight: 24 },
