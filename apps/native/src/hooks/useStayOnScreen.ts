@@ -21,8 +21,13 @@ export const useStayOnScreen = ({
   // `usePreventRemove` would also block the app's own move to another screen.
   useEffect(() => {
     if (!isActive || !canSwipeBack) return;
-    navigation.setOptions({ gestureEnabled: false });
-    return () => navigation.setOptions({ gestureEnabled: true });
+    // On the first screen of a nested stack, the swipe belongs to the parent.
+    const setCanSwipe = (gestureEnabled: boolean) => {
+      navigation.setOptions({ gestureEnabled });
+      navigation.getParent()?.setOptions({ gestureEnabled });
+    };
+    setCanSwipe(false);
+    return () => setCanSwipe(true);
   }, [isActive, canSwipeBack, navigation]);
 
   useEffect(() => {
