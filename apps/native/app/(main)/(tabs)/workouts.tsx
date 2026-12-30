@@ -12,7 +12,7 @@ import { router, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { ScreenHeader } from "@repo/ui";
+import ScreenHeader from "@src/components/ScreenHeader";
 import { useTheme } from "@src/context/ThemeContext";
 import { useWorkoutPlans } from "@src/hooks/queries/useWorkoutPlans";
 import { workoutPlanKeys } from "@src/api";

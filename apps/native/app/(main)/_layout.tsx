@@ -26,10 +26,6 @@ const MainLayout: React.FC = () => {
           options={{ headerShown: true, title: "Edit Profile" }}
         />
         <Stack.Screen
-          name="delete-account"
-          options={{ headerShown: true, title: "Delete account" }}
-        />
-        <Stack.Screen
           name="onboarding-body-metrics"
           options={{
             headerShown: true,
@@ -78,7 +74,6 @@ const MainLayout: React.FC = () => {
           name="dev-pipeline-check"
           options={{ headerShown: true, title: "Pipeline check" }}
         />
-        <Stack.Screen name="dev-auth-components" />
       </Stack>
       <AnalysisToast />
     </AnalysisTrackerProvider>

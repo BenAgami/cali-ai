@@ -23,7 +23,6 @@ cali-ai/
 ├── packages/
 │   ├── common/               # @repo/common: Zod schemas and shared constants
 │   ├── database/             # @repo/db: Prisma schema, migrations, client singleton
-│   ├── ui/                   # @repo/ui: shared React Native component library
 │   ├── eslint-config/        # Shared ESLint flat-config presets
 │   └── typescript-config/    # Shared tsconfig bases
 ├── docs/                     # architecture.md, data-model.md, features.md, vision.md
@@ -140,7 +139,7 @@ cali-ai/
 **`apps/native/src/components/`:**
 
 - Purpose: app-specific UI.
-- Contains: feature components (`WorkoutPlanCard.tsx`, `ExerciseCard.tsx`, `RestTimer.tsx`, `BodyMetricsForm.tsx`, `AiConsentNotice.tsx`, `AiPrerequisiteSteps.tsx`, `ReminderPicker.tsx`, ...) and `formAnalysis/` (`RecordedSetCard.tsx`, `FeedbackBlocks.tsx`, `FramingGuide.tsx`, `AnalysisToast.tsx`, `BandBadge.tsx`, `DimensionRow.tsx`, `CameraAdvice.tsx`, `AnalysingRow.tsx`, `ShowEarlierSetsButton.tsx`).
+- Contains: feature components (`WorkoutPlanCard.tsx`, `ExerciseCard.tsx`, `RestTimer.tsx`, `ScreenHeader.tsx`, `SwitchRow.tsx`, `BodyMetricsForm.tsx`, `AiConsentNotice.tsx`, `AiPrerequisiteSteps.tsx`, `ReminderPicker.tsx`, ...) and `formAnalysis/` (`RecordedSetCard.tsx`, `FeedbackBlocks.tsx`, `FramingGuide.tsx`, `AnalysisToast.tsx`, `BandBadge.tsx`, `DimensionRow.tsx`, `CameraAdvice.tsx`, `AnalysingRow.tsx`, `ShowEarlierSetsButton.tsx`).
 
 **`apps/native/src/context/`:** `AuthContext.tsx`, `ThemeContext.tsx`, `AnalysisTrackerContext.tsx`.
 
@@ -166,12 +165,6 @@ cali-ai/
 
 - Purpose: Prisma client and schema.
 - Contains: `src/index.ts`, `src/prisma.ts`, `prisma.config.ts`, `prisma/schema.prisma`, `prisma/models/*.prisma` (one file per model, for example `recorded-set.prisma`, `workout-plan.prisma`, `analysis-result.prisma`), `prisma/enums.prisma`, `prisma/migrations/`, `prisma/seed.ts`, and `generated/` (client output, gitignored).
-
-**`packages/ui/src/`:**
-
-- Purpose: shared React Native components used by `apps/native`.
-- Contains: `ScreenHeader.tsx`, `SwitchRow.tsx`, `index.tsx` (barrel), and `auth/` (`AuthHeader.tsx`, `AuthInput.tsx`, `AuthFooter.tsx`, `AuthOrDivider.tsx`, `AuthRememberRow.tsx`, `AuthImageHeader.tsx`, `GoogleSignInButton.tsx`).
-- Peer dependencies: `react`, `react-native`, `@expo/vector-icons`.
 
 **`packages/eslint-config/`, `packages/typescript-config/`:** shared configuration presets consumed by each workspace's config.
 
@@ -289,8 +282,7 @@ cali-ai/
 
 **New reusable UI component:**
 
-- Shared across apps: `packages/ui/src/` and export it from `packages/ui/src/index.tsx`.
-- Feature-specific to the native app: `apps/native/src/components/` (or `components/formAnalysis/` for the analysis flow).
+- `apps/native/src/components/`, or its `form/`, `auth/` or `formAnalysis/` folder when it belongs there.
 
 **Utilities:**
 

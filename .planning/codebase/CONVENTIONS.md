@@ -90,7 +90,7 @@ last_mapped_at: 2026-12-13
 
 - `apps/native` uses `@src/*` (maps to `apps/native/src/*`) and `@assets/*`, configured in `apps/native/tsconfig.json`. Example: `import { useAuth } from "@src/context/AuthContext";`.
 - `apps/api` has no alias. Use relative imports (`../errors`, `../utils/pagination`).
-- Packages are imported by name: `@repo/db`, `@repo/common`, `@repo/ui`.
+- Packages are imported by name: `@repo/db`, `@repo/common`.
 
 **Barrel files:**
 

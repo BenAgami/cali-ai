@@ -1,6 +1,6 @@
 import React from "react";
 
-import DeleteAccountForm from "@src/components/DeleteAccountForm";
+import DeleteAccountScreen from "@src/components/auth/DeleteAccountScreen";
 import SignedOutRedirect from "@src/components/SignedOutRedirect";
 import { useAuth } from "@src/context/AuthContext";
 
@@ -11,7 +11,7 @@ const DeleteUnverifiedAccountScreen: React.FC = () => {
   if (isLoading) return null;
   if (!token) return <SignedOutRedirect />;
 
-  return <DeleteAccountForm />;
+  return <DeleteAccountScreen origin="verify-email" />;
 };
 
 export default DeleteUnverifiedAccountScreen;

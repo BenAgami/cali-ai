@@ -99,7 +99,7 @@ decided before launch. If the answer is opt-in:
 - Sign-up and login with Google. It never links to an existing password account with the same email; the user is told to log in with their password
 - Email verification with a 6-digit code. Until it is done, the user can only verify, change the address, delete the account or log out. An account still unverified 7 days after signup is deleted, unless a code is live. A new signup can take over an unverified account's address once that account has had no live code for a whole code lifetime
 - Password reset with a 6-digit code sent by email. The app never says whether an account exists for the address. Users who sign in with Google have no password, so they are sent no code and can't set one. A user who already has a code can enter it without asking for another. The new password must differ from the current one. New passwords, here and at signup, are limited to 72 bytes. A reset signs the user out on every other device at once, verifies their email and sends them a "password changed" email
-- Account deletion, from Settings or the verify-email screen, confirmed with a 6-digit code sent by email. It is immediate and can't be undone. The app then emails an "account deleted" notice. A user who can't get the code is pointed to `support@cali-ai.com`
+- Account deletion, from Settings or the verify-email screen, confirmed with a 6-digit code sent by email. It is immediate and can't be undone. The app then emails an "account deleted" notice. An unverified user can change the address from there instead. The app offers to write to `support@cali-ai.com` when a code doesn't arrive or a request fails
 - JWT-based recorded set
 
 ## 2.2 Profile

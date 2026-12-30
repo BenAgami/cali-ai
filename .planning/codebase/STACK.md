@@ -10,7 +10,7 @@ last_mapped_at: 2026-12-13
 
 **Primary:**
 
-- TypeScript ^5.9.3 - All workspaces: `apps/api`, `apps/native`, `packages/database`, `packages/common`, `packages/ui`, root tooling (`tsconfig.json`, `knip.ts`, `eslint.config.mjs`)
+- TypeScript ^5.9.3 - All workspaces: `apps/api`, `apps/native`, `packages/database`, `packages/common`, root tooling (`tsconfig.json`, `knip.ts`, `eslint.config.mjs`)
 
 **Secondary:**
 
@@ -58,10 +58,6 @@ last_mapped_at: 2026-12-13
 - `react-native-gesture-handler` ~2.32.0, `react-native-safe-area-context` ~5.7.0, `react-native-screens` ~4.26.0
 - `react-native-web` ^0.21.0 - Web target (`expo start --web`)
 
-**Shared UI:**
-
-- `packages/ui` (`@repo/ui`) - React Native component library; `react`, `react-native`, `@expo/vector-icons` are peer dependencies plus matching devDependencies
-
 **Testing:**
 
 - Vitest ^4.0.17 - Runner; config `apps/api/vitest.config.ts` (projects `unit` and `integration`)
@@ -71,7 +67,7 @@ last_mapped_at: 2026-12-13
 **Build/Dev:**
 
 - Turborepo ^2.5.6 - Task runner; `turbo.json`
-- tsup ^8.5.1 - API bundle (`apps/api/tsup.config.ts`, ESM, splitting, sourcemaps, externals = dependencies) and workspace package builds (`packages/common`, `packages/database`, `packages/ui`)
+- tsup ^8.5.1 - API bundle (`apps/api/tsup.config.ts`, ESM, splitting, sourcemaps, externals = dependencies) and workspace package builds (`packages/common`, `packages/database`)
 - tsx ^4.22.4 - Dev server (`tsx watch`) and scripts
 - cross-env ^10.1.0 - Cross-platform `NODE_ENV`
 - TypeScript ^5.9.3 - `tsc --noEmit` type checks

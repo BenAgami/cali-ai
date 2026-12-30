@@ -27,7 +27,6 @@ import { controlSize, radius, spacing, typography } from "@src/theme/tokens";
 import type { FormMessage } from "@src/types/form";
 import { fitToPhone } from "@src/utils/fitToPhone";
 
-/** How far the picture reaches below the top of the title. */
 const PICTURE_OVERLAP = 12;
 const PICTURE_FADE = [0.52, 0.98] as const;
 
@@ -41,6 +40,10 @@ const MAX_FIELD_ERRORS_LIFT = 48;
 
 type AuthScreenLayoutProps = {
   picture: AuthPicture;
+  /** Where the picture starts and stops fading, from 0 to 1. */
+  pictureFade?: readonly [number, number];
+  /** How far the picture reaches below the top of the title. */
+  pictureOverlap?: number;
   title: string;
   subtitle?: React.ReactNode;
   /** Where the title starts on the design. Shorter phones get less. */
@@ -66,6 +69,8 @@ type AuthScreenLayoutProps = {
 /** The athlete fades into the background, with the form below. */
 const AuthScreenLayout: React.FC<AuthScreenLayoutProps> = ({
   picture,
+  pictureFade = PICTURE_FADE,
+  pictureOverlap = PICTURE_OVERLAP,
   title,
   subtitle,
   contentTop,
@@ -126,8 +131,8 @@ const AuthScreenLayout: React.FC<AuthScreenLayoutProps> = ({
         >
           <AthletePicture
             picture={picture}
-            height={top + PICTURE_OVERLAP}
-            fade={PICTURE_FADE}
+            height={top + pictureOverlap}
+            fade={pictureFade}
           />
 
           <Text

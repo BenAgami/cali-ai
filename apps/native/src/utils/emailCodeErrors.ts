@@ -27,7 +27,7 @@ const MESSAGE_BY_CODE: Partial<Record<string, string>> = {
 };
 
 /** The message to show when a request in an emailed-code flow fails. */
-export const toEmailCodeErrorMessage = (error: unknown): string => {
+const toEmailCodeErrorMessage = (error: unknown): string => {
   if (!(error instanceof ApiError)) return GENERIC_ERROR_MESSAGE;
   const message = error.code ? MESSAGE_BY_CODE[error.code] : undefined;
   if (message) return message;

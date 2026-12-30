@@ -158,7 +158,6 @@ that already costs nothing.
 - `apps/native` – Expo app
 - `packages/database` – Prisma schema and client
 - `packages/common` – Zod schemas, analysis functions, exercise definitions
-- `packages/ui` – component library
 
 ---
 
