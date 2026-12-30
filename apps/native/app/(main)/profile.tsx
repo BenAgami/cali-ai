@@ -10,7 +10,10 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 
+import { formatHeight, formatWeight } from "@repo/common";
+
 import { useTheme } from "@src/context/ThemeContext";
+import { useUnits } from "@src/context/UnitsContext";
 import { useProfile } from "@src/hooks/queries/useProfile";
 import { useLogout } from "@src/hooks/useLogout";
 import AvatarDisplay from "@src/components/AvatarDisplay";
@@ -22,6 +25,7 @@ const ProfileScreen: React.FC = () => {
   const { colors } = useTheme();
   const { data: user, isLoading, error } = useProfile();
   const { handleSignOut, isLoading: isSigningOut } = useLogout();
+  const { heightUnit, weightUnit } = useUnits();
   const activeGoal = user?.goals?.[0] ?? null;
 
   return (
@@ -84,7 +88,7 @@ const ProfileScreen: React.FC = () => {
               >
                 <Text style={[styles.badgeText, { color: colors.text }]}>
                   {user.bodyMetric
-                    ? `${user.bodyMetric.heightCm} cm`
+                    ? formatHeight(user.bodyMetric.heightCm, heightUnit)
                     : "Not set"}
                 </Text>
               </View>
@@ -99,7 +103,7 @@ const ProfileScreen: React.FC = () => {
               >
                 <Text style={[styles.badgeText, { color: colors.text }]}>
                   {user.bodyMetric
-                    ? `${user.bodyMetric.weightKg} kg`
+                    ? formatWeight(user.bodyMetric.weightKg, weightUnit)
                     : "Not set"}
                 </Text>
               </View>

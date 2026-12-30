@@ -12,6 +12,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import ThemeProvider, { useTheme } from "@src/context/ThemeContext";
 import { AuthProvider, useAuth } from "@src/context/AuthContext";
+import { UnitsProvider } from "@src/context/UnitsContext";
 import { queryClient } from "@src/api/queryClient";
 
 void SplashScreen.preventAutoHideAsync();
@@ -57,9 +58,11 @@ const AppLayout = () => {
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <ThemeProvider>
-            <SafeAreaProvider>
-              <RootStack />
-            </SafeAreaProvider>
+            <UnitsProvider>
+              <SafeAreaProvider>
+                <RootStack />
+              </SafeAreaProvider>
+            </UnitsProvider>
           </ThemeProvider>
         </AuthProvider>
       </QueryClientProvider>
