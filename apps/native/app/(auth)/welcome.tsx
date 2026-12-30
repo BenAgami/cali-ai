@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import {
-  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -19,13 +18,16 @@ import SocialButtons from "@src/components/auth/SocialButtons";
 import WelcomeHero from "@src/components/auth/WelcomeHero";
 import Button from "@src/components/form/Button";
 import InlineMessage from "@src/components/form/InlineMessage";
-import { PRIVACY_POLICY_URL } from "@src/constants/support";
 import { useTheme } from "@src/context/ThemeContext";
 import { useAuthNavigation } from "@src/hooks/useAuthNavigation";
 import { useIsReduceMotionOn } from "@src/hooks/useIsReduceMotionOn";
 import { useSocialSignIn } from "@src/hooks/useSocialSignIn";
 import type { PullUpPhase } from "@src/media/authMedia";
 import { controlSize, spacing, typography } from "@src/theme/tokens";
+import {
+  canShowPrivacyPolicy,
+  openPrivacyPolicy,
+} from "@src/utils/privacyPolicy";
 
 /** The height of everything below the athlete on the design. */
 const CONTENT_HEIGHT = 438;
@@ -34,10 +36,6 @@ const MIN_HERO_HEIGHT = 200;
 
 /** The title is large already, and must keep its two lines. */
 const MAX_TITLE_SCALE = 1.2;
-
-const openPrivacyPolicy = () => {
-  if (PRIVACY_POLICY_URL) void Linking.openURL(PRIVACY_POLICY_URL);
-};
 
 const WelcomeScreen: React.FC = () => {
   const { currentTheme, tokens } = useTheme();
@@ -126,7 +124,7 @@ const WelcomeScreen: React.FC = () => {
             isDisabled={social.isBusy}
           />
         </View>
-        {PRIVACY_POLICY_URL || __DEV__ ? (
+        {canShowPrivacyPolicy ? (
           <Pressable
             style={styles.legal}
             onPress={openPrivacyPolicy}
