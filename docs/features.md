@@ -115,7 +115,8 @@ decided before launch. If the answer is opt-in:
 ## 2.3 Settings
 
 - Appearance: same as the phone, dark or light
-- During a workout: voice on or off, a countdown of 3, 5 or 10 seconds before filming, and the camera the recorder starts with. They are saved on the phone, and start as voice on, 5 seconds and the front camera. "Try it" plays the countdown without filming
+- During a workout: voice on or off, a countdown of 3, 5 or 10 seconds before filming, the camera the recorder starts with, and what happens when rest ends: sound, vibrate or nothing. They are saved on the phone, and start as voice on, 5 seconds, the front camera and sound. "Try it" plays the countdown without filming
+- When rest ends: the sound beeps at 3, 2 and 1 and longer at 0, and lowers other apps' music while it plays. While the phone is locked or another app is open, a notification does the same, except for rests too short to schedule one. It needs permission for notifications and, on Android 12 and later, for exact alarms, without which it can come late. The setting says when one is missing. Skipping rest, leaving the workout or logging out cancels it
 - Units: height in cm or in feet and inches, weight in kg or lb. They are chosen separately, saved on the phone, and start from the phone's region. They change how values are shown and typed, never what is stored
 - Your data: what stays on the phone, what is saved in the account and what is sent to Anthropic. The user turns AI workouts on or off there. Turning them off asks for confirmation, withdraws the AI consent and keeps existing workouts. Turning them on shows the consent text first
 - Change password, hidden for accounts that only sign in with Google

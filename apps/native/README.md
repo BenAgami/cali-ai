@@ -35,7 +35,7 @@ Run Expo and EAS commands from `apps/native`, never the repo root. EAS builds ne
 | `yarn eas:dev:ios-simulator` | EAS build for the iOS simulator                     |
 | `yarn android` / `yarn ios`  | Local build, using Android Studio or Xcode          |
 
-You need a **new build** after changing anything native: a package with native code, `app.json`, or the pose model in `assets/models/`. Changes to TypeScript only need a reload.
+You need a **new build** after changing anything native: a package with native code, `modules/`, `app.json`, the sounds in `assets/sounds/`, or the pose model in `assets/models/`. Changes to TypeScript only need a reload.
 
 `eas.json` also has `preview` and `production` profiles. They don't work yet, because the API has no public `https` address to point them at.
 
@@ -53,14 +53,15 @@ src/
 ├── context/        auth, theme, units, workout settings and analysis tracking
 ├── state/          values passed between screens
 ├── pose/           pose tracking behind one interface, `usePoseSource`
-├── notifications/  workout reminders
+├── notifications/  workout reminders and the rest alert, each cancelled by its own IDs
 ├── constants/      API paths and user-facing messages
 ├── generated/      the licence list; never edit it by hand
 ├── media/          bundled pictures and videos, named by where they are shown
 ├── theme/          colours, and the design tokens: colour, spacing, radius, size and type
 ├── types/          types that never cross the API
 └── utils/          small helpers
-assets/             images, fonts, auth and settings pictures, auth videos, and the pose model
+assets/             images, fonts, sounds, auth and settings pictures, auth videos, and the pose model
+modules/            our own native code: `exact-alarms` tells whether Android lets alarms be on time
 ```
 
 Import with `@src/*` and `@assets/*` instead of long relative paths.
@@ -75,6 +76,7 @@ Import with `@src/*` and `@assets/*` instead of long relative paths.
 - **Heights and weights are shown in the units from `useUnits()`**, with the formatters from `@repo/common`. The API and the app's state always use cm and kg.
 - **The Licences screen is generated.** After changing a dependency, run `yarn licences:generate` at the repo root; CI fails when the list is out of date, or when a package has a licence nobody has reviewed. Fonts, models and pictures that aren't npm packages are listed in `scripts/generate-licences.mjs`.
 - **Screens under `(main)` need a login.** Its layout redirects to Welcome, or to `verify-email` once the API answers `EMAIL_NOT_VERIFIED`.
+- **Give every scheduled notification its own named ID** and cancel it by that ID, never all at once. A random ID counts as a workout reminder from an older version, and is cancelled with the reminders.
 
 ## Checking your work
 
