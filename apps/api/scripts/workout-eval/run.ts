@@ -83,6 +83,8 @@ const runOne = async (
     goal: EVAL_PROFILE.goal,
     heightCm: EVAL_PROFILE.heightCm,
     weightKg: EVAL_PROFILE.weightKg,
+    age: null,
+    sex: null,
     goalText: goal,
     catalog: EVAL_CATALOG,
   });

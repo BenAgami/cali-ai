@@ -243,6 +243,8 @@ export class WorkoutGenerationService {
       goal: context.goal,
       heightCm: context.heightCm,
       weightKg: context.weightKg,
+      age: context.age,
+      sex: context.sex,
       goalText: run.goalText,
       catalog: catalog.entries,
       previousIssues,

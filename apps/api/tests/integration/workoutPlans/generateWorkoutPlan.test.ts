@@ -2,7 +2,7 @@ import type { Application } from "express";
 import { StatusCodes } from "http-status-codes";
 
 import { ExerciseType, type getPrismaClient } from "@repo/db";
-import { AI_CONSENT_VERSION } from "@repo/common";
+import { AI_CONSENT_VERSION, calculateAge } from "@repo/common";
 
 import {
   setupIntegrationTest,
@@ -25,9 +25,11 @@ import { createExercise } from "../helpers/db/exerciseHelper";
 import { waitForLockWaiters } from "../helpers/db/lockHelper";
 import { RegisterUserBuilder } from "../builders/registerUserBuilder";
 import { env } from "../../../src/config/env";
+import type { WorkoutPlanRequest } from "../../../src/lib/llm/types";
+import { WORKOUT_PLAN_PROMPT_VERSION } from "../../../src/prompts/workoutPlanPrompt";
 
 const { generateWorkoutPlan } = vi.hoisted(() => ({
-  generateWorkoutPlan: vi.fn(),
+  generateWorkoutPlan: vi.fn<(request: WorkoutPlanRequest) => unknown>(),
 }));
 
 vi.mock("../../../src/lib/llm", async (importOriginal) => ({
@@ -177,7 +179,35 @@ describe("POST /api/workout-plans/generate", () => {
     });
     expect(row.status).toBe("SUCCEEDED");
     expect(row.model).toBe(MODEL);
-    expect(row.promptVersion).toBe("workout-plan-v1");
+    expect(row.promptVersion).toBe(WORKOUT_PLAN_PROMPT_VERSION);
+  });
+
+  it("sends the age and sex to the LLM, and never the birth date", async () => {
+    const birthDate = "1990-05-17";
+    const { token } = await makeReadyUser();
+    await patchMyProfile(app, { birthDate, sex: "FEMALE" }, token);
+    generateWorkoutPlan.mockResolvedValue(validResult());
+
+    const res = await postGenerateWorkoutPlan(app, GOAL, token);
+
+    expect(res.status).toBe(StatusCodes.OK);
+    const [request] = generateWorkoutPlan.mock.calls[0];
+    expect(request.user).toContain(
+      `Age: ${calculateAge(birthDate, new Date())}`,
+    );
+    expect(request.user).toContain("Sex: FEMALE");
+    expect(request.system + request.user).not.toContain("1990");
+  });
+
+  it("generates without mentioning a missing age or sex", async () => {
+    const { token } = await makeReadyUser();
+    generateWorkoutPlan.mockResolvedValue(validResult());
+
+    const res = await postGenerateWorkoutPlan(app, GOAL, token);
+
+    expect(res.status).toBe(StatusCodes.OK);
+    const [request] = generateWorkoutPlan.mock.calls[0];
+    expect(request.system + request.user).not.toMatch(/\b(age|sex)\b/i);
   });
 
   it("returns 503 GENERATION_FAILED when every attempt is invalid", async () => {

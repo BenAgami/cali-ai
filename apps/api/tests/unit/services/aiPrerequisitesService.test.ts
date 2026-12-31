@@ -24,6 +24,8 @@ let service: InstanceType<typeof AiPrerequisitesService>;
 
 const completeUser = {
   experienceLevel: "BEGINNER",
+  birthDate: null,
+  sex: null,
   aiConsentVersion: AI_CONSENT_VERSION,
   goals: [{ goalType: "STRENGTH", title: "10 pull-ups" }],
 };
@@ -38,6 +40,10 @@ beforeEach(() => {
   vi.mocked(getPrismaClient).mockReturnValue(asPrismaClient(prisma));
   prisma.bodyMetric.findFirst.mockResolvedValue(metric);
   service = new AiPrerequisitesService();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("AiPrerequisitesService.assertAiPrerequisites", () => {
@@ -100,8 +106,31 @@ describe("AiPrerequisitesService.assertAiPrerequisites", () => {
       goal: { goalType: "STRENGTH", title: "10 pull-ups" },
       heightCm: 180,
       weightKg: 75,
+      age: null,
+      sex: null,
     });
   });
+
+  it.for([
+    ["the day before a birthday", "2026-06-14T23:59:59.000Z", 29],
+    ["on the birthday", "2026-06-15T00:00:00.000Z", 30],
+  ] as const)(
+    "returns the age %s, and never the birth date",
+    async ([_label, now, age]) => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(now));
+      prisma.user.findUnique.mockResolvedValue({
+        ...completeUser,
+        birthDate: new Date("1996-06-15T00:00:00.000Z"),
+        sex: "FEMALE",
+      });
+
+      const context = await service.assertAiPrerequisites(7);
+
+      expect(context).toMatchObject({ age, sex: "FEMALE" });
+      expect(context).not.toHaveProperty("birthDate");
+    },
+  );
 });
 
 describe("AiPrerequisitesService.assertAiConsent", () => {
