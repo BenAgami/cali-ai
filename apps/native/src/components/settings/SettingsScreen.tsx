@@ -166,11 +166,6 @@ const SettingsScreen: React.FC = () => {
               title="BlazePose check"
               onPress={() => router.push("/dev-blazepose-check")}
             />
-            <SettingsRow
-              icon="options-outline"
-              title="Body pickers"
-              onPress={() => router.push("/dev-body-pickers")}
-            />
           </SettingsGroup>
         ) : null}
 
