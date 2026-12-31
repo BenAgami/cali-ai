@@ -1,4 +1,5 @@
 import {
+  calculateAge,
   getBirthYearRange,
   getDaysInMonth,
   getStartingBirthDate,
@@ -40,7 +41,15 @@ describe("birth date parts", () => {
 
 describe("birth date picker range", () => {
   it("ends last year, so no date is in the future", () => {
-    expect(getBirthYearRange(NOW)).toEqual({ min: 1927, max: 2025 });
+    expect(getBirthYearRange(NOW)).toEqual({ min: 1926, max: 2025 });
+  });
+
+  it("starts at the birth year of someone who turns 100 later this year", () => {
+    const now = new Date("2026-03-01T12:00:00.000Z");
+    const { min } = getBirthYearRange(now);
+
+    expect(min).toBe(1926);
+    expect(calculateAge("1926-06-15", now)).toBe(99);
   });
 
   it("starts at an adult's date inside the range", () => {

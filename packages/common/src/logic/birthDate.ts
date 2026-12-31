@@ -25,9 +25,13 @@ export const toBirthDate = ({ year, month, day }: BirthDateParts): string =>
     pad(Math.min(day, getDaysInMonth(year, month)), 2),
   ].join("-");
 
-/** The years to choose from. The last one can't give a date in the future. */
+/**
+ * The years to choose from. The first one is for people of the maximum age who
+ * haven't had their birthday yet this year. The last one can't give a date in
+ * the future.
+ */
 export const getBirthYearRange = (now: Date): { min: number; max: number } => ({
-  min: now.getUTCFullYear() - MAXIMUM_AGE,
+  min: now.getUTCFullYear() - MAXIMUM_AGE - 1,
   max: now.getUTCFullYear() - 1,
 });
 
