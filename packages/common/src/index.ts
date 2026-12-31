@@ -17,6 +17,7 @@ export * from "./schemas/workoutPlan";
 
 export * from "./logic/age";
 export * from "./logic/aiPrerequisites";
+export * from "./logic/bodyMetrics";
 export * from "./logic/emailSuggestion";
 export * from "./logic/formFeedback";
 export * from "./logic/formSetEnd";

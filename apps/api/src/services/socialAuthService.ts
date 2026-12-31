@@ -20,22 +20,10 @@ import { toError } from "../utils/toError";
 
 import emailVerificationService from "./emailVerificationService";
 import nonceService from "./nonceService";
-import sessionService from "./sessionService";
+import sessionService, { SESSION_USER_SELECT } from "./sessionService";
 
 type VerifiedIdentity = Omit<IdTokenClaims, "nonce"> &
   Pick<SocialLoginValues, "provider">;
-
-const SESSION_USER_SELECT = {
-  id: true,
-  uuid: true,
-  email: true,
-  fullName: true,
-  username: true,
-  createdAt: true,
-  role: true,
-  emailVerifiedAt: true,
-  sessionVersion: true,
-} satisfies Prisma.UserSelect;
 
 class SocialAuthService {
   private get prisma() {

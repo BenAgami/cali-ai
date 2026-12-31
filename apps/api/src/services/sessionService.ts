@@ -4,6 +4,22 @@ import generateJwtToken from "../utils/generateJwtToken";
 
 import refreshTokenService from "./refreshTokenService";
 
+/**
+ * The only user fields to read for a session, because all of them except
+ * `emailVerifiedAt` and `sessionVersion` are sent to the client.
+ */
+export const SESSION_USER_SELECT = {
+  id: true,
+  uuid: true,
+  email: true,
+  fullName: true,
+  username: true,
+  createdAt: true,
+  role: true,
+  emailVerifiedAt: true,
+  sessionVersion: true,
+} satisfies Prisma.UserSelect;
+
 type SessionUser = {
   id: number;
   uuid: string;

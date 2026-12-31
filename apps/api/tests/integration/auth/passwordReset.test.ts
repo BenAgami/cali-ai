@@ -29,6 +29,10 @@ import {
   setupIntegrationTest,
   teardownIntegrationTest,
 } from "../helpers/testSetup";
+import {
+  expectOnlySessionFields,
+  PERSONAL_DETAILS,
+} from "../helpers/sessionUser";
 
 const NEW_PASSWORD = "BrandNewPassword456!";
 
@@ -149,6 +153,7 @@ describe("/api/auth/password-reset", () => {
   describe("POST /confirm", () => {
     it("replaces the password and queues the notice", async () => {
       const { email, password } = await createUser();
+      await prisma.user.update({ where: { email }, data: PERSONAL_DETAILS });
 
       const response = await reset(email, await requestCode(email));
 
@@ -157,8 +162,7 @@ describe("/api/auth/password-reset", () => {
         email,
         isEmailVerified: true,
       });
-      expect(response.body.data.user).not.toHaveProperty("passwordHash");
-      expect(response.body.data.user).not.toHaveProperty("sessionVersion");
+      expectOnlySessionFields(response.body.data.user);
       expect((await loginUser(app, { email, password })).status).toBe(
         StatusCodes.UNAUTHORIZED,
       );

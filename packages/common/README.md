@@ -54,6 +54,7 @@ Imports go one way: `logic` → `schemas` → `constants`. A one-line guard stay
 | `emailSuggestion` | `getEmailCompletion` suggests the rest of a common email domain while the user types                                   |
 | `age`             | `calculateAge` and `isBelowMinimumAge`, from a birth date and the current time, in UTC                                 |
 | `aiPrerequisites` | `getMissingAiPrerequisites` lists what a user still needs to use generation; `hasCurrentAiConsent`                     |
+| `bodyMetrics`     | `getBodyMetricEdit` finds which of height and weight a user changed or removed in a form                               |
 | `units`           | Converts and formats heights and weights, and picks the default units for a region                                     |
 
 ### Constants (`src/constants/`)

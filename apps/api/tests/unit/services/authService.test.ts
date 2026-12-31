@@ -308,9 +308,9 @@ describe("authService.login", () => {
       authService.login({ ...loginDto, email: " USER@Example.COM  " }),
     ).rejects.toThrow(UnauthorizedError);
 
-    expect(prisma.user.findUnique).toHaveBeenCalledWith({
-      where: { email: "user@example.com" },
-    });
+    expect(prisma.user.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { email: "user@example.com" } }),
+    );
   });
 
   it("strips the password from the returned user", async () => {

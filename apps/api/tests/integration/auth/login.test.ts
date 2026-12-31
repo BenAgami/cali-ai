@@ -17,6 +17,10 @@ import {
   type LoginUserDto,
 } from "../builders/loginUserBuilder";
 import { registerUser, loginUser } from "../helpers/requestSender/authRequests";
+import {
+  expectOnlySessionFields,
+  PERSONAL_DETAILS,
+} from "../helpers/sessionUser";
 
 describe("POST /api/auth/login", () => {
   let app: Application;
@@ -34,6 +38,10 @@ describe("POST /api/auth/login", () => {
     const registerUserDto: RegisterUserDto = new RegisterUserBuilder().build();
 
     await registerUser(app, registerUserDto);
+    await prisma.user.update({
+      where: { email: registerUserDto.email },
+      data: PERSONAL_DETAILS,
+    });
 
     const loginUserDto: LoginUserDto = new LoginUserBuilder()
       .fromRegisterDto(registerUserDto)
@@ -46,8 +54,7 @@ describe("POST /api/auth/login", () => {
     expect(response.body.data).toHaveProperty("token");
     expect(response.body.data).toHaveProperty("refreshToken");
     expect(typeof response.body.data.refreshToken).toBe("string");
-    expect(response.body.data.user).not.toHaveProperty("password");
-    expect(response.body.data.user).not.toHaveProperty("passwordHash");
+    expectOnlySessionFields(response.body.data.user);
   });
 
   it("should return 401 for wrong password", async () => {

@@ -28,6 +28,10 @@ import {
   setupIntegrationTest,
   teardownIntegrationTest,
 } from "../helpers/testSetup";
+import {
+  expectOnlySessionFields,
+  PERSONAL_DETAILS,
+} from "../helpers/sessionUser";
 
 describe("/api/auth/email-verification", () => {
   let app: Application;
@@ -90,6 +94,8 @@ describe("/api/auth/email-verification", () => {
       expect(user.isEmailVerified).toBe(false);
       expectNotVerified(await listWorkoutPlans(app, token));
 
+      await prisma.user.update({ where: { email }, data: PERSONAL_DETAILS });
+
       const confirmed = await confirmEmail(app, token, await queuedCode(email));
 
       expect(confirmed.status).toBe(StatusCodes.OK);
@@ -97,7 +103,7 @@ describe("/api/auth/email-verification", () => {
         email,
         isEmailVerified: true,
       });
-      expect(confirmed.body.data.user).not.toHaveProperty("passwordHash");
+      expectOnlySessionFields(confirmed.body.data.user);
       expect(confirmed.body.data.refreshToken).toEqual(expect.any(String));
 
       const plans = await listWorkoutPlans(app, confirmed.body.data.token);

@@ -204,7 +204,7 @@ export const paginatedData = (itemSchema: z.ZodTypeAny) =>
 
 // ── Auth responses ────────────────────────────────────────────────────────────
 
-const RegisterUser = emailVerificationStatusSchema.extend({
+const SessionUser = emailVerificationStatusSchema.extend({
   id: z.number().int(),
   uuid: z.uuid(),
   email: z.email(),
@@ -212,34 +212,21 @@ const RegisterUser = emailVerificationStatusSchema.extend({
   username: z.string(),
   createdAt: isoDateTime(),
   role: RoleEnum,
-});
-
-const LoginUser = emailVerificationStatusSchema.extend({
-  id: z.number().int(),
-  uuid: z.uuid(),
-  email: z.email(),
-  username: z.string(),
-  fullName: z.string(),
-  role: RoleEnum,
-  avatarUrl: z.string().nullable(),
-  experienceLevel: ExperienceLevelEnum.nullable(),
-  createdAt: isoDateTime(),
-  updatedAt: isoDateTime(),
 });
 
 export const RegisterResponse = registry.register(
   "RegisterResponse",
-  authSessionSchema.extend({ user: RegisterUser }),
+  authSessionSchema.extend({ user: SessionUser }),
 );
 
 export const LoginResponse = registry.register(
   "LoginResponse",
-  authSessionSchema.extend({ user: LoginUser }),
+  authSessionSchema.extend({ user: SessionUser }),
 );
 
 export const SocialLoginResponse = registry.register(
   "SocialLoginResponse",
-  socialLoginSessionSchema.extend({ user: RegisterUser }),
+  socialLoginSessionSchema.extend({ user: SessionUser }),
 );
 
 export const AuthNonceResponse = registry.register(
