@@ -5,7 +5,7 @@ import {
   SPOKEN_RECORDING_STOPPED,
 } from "@src/constants/recordingMessages";
 import type { RecordedSetPhase } from "@src/hooks/useRecordedSet";
-import { say, stopSpeaking } from "@src/utils/speech";
+import { prepareSpeech, say, stopSpeaking } from "@src/utils/speech";
 
 const GUIDANCE_DELAY_MS = 1500;
 const GUIDANCE_REPEAT_MS = 6000;
@@ -24,6 +24,10 @@ export const useSpokenCues = (input: {
 }) => {
   const { isVoiceOn, phase, guidance, countdownSecondsLeft, stopsInSecs } =
     input;
+
+  useEffect(() => {
+    if (isVoiceOn) prepareSpeech();
+  }, [isVoiceOn]);
 
   useEffect(() => {
     if (!isVoiceOn || phase !== "setup" || guidance === null) return;
