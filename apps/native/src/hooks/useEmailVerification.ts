@@ -7,7 +7,7 @@ import {
   type ChangeEmailValues,
 } from "@repo/common";
 
-import { ApiError, authApi, userKeys } from "@src/api";
+import { authApi, userKeys } from "@src/api";
 import { refreshSession } from "@src/api/client";
 import { queryClient } from "@src/api/queryClient";
 import { RESEND_COOLDOWN_SECONDS } from "@src/constants/emailCode";
@@ -17,13 +17,11 @@ import { useProfile } from "@src/hooks/queries/useProfile";
 import { useCountdown } from "@src/hooks/useCountdown";
 import { usePendingAction } from "@src/hooks/usePendingAction";
 import { useStayOnScreen } from "@src/hooks/useStayOnScreen";
+import { hasCode } from "@src/utils/apiErrors";
 import {
   toEmailCodeErrors,
   type EmailCodeErrors,
 } from "@src/utils/emailCodeErrors";
-
-const hasCode = (error: unknown, code: string): boolean =>
-  error instanceof ApiError && error.code === code;
 
 type VerifyEmailParams = {
   returnTo?: string;
