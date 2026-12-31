@@ -31,12 +31,15 @@ The primary feature of CaliAI.
 - A setup check with a framing guide shows whether the whole body is in frame,
   the light is enough and the camera angle suits the exercise (side-on for
   push-up, dip and squat; facing the camera for pull-up). There is no Start
-  button: when placement is good, a large 5 second countdown appears in the
+  button: when placement is good, a large countdown (5 seconds, or 3 or 10 if
+  chosen in Settings) appears in the
   middle of the screen and recording starts by itself. If the user leaves the
   frame the countdown cancels and starts again once placement is good.
   The guidance is also spoken (placement advice, the countdown, "Go" and
   "Recording stopped"), so it works with the back camera, where the screen
-  faces away from the user.
+  faces away from the user. Turning the voice off in Settings silences all of
+  it, including the count before an automatic stop. The recorder opens with the
+  camera chosen in Settings, and the flip button changes only that recording.
 - The set ends by itself, because the user is away from the phone: when the
   body has been out of frame for 5 s, or has stood still for 6 s after moving,
   recording stops and the idle tail is cut off. The Stop button remains as a
@@ -112,6 +115,7 @@ decided before launch. If the answer is opt-in:
 ## 2.3 Settings
 
 - Appearance: same as the phone, dark or light
+- During a workout: voice on or off, a countdown of 3, 5 or 10 seconds before filming, and the camera the recorder starts with. They are saved on the phone, and start as voice on, 5 seconds and the front camera. "Try it" plays the countdown without filming
 - Units: height in cm or in feet and inches, weight in kg or lb. They are chosen separately, saved on the phone, and start from the phone's region. They change how values are shown and typed, never what is stored
 - Your data: what stays on the phone, what is saved in the account and what is sent to Anthropic. The user turns AI workouts on or off there. Turning them off asks for confirmation, withdraws the AI consent and keeps existing workouts. Turning them on shows the consent text first
 - Change password, hidden for accounts that only sign in with Google

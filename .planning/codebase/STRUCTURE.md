@@ -141,7 +141,7 @@ cali-ai/
 - Purpose: app-specific UI.
 - Contains: feature components (`WorkoutPlanCard.tsx`, `ExerciseCard.tsx`, `RestTimer.tsx`, `ScreenHeader.tsx`, `BottomSheet.tsx`, `SegmentedControl.tsx`, `PageLayout.tsx`, `BodyMetricsForm.tsx`, `AiConsentNotice.tsx`, `AiPrerequisiteSteps.tsx`, `ReminderPicker.tsx`, ...) and `formAnalysis/` (`RecordedSetCard.tsx`, `FeedbackBlocks.tsx`, `FramingGuide.tsx`, `AnalysisToast.tsx`, `BandBadge.tsx`, `DimensionRow.tsx`, `CameraAdvice.tsx`, `AnalysingRow.tsx`, `ShowEarlierSetsButton.tsx`), and `settings/` (`SettingsScreen.tsx`, its rows and its sheets).
 
-**`apps/native/src/context/`:** `AuthContext.tsx`, `ThemeContext.tsx`, `UnitsContext.tsx`, `AnalysisTrackerContext.tsx`.
+**`apps/native/src/context/`:** `AuthContext.tsx`, `ThemeContext.tsx`, `UnitsContext.tsx`, `WorkoutSettingsContext.tsx`, `AnalysisTrackerContext.tsx`.
 
 **`apps/native/src/state/`:** `recordedSetStore.ts`, `generatedPlanStore.ts`, `pickedExerciseStore.ts`. Local UI and in-flight data only.
 

@@ -50,7 +50,7 @@ src/
 ├── api/            HTTP client, endpoints, query keys, token storage
 ├── components/     UI components; form feedback in formAnalysis/, inputs and buttons in form/, auth parts in auth/, the settings list and its sheets in settings/
 ├── hooks/          screen logic; queries/ and mutations/ wrap React Query
-├── context/        auth, theme, units and analysis tracking
+├── context/        auth, theme, units, workout settings and analysis tracking
 ├── state/          values passed between screens
 ├── pose/           pose tracking behind one interface, `usePoseSource`
 ├── notifications/  workout reminders
