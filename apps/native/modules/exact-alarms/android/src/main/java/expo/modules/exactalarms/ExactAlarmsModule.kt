@@ -1,6 +1,7 @@
 package expo.modules.exactalarms
 
 import android.app.AlarmManager
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -29,12 +30,19 @@ class ExactAlarmsModule : Module() {
 
     Function("openSettings") {
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        val intent = Intent(
-          Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-          Uri.parse("package:${context.packageName}")
-        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(intent)
+        try {
+          openAppPage(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+        } catch (_: ActivityNotFoundException) {
+          // Some phones have no page for exact alarms.
+          openAppPage(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+        }
       }
     }
+  }
+
+  private fun openAppPage(action: String) {
+    val intent = Intent(action, Uri.parse("package:${context.packageName}"))
+      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    context.startActivity(intent)
   }
 }
