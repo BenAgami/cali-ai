@@ -4,8 +4,10 @@ import * as Notifications from "expo-notifications";
 
 import type { ReminderConfig } from "@src/types/reminder";
 
-const REMINDER_IDS_KEY = "workoutReminderIds";
 const REMINDER_CONFIG_KEY = "workoutReminderConfig";
+const REMINDER_ID_PREFIX = "workout-reminder-";
+/** Reminders from older versions have a random ID. Nothing else has one. */
+const RANDOM_ID_PATTERN = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const WORKOUT_REMINDER_CHANNEL_ID = "workout-reminders";
 
 type OwnedReminderConfig = ReminderConfig & { ownerUuid: string };
@@ -42,20 +44,31 @@ const requestPermissions = async (): Promise<boolean> => {
   return isChannelEnabled && status === Notifications.PermissionStatus.GRANTED;
 };
 
+const isReminderId = (id: string): boolean =>
+  id.startsWith(REMINDER_ID_PREFIX) || RANDOM_ID_PATTERN.test(id);
+
+/** Leaves every other kind of notification scheduled. */
+const cancelScheduledReminders = async (): Promise<void> => {
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  await Promise.all(
+    scheduled
+      .filter(({ identifier }) => isReminderId(identifier))
+      .map(({ identifier }) =>
+        Notifications.cancelScheduledNotificationAsync(identifier),
+      ),
+  );
+};
+
 export const getReminderConfig = () =>
   readJson<ReminderConfig>(REMINDER_CONFIG_KEY);
 
-/** Cancels notifications that were scheduled but never recorded. */
+/** Cancels reminders that were scheduled but never recorded. */
 export const cancelOrphanedReminders = async (): Promise<void> => {
-  const ids = await readJson<string[]>(REMINDER_IDS_KEY);
-  if (ids === null || ids.length === 0) {
-    await Notifications.cancelAllScheduledNotificationsAsync();
-  }
+  if ((await getReminderConfig()) === null) await cancelScheduledReminders();
 };
 
 export const cancelReminders = async (): Promise<void> => {
-  await Notifications.cancelAllScheduledNotificationsAsync();
-  await AsyncStorage.removeItem(REMINDER_IDS_KEY);
+  await cancelScheduledReminders();
   await AsyncStorage.removeItem(REMINDER_CONFIG_KEY);
 };
 
@@ -73,11 +86,12 @@ export const scheduleReminders = async (
   const isGranted = await requestPermissions();
   if (!isGranted) return false;
 
-  await Notifications.cancelAllScheduledNotificationsAsync();
+  await cancelScheduledReminders();
 
-  const ids = await Promise.all(
+  await Promise.all(
     config.daysOfWeek.map((weekday) =>
       Notifications.scheduleNotificationAsync({
+        identifier: `${REMINDER_ID_PREFIX}${weekday}`,
         content: {
           title: "Cali AI",
           body: `Hey ${username}, time for your workout!`,
@@ -94,7 +108,6 @@ export const scheduleReminders = async (
     ),
   );
 
-  await AsyncStorage.setItem(REMINDER_IDS_KEY, JSON.stringify(ids));
   await AsyncStorage.setItem(REMINDER_CONFIG_KEY, JSON.stringify(config));
   return true;
 };
