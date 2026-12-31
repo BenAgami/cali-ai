@@ -148,6 +148,8 @@ const styles = StyleSheet.create({
   },
   picture: {
     width: "100%",
+    // Replaces the file's own height, which would win over the aspect ratio.
+    height: "auto",
     maxWidth: PICTURE_MAX_WIDTH,
     alignSelf: "center",
     marginTop: -PICTURE_OVERLAP,
