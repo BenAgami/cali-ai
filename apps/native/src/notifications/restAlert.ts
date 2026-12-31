@@ -62,6 +62,22 @@ const REST_NOTIFICATIONS: Record<AlertChoice, RestNotification> = {
   },
 };
 
+/** On an iPhone, a date trigger drops the milliseconds and comes early. */
+const createTrigger = (
+  date: number,
+  channelId: string,
+): Notifications.SchedulableNotificationTriggerInput =>
+  Platform.OS === "ios"
+    ? {
+        type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+        seconds: (date - Date.now()) / 1000,
+      }
+    : {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date,
+        channelId,
+      };
+
 let lastTask: Promise<void> = Promise.resolve();
 
 /** One at a time, so a cancel can't overtake the scheduling before it. */
@@ -90,11 +106,7 @@ export const scheduleRestNotification = (
     await Notifications.scheduleNotificationAsync({
       identifier: REST_ALERT_ID,
       content,
-      trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.DATE,
-        date,
-        channelId,
-      },
+      trigger: createTrigger(date, channelId),
     });
   });
 
