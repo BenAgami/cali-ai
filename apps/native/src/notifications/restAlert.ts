@@ -102,11 +102,13 @@ export const scheduleRestNotification = (
     await Notifications.setNotificationChannelAsync(channelId, channelInput);
 
     const date = restEndsAt - leadMs;
-    if (date - Date.now() < MIN_NOTICE_MS) return;
+    const isTooLate = date - Date.now() < MIN_NOTICE_MS;
+    // The beeps would end after rest does, but "Rest is over" can come now.
+    if (isTooLate && leadMs > 0) return;
     await Notifications.scheduleNotificationAsync({
       identifier: REST_ALERT_ID,
       content,
-      trigger: createTrigger(date, channelId),
+      trigger: isTooLate ? { channelId } : createTrigger(date, channelId),
     });
   });
 

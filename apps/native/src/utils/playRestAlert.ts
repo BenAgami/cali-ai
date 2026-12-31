@@ -10,6 +10,7 @@ import type { RestEndChoice } from "@src/constants/workoutSettings";
 import {
   REST_SOUND_LEAD_MS,
   REST_VIBRATION_PATTERN,
+  scheduleRestNotification,
 } from "@src/notifications/restAlert";
 
 /** A timer this late was paused in the background: the notification alerted. */
@@ -61,7 +62,12 @@ const playSoundAt = (restEndsAt: number): StopAlert => {
   });
   // Otherwise, the rest of the sound would play on returning to the app.
   const backgroundListener = AppState.addEventListener("change", (state) => {
-    if (state === "background" && hasStarted) release();
+    if (state !== "background" || !hasStarted) return;
+    release();
+    // The notification with the beeps was due when this sound started.
+    if (Date.now() < restEndsAt) {
+      void scheduleRestNotification("vibrate", restEndsAt);
+    }
   });
   const timer = runWhileOpen(startsAt, () => {
     hasStarted = true;
