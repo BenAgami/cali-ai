@@ -1,5 +1,7 @@
 import React from "react";
+import { router } from "expo-router";
 
+import AiBirthDatePrerequisite from "@src/components/AiBirthDatePrerequisite";
 import AiBodyMetricsPrerequisite from "@src/components/AiBodyMetricsPrerequisite";
 import AiConsentNotice from "@src/components/AiConsentNotice";
 import AiProfilePrerequisite from "@src/components/AiProfilePrerequisite";
@@ -26,6 +28,12 @@ const AiPrerequisiteSteps: React.FC<AiPrerequisiteStepsProps> = ({
         isSaving={prerequisites.isSavingProfile}
         error={prerequisites.profileError}
       />
+    );
+  }
+
+  if (prerequisites.step === "BIRTH_DATE_REQUIRED") {
+    return (
+      <AiBirthDatePrerequisite onContinue={() => router.push("/about-you")} />
     );
   }
 
