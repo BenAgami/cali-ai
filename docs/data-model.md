@@ -218,7 +218,7 @@ Fields:
 - `email_verified_at` TIMESTAMPTZ NULL (null until the user enters an emailed verification or password reset code; set at signup for provider sign-ins; unverified users are blocked from most of the API).
 - `session_version` INT DEFAULT `0` (raised by a password reset; access tokens carrying another version are rejected).
 - `role` `Role` DEFAULT `USER`.
-- `experience_level` `ExperienceLevel` NULL (nullable; new users start unset and set it during onboarding or via Generate with AI).
+- `experience_level` `ExperienceLevel` NULL (nullable; new users start unset and set it in their profile or via Generate with AI).
 - `birth_date` DATE NULL (a calendar date with no time zone; the age is calculated from it and never stored. A date below the minimum age is refused and not stored).
 - `sex` `Sex` NULL (null together with a saved `birth_date` means the user skipped the question).
 - `ai_consent_at` TIMESTAMPTZ NULL, `ai_consent_version` VARCHAR(20) NULL (consent to send profile data to the LLM provider; both NULL without consent, also after it is withdrawn).
@@ -438,7 +438,7 @@ Rules:
 
 - The daily cap counts all rows (any status) in a rolling 24h window.
 - `workout_plans.ai_model` (VARCHAR(80) NULL) and `workout_plans.generation_id` (INT NULL, UNIQUE, FK -> `workout_generations(id)` ON DELETE SET NULL) record provenance of saved AI plans.
-- `body_metrics` is now written from the profile/onboarding forms: append-only, skipped when height and weight are unchanged. When only one is sent, the other is copied from the latest row, so a column is null only while the user has never saved that value.
+- `body_metrics` is now written from About you, the profile and Generate with AI: append-only, skipped when height and weight are unchanged. When only one is sent, the other is copied from the latest row, so a column is null only while the user has never saved that value.
 
 ## 5. Smart To Add Now (Low Cost, High Future Value)
 

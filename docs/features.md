@@ -111,6 +111,8 @@ decided before launch. If the answer is opt-in:
 - Experience level
 - Goals
 - Profile authenticated and authorized
+- About you: after signup, and for existing accounts without a birth date, the app asks for sex, birth date, height and weight, one step at a time. Only the birth date is required. People who already saved height and weight are asked for sex and birth date only
+- A birth date below the minimum age is refused, without saying which age is required. The user checks the date first; confirming it deletes the account
 
 ## 2.3 Settings
 
@@ -156,7 +158,7 @@ User can:
 # 5. Future Features (Planned)
 
 - Real-time feedback mode (deferred; not in v1)
-- AI-generated workout plans: implemented in Phase 4 (goal text + profile in, catalog-only plan out, with disclaimer and consent)
+- AI-generated workout plans: implemented in Phase 4 (goal text + profile in, catalog-only plan out, with disclaimer and consent). It needs a birth date; the AI gets the age, never the date
 - Personalized training programs
 - Skill progression tracking
 - Leaderboard / Community

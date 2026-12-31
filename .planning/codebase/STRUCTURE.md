@@ -122,8 +122,8 @@ cali-ai/
 **`apps/native/app/`:**
 
 - Purpose: Expo Router routes. File names define URLs; `_layout.tsx` files define navigators.
-- Contains: `_layout.tsx` (root), `(auth)/` (`welcome.tsx`, `login.tsx`, `register.tsx`), `(main)/` (feature screens), `(main)/(tabs)/` (`index.tsx`, `workouts.tsx`, `settings.tsx`).
-- Key screens: `record-set.tsx` (camera and pose capture), `analysis-result.tsx`, `workout-builder.tsx`, `workout-execute.tsx`, `workout-generate.tsx`, `exercise-catalog.tsx`, `exercise-detail.tsx`, `profile.tsx`, `profile-edit.tsx`, `onboarding-body-metrics.tsx`.
+- Contains: `_layout.tsx` (root), `(auth)/` (`welcome.tsx`, `login.tsx`, `register.tsx`), `(setup)/` (`about-you.tsx`, `confirm-account-deletion.tsx`), `(main)/` (feature screens), `(main)/(tabs)/` (`index.tsx`, `workouts.tsx`, `settings.tsx`).
+- Key screens: `record-set.tsx` (camera and pose capture), `analysis-result.tsx`, `workout-builder.tsx`, `workout-execute.tsx`, `workout-generate.tsx`, `exercise-catalog.tsx`, `exercise-detail.tsx`, `profile.tsx`, `profile-edit.tsx`.
 - Dev-only screens: `dev-pose-check.tsx`, `dev-blazepose-check.tsx`, `dev-pipeline-check.tsx`, under `(main)/`. They are for pose-pipeline verification.
 
 **`apps/native/src/api/`:**
@@ -139,7 +139,7 @@ cali-ai/
 **`apps/native/src/components/`:**
 
 - Purpose: app-specific UI.
-- Contains: feature components (`WorkoutPlanCard.tsx`, `ExerciseCard.tsx`, `RestTimer.tsx`, `ScreenHeader.tsx`, `BottomSheet.tsx`, `SegmentedControl.tsx`, `PageLayout.tsx`, `BodyMetricsForm.tsx`, `AiConsentNotice.tsx`, `AiPrerequisiteSteps.tsx`, `ReminderPicker.tsx`, ...) and `formAnalysis/` (`RecordedSetCard.tsx`, `FeedbackBlocks.tsx`, `FramingGuide.tsx`, `AnalysisToast.tsx`, `BandBadge.tsx`, `DimensionRow.tsx`, `CameraAdvice.tsx`, `AnalysingRow.tsx`, `ShowEarlierSetsButton.tsx`), and `settings/` (`SettingsScreen.tsx`, its rows and its sheets).
+- Contains: feature components (`WorkoutPlanCard.tsx`, `ExerciseCard.tsx`, `RestTimer.tsx`, `ScreenHeader.tsx`, `BottomSheet.tsx`, `SegmentedControl.tsx`, `PageLayout.tsx`, `BodyMetricsForm.tsx`, `AiConsentNotice.tsx`, `AiPrerequisiteSteps.tsx`, `ReminderPicker.tsx`, ...) and `formAnalysis/` (`RecordedSetCard.tsx`, `FeedbackBlocks.tsx`, `FramingGuide.tsx`, `AnalysisToast.tsx`, `BandBadge.tsx`, `DimensionRow.tsx`, `CameraAdvice.tsx`, `AnalysingRow.tsx`, `ShowEarlierSetsButton.tsx`), `settings/` (`SettingsScreen.tsx`, its rows and its sheets), `body/` (the 3D figure and its pickers) and `aboutYou/` (the steps of About you).
 
 **`apps/native/src/context/`:** `AuthContext.tsx`, `ThemeContext.tsx`, `UnitsContext.tsx`, `WorkoutSettingsContext.tsx`, `AnalysisTrackerContext.tsx`.
 
