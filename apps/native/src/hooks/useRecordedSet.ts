@@ -177,10 +177,11 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
     onSubmitted,
   } = params;
   const { track } = useAnalysisTracker();
-  const { voice, countdown } = useWorkoutSettings();
+  const { voice, countdown, startingCamera } = useWorkoutSettings();
   const countdownSecs = Number(countdown);
   const { hasPermission, requestPermission } = useCameraPermission();
-  const [cameraPosition, setCameraPosition] = useState<CameraPosition>("front");
+  const [cameraPosition, setCameraPosition] =
+    useState<CameraPosition>(startingCamera);
   const device = useCameraDevice(cameraPosition);
   const format = useCameraFormat(device, CAMERA_FORMAT_FILTERS);
   const isPortrait =
