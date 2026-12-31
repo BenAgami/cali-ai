@@ -5,14 +5,18 @@ import { useRouter } from "expo-router";
 import PageLayout from "@src/components/PageLayout";
 import SegmentedControl from "@src/components/SegmentedControl";
 import CountdownPreview from "@src/components/settings/CountdownPreview";
+import RestAlertHint from "@src/components/settings/RestAlertHint";
 import {
   CAMERA_OPTIONS,
   COUNTDOWN_OPTIONS,
   type CountdownChoice,
+  REST_END_OPTIONS,
+  type RestEndChoice,
   VOICE_OPTIONS,
 } from "@src/constants/workoutSettings";
 import { useTheme } from "@src/context/ThemeContext";
 import { useWorkoutSettings } from "@src/context/WorkoutSettingsContext";
+import { useRestAlertBlocker } from "@src/hooks/useRestAlertBlocker";
 import { useCountdownPreview } from "@src/hooks/useCountdownPreview";
 import { typography } from "@src/theme/tokens";
 
@@ -62,6 +66,13 @@ const DuringWorkoutScreen: React.FC = () => {
     isVoiceOn,
   });
 
+  const restAlert = useRestAlertBlocker();
+
+  const chooseRestEnd = (restEnd: RestEndChoice) => {
+    settings.chooseRestEnd(restEnd);
+    if (restEnd !== "nothing") void restAlert.askForAccess();
+  };
+
   const chooseCountdown = (countdown: CountdownChoice) => {
     preview.stop();
     settings.chooseCountdown(countdown);
@@ -103,6 +114,17 @@ const DuringWorkoutScreen: React.FC = () => {
           value={settings.startingCamera}
           onChange={settings.chooseStartingCamera}
         />
+      </WorkoutSetting>
+      <WorkoutSetting title="When rest ends">
+        <SegmentedControl
+          label="When rest ends"
+          options={REST_END_OPTIONS}
+          value={settings.restEnd}
+          onChange={chooseRestEnd}
+        />
+        {settings.restEnd !== "nothing" && restAlert.blocker !== null ? (
+          <RestAlertHint blocker={restAlert.blocker} />
+        ) : null}
       </WorkoutSetting>
     </PageLayout>
   );
