@@ -107,7 +107,7 @@ Don't unit-test what the integration suite already proves end-to-end (pagination
 
 ## Native App
 
-Expo Router file-based routing. Auth screens in `app/(auth)/`, main tabs in `app/(main)/(tabs)/`. Theme tokens in `src/theme/`: new UI reads `tokens` from `useTheme()` and the scales in `tokens.ts`, never hard-coded colors. Auth pictures and videos are imported only through `src/media/authMedia.ts`, and `yarn media:check` (enforced in CI) keeps them within 600 KB. The Licences screen reads `src/generated/licences.json`: run `yarn licences:generate` after changing a dependency (`yarn licences:check` is enforced in CI). Runs as a custom EAS dev build (`expo-dev-client`) for the native camera + ML modules; run Expo and EAS commands from `apps/native`, never the repo root.
+Expo Router file-based routing. Auth screens in `app/(auth)/`, main tabs in `app/(main)/(tabs)/`. Theme tokens in `src/theme/`: new UI reads `tokens` from `useTheme()` and the scales in `tokens.ts`, never hard-coded colors. Auth pictures and videos are imported only through `src/media/authMedia.ts` and body figures only through `src/media/figureMedia.ts`; `yarn media:check` (enforced in CI) keeps them within 600 KB and 2,500 KB. The Licences screen reads `src/generated/licences.json`: run `yarn licences:generate` after changing a dependency (`yarn licences:check` is enforced in CI). Runs as a custom EAS dev build (`expo-dev-client`) for the native camera + ML modules; run Expo and EAS commands from `apps/native`, never the repo root.
 
 ## Documentation
 
