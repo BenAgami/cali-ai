@@ -78,7 +78,7 @@ jobs:
       - name: Check dependency versions are consistent
         run: yarn deps:lint
 
-      - name: Check the size of the auth images and videos
+      - name: Check the size of the bundled images and videos
         run: yarn media:check
 
       - name: Check that the licence list is up to date
