@@ -14,6 +14,7 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useTheme } from "@src/context/ThemeContext";
 import { useWorkoutPlanDetail } from "@src/hooks/queries/useWorkoutPlanDetail";
 import { useWorkoutPlanExecution } from "@src/hooks/useWorkoutPlanExecution";
+import { useRestAlert } from "@src/hooks/useRestAlert";
 import { useCompleteWorkoutRun } from "@src/hooks/mutations/useCompleteWorkoutRun";
 import RestTimer from "@src/components/RestTimer";
 import RecordedSetCard from "@src/components/formAnalysis/RecordedSetCard";
@@ -65,6 +66,7 @@ const WorkoutPlanExecuteScreen: React.FC = () => {
   const completeMutation = useCompleteWorkoutRun();
   const recorded = useWorkoutPlanRecordedSets(id, runId ?? undefined);
   const { phase, currentSet, completeSet } = execution;
+  useRestAlert(execution.restEndsAt);
 
   // Returning from a submitted recording completes the set and starts rest.
   useFocusEffect(

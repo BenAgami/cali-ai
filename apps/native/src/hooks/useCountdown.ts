@@ -3,6 +3,8 @@ import { useState, useEffect, useCallback } from "react";
 export interface UseCountdownReturn {
   secondsLeft: number;
   isRunning: boolean;
+  /** In epoch milliseconds, or null while nothing is counted. */
+  endsAt: number | null;
   start: (seconds?: number) => void;
   skip: () => void;
 }
@@ -39,5 +41,5 @@ export const useCountdown = (initialSeconds: number): UseCountdownReturn => {
     return () => clearInterval(interval);
   }, [endsAt]);
 
-  return { secondsLeft, isRunning: endsAt !== null, start, skip };
+  return { secondsLeft, isRunning: endsAt !== null, endsAt, start, skip };
 };
