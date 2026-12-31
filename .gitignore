@@ -16,6 +16,7 @@ build
 
 # expo prebuild — generated native dirs (EAS Build handles these)
 android/
+!apps/native/modules/*/android/
 ios/
 
 # misc

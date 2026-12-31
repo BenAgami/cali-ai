@@ -23,6 +23,7 @@
     "@repo/common": "*",
     "@tanstack/react-query": "^5.96.2",
     "expo": "~57.0.34",
+    "expo-audio": "~57.0.5",
     "expo-constants": "~57.0.25",
     "expo-crypto": "~57.0.4",
     "expo-dev-client": "~57.0.22",

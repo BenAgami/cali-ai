@@ -13,6 +13,8 @@ import {
   COUNTDOWN_OPTIONS,
   type CountdownChoice,
   DEFAULT_WORKOUT_SETTINGS,
+  REST_END_OPTIONS,
+  type RestEndChoice,
   VOICE_OPTIONS,
   type VoiceChoice,
   type WorkoutSettings,
@@ -22,11 +24,13 @@ import type { CameraPosition } from "@src/pose/types";
 const VOICE_KEY = "workoutVoice";
 const COUNTDOWN_KEY = "workoutCountdown";
 const STARTING_CAMERA_KEY = "workoutStartingCamera";
+const REST_END_KEY = "workoutRestEnd";
 
 type WorkoutSettingsContextType = WorkoutSettings & {
   chooseVoice: (voice: VoiceChoice) => void;
   chooseCountdown: (countdown: CountdownChoice) => void;
   chooseStartingCamera: (camera: CameraPosition) => void;
+  chooseRestEnd: (restEnd: RestEndChoice) => void;
 };
 
 const WorkoutSettingsContext = createContext<WorkoutSettingsContextType | null>(
@@ -49,7 +53,7 @@ const loadSetting = async <Value extends string>(
   return options.find(({ value }) => value === saved)?.value;
 };
 
-/** How recording a set works on this phone. Children wait for the saved values. */
+/** How a workout runs on this phone. Children wait for the saved values. */
 export const WorkoutSettingsProvider: React.FC<{ children: ReactNode }> = ({
   children,
 }) => {
@@ -59,15 +63,17 @@ export const WorkoutSettingsProvider: React.FC<{ children: ReactNode }> = ({
   useEffect(() => {
     const loadSettings = async () => {
       try {
-        const [voice, countdown, startingCamera] = await Promise.all([
+        const [voice, countdown, startingCamera, restEnd] = await Promise.all([
           loadSetting(VOICE_KEY, VOICE_OPTIONS),
           loadSetting(COUNTDOWN_KEY, COUNTDOWN_OPTIONS),
           loadSetting(STARTING_CAMERA_KEY, CAMERA_OPTIONS),
+          loadSetting(REST_END_KEY, REST_END_OPTIONS),
         ]);
         setSettings((current) => ({
           voice: voice ?? current.voice,
           countdown: countdown ?? current.countdown,
           startingCamera: startingCamera ?? current.startingCamera,
+          restEnd: restEnd ?? current.restEnd,
         }));
       } catch (e) {
         console.warn("[WorkoutSettingsContext] Failed to load settings", e);
@@ -93,6 +99,11 @@ export const WorkoutSettingsProvider: React.FC<{ children: ReactNode }> = ({
     void saveSetting(STARTING_CAMERA_KEY, startingCamera);
   };
 
+  const chooseRestEnd = (restEnd: RestEndChoice) => {
+    setSettings((current) => ({ ...current, restEnd }));
+    void saveSetting(REST_END_KEY, restEnd);
+  };
+
   if (isLoading) return null;
 
   return (
@@ -102,6 +113,7 @@ export const WorkoutSettingsProvider: React.FC<{ children: ReactNode }> = ({
         chooseVoice,
         chooseCountdown,
         chooseStartingCamera,
+        chooseRestEnd,
       }}
     >
       {children}

@@ -18,6 +18,11 @@ declare module "*.mp4" {
   export default source;
 }
 
+declare module "*.wav" {
+  const source: number;
+  export default source;
+}
+
 declare module "*.jpeg" {
   const source: import("react-native").ImageSourcePropType;
   export default source;

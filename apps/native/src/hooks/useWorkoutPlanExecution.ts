@@ -18,6 +18,8 @@ export interface UseWorkoutPlanExecutionResult {
   totalElapsedSecs: number;
   restSecondsLeft: number;
   restTotalSecs: number;
+  /** In epoch milliseconds, or null while the user isn't resting. */
+  restEndsAt: number | null;
   completeSet: () => void;
   skipRest: () => void;
 }
@@ -119,6 +121,7 @@ export const useWorkoutPlanExecution = (
     totalElapsedSecs: totalElapsed,
     restSecondsLeft: countdown.secondsLeft,
     restTotalSecs: restTotal,
+    restEndsAt: countdown.endsAt,
     completeSet,
     skipRest,
   };

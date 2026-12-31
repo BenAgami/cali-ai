@@ -179,7 +179,7 @@ last_mapped_at: 2026-12-13
 
 ## Push & Device Notifications
 
-- `expo-notifications` for local scheduled workout reminders (`apps/native/src/hooks/useNotificationReminder.ts`). No push service (FCM/APNs token registration) detected.
+- `expo-notifications` for local scheduled workout reminders and rest alerts (`apps/native/src/notifications/`). No push service (FCM/APNs token registration) detected.
 
 ---
 

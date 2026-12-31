@@ -89,7 +89,9 @@ last_mapped_at: 2026-12-13
 - `expo-secure-store` ~57.0.4 - Token storage (`apps/native/src/api/tokenStore.ts`)
 - `@react-native-async-storage/async-storage` 2.2.0
 - `expo-image-picker` ~57.0.22, `expo-image-manipulator` ~57.0.23 - Avatar selection and resizing
-- `expo-notifications` ~57.0.26 - Local workout reminders (`apps/native/src/hooks/useNotificationReminder.ts`)
+- `expo-notifications` ~57.0.26 - Local workout reminders (`apps/native/src/notifications/reminders.ts`) and the rest alert on a locked phone (`apps/native/src/notifications/restAlert.ts`)
+- `expo-audio` ~57.0.5 - The rest-end sound, over other apps' music (`apps/native/src/utils/playRestAlert.ts`)
+- `exact-alarms` (local module, `apps/native/modules/exact-alarms/`) - Whether Android allows exact alarms
 - `expo-speech` ~57.0.3 - Spoken coaching
 - `expo-keep-awake` ~57.0.2, `expo-screen-orientation` ~57.0.3, `expo-linking` ~57.0.14, `expo-constants` ~57.0.25, `expo-system-ui` ~57.0.4, `expo-linear-gradient` ~57.0.2, `expo-status-bar` ~57.0.1, `expo-splash-screen` ~57.0.12
 - `@react-native-community/datetimepicker` 9.1.0 - Date inputs
