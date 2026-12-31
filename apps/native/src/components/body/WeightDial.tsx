@@ -23,7 +23,7 @@ import { useTheme } from "@src/context/ThemeContext";
 import { usePicker } from "@src/hooks/usePicker";
 import { typography } from "@src/theme/tokens";
 
-const HEIGHT = 84;
+export const DIAL_HEIGHT = 84;
 const TOP = 6;
 const CIRCLE_RADIUS = 430;
 const NUMBER_RADIUS = CIRCLE_RADIUS - 42;
@@ -130,7 +130,7 @@ const Dial: React.FC<WeightDialProps> = ({ value, unit, onChange }) => {
         onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
         {...accessibilityProps}
       >
-        <Svg width={width} height={HEIGHT}>
+        <Svg width={width} height={DIAL_HEIGHT}>
           <MarkLines
             id="dial"
             paths={paths}
@@ -173,7 +173,7 @@ const WeightDial: React.FC<WeightDialProps> = (props) => (
 export default WeightDial;
 
 const styles = StyleSheet.create({
-  dial: { height: HEIGHT, overflow: "hidden" },
+  dial: { height: DIAL_HEIGHT, overflow: "hidden" },
   number: {
     position: "absolute",
     top: 0,

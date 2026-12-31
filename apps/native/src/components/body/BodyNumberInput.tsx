@@ -25,6 +25,8 @@ type BodyNumberInputProps = {
   value: number;
   unit: BodyUnit;
   onChange: (value: number) => void;
+  /** Whether what is typed so far isn't a height or weight yet. */
+  onUnfinishedChange?: (isUnfinished: boolean) => void;
 };
 
 type Draft = { text: string; value: number };
@@ -34,6 +36,7 @@ const NumberInput: React.FC<BodyNumberInputProps> = ({
   value,
   unit,
   onChange,
+  onUnfinishedChange,
 }) => {
   const { tokens } = useTheme();
   /** What is being typed, and the value it goes with. Null while nothing is. */
@@ -56,10 +59,12 @@ const NumberInput: React.FC<BodyNumberInputProps> = ({
     // A half-typed number, such as the 17 of 178, is usually off the scale.
     if (typed === null || !isOnBodyScale(typed, unit)) {
       setDraft({ text, value });
+      onUnfinishedChange?.(true);
       return;
     }
     const next = fromScaleValue(typed, unit);
     setDraft({ text, value: next });
+    onUnfinishedChange?.(false);
     onChange(next);
   };
 
@@ -70,6 +75,7 @@ const NumberInput: React.FC<BodyNumberInputProps> = ({
       onChange(fromScaleValue(typed, unit));
     }
     setDraft(null);
+    onUnfinishedChange?.(false);
   };
 
   const renderNudge = (direction: 1 | -1) => (
