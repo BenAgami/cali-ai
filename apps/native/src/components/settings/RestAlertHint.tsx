@@ -6,33 +6,49 @@ import type { RestAlertBlocker } from "@src/notifications/restAlert";
 import { controlSize, typography } from "@src/theme/tokens";
 import { openExactAlarmSettings } from "@src/utils/exactAlarms";
 
-const HINTS: Record<
-  RestAlertBlocker,
-  { text: string; action: string; onPress: () => void }
-> = {
+type Hint = {
+  text: string;
+  action: string;
+  /** Null when the app itself can ask. */
+  openSettings: (() => void) | null;
+};
+
+const NOTIFICATIONS_HINT = {
+  text: "Notifications are off, so there is no alert while your phone is locked.",
+  action: "Allow notifications",
+};
+
+const HINTS: Record<RestAlertBlocker, Hint> = {
+  // An iPhone's settings have no switch for it until the app has asked.
+  permission: { ...NOTIFICATIONS_HINT, openSettings: null },
   notifications: {
-    text: "Notifications are off, so there is no alert while your phone is locked.",
-    action: "Allow notifications",
-    onPress: () => void Linking.openSettings(),
+    ...NOTIFICATIONS_HINT,
+    openSettings: () => void Linking.openSettings(),
   },
   channel: {
     text: "This alert is off in your phone's settings, so there is none while your phone is locked.",
     action: "Turn on in settings",
-    onPress: () => void Linking.openSettings(),
+    openSettings: () => void Linking.openSettings(),
   },
   exactAlarms: {
     text: "While your phone is locked, the alert can come late.",
     action: "Allow alarms to be on time",
-    onPress: openExactAlarmSettings,
+    openSettings: openExactAlarmSettings,
   },
 };
 
+type RestAlertHintProps = {
+  blocker: RestAlertBlocker;
+  onAskForAccess: () => void;
+};
+
 /** Says why the rest alert may fail, with a way to fix it. */
-const RestAlertHint: React.FC<{ blocker: RestAlertBlocker }> = ({
+const RestAlertHint: React.FC<RestAlertHintProps> = ({
   blocker,
+  onAskForAccess,
 }) => {
   const { tokens } = useTheme();
-  const { text, action, onPress } = HINTS[blocker];
+  const { text, action, openSettings } = HINTS[blocker];
 
   return (
     <View style={styles.hint}>
@@ -41,9 +57,11 @@ const RestAlertHint: React.FC<{ blocker: RestAlertBlocker }> = ({
       </Text>
       <Pressable
         style={({ pressed }) => [styles.action, pressed && styles.pressed]}
-        onPress={onPress}
+        onPress={openSettings ?? onAskForAccess}
         accessibilityRole="button"
-        accessibilityHint="Opens your phone's settings"
+        accessibilityHint={
+          openSettings !== null ? "Opens your phone's settings" : undefined
+        }
       >
         <Text
           style={[typography.segment, styles.label, { color: tokens.text }]}

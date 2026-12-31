@@ -17,7 +17,12 @@ const SILENT_SOUND_FILE = "rest_end_silent.wav";
 /** Less than this, and the app would schedule it too late. */
 const MIN_NOTICE_MS = 1000;
 
-export type RestAlertBlocker = "notifications" | "channel" | "exactAlarms";
+/** `permission` can still be asked for. `notifications` needs the settings. */
+export type RestAlertBlocker =
+  | "permission"
+  | "notifications"
+  | "channel"
+  | "exactAlarms";
 
 type AlertChoice = Exclude<RestEndChoice, "nothing">;
 
@@ -143,8 +148,8 @@ const isChannelOff = async (channelId: string): Promise<boolean> => {
 export const getRestAlertBlocker = async (
   choice: AlertChoice,
 ): Promise<RestAlertBlocker | null> => {
-  const { granted } = await Notifications.getPermissionsAsync();
-  if (!granted) return "notifications";
+  const { granted, canAskAgain } = await Notifications.getPermissionsAsync();
+  if (!granted) return canAskAgain ? "permission" : "notifications";
   if (await isChannelOff(REST_NOTIFICATIONS[choice].channel.id)) {
     return "channel";
   }

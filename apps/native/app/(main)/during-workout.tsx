@@ -123,7 +123,10 @@ const DuringWorkoutScreen: React.FC = () => {
           onChange={chooseRestEnd}
         />
         {settings.restEnd !== "nothing" && restAlert.blocker !== null ? (
-          <RestAlertHint blocker={restAlert.blocker} />
+          <RestAlertHint
+            blocker={restAlert.blocker}
+            onAskForAccess={() => void restAlert.askForAccess()}
+          />
         ) : null}
       </WorkoutSetting>
     </PageLayout>
