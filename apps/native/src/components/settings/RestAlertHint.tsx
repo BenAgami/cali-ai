@@ -15,6 +15,11 @@ const HINTS: Record<
     action: "Allow notifications",
     onPress: () => void Linking.openSettings(),
   },
+  channel: {
+    text: "This alert is off in your phone's settings, so there is none while your phone is locked.",
+    action: "Turn on in settings",
+    onPress: () => void Linking.openSettings(),
+  },
   exactAlarms: {
     text: "While your phone is locked, the alert can come late.",
     action: "Allow alarms to be on time",

@@ -17,7 +17,7 @@ const SILENT_SOUND_FILE = "rest_end_silent.wav";
 /** Less than this, and the app would schedule it too late. */
 const MIN_NOTICE_MS = 1000;
 
-export type RestAlertBlocker = "notifications" | "exactAlarms";
+export type RestAlertBlocker = "notifications" | "channel" | "exactAlarms";
 
 type AlertChoice = Exclude<RestEndChoice, "nothing">;
 
@@ -133,9 +133,20 @@ export const askForRestNotifications = async (): Promise<void> => {
   }
 };
 
-export const getRestAlertBlocker =
-  async (): Promise<RestAlertBlocker | null> => {
-    const { granted } = await Notifications.getPermissionsAsync();
-    if (!granted) return "notifications";
-    return canScheduleExactAlarms() ? null : "exactAlarms";
-  };
+/** Android lets the user turn off one kind of notification: a channel. */
+const isChannelOff = async (channelId: string): Promise<boolean> => {
+  if (Platform.OS !== "android") return false;
+  const channel = await Notifications.getNotificationChannelAsync(channelId);
+  return channel?.importance === Notifications.AndroidImportance.NONE;
+};
+
+export const getRestAlertBlocker = async (
+  choice: AlertChoice,
+): Promise<RestAlertBlocker | null> => {
+  const { granted } = await Notifications.getPermissionsAsync();
+  if (!granted) return "notifications";
+  if (await isChannelOff(REST_NOTIFICATIONS[choice].channel.id)) {
+    return "channel";
+  }
+  return canScheduleExactAlarms() ? null : "exactAlarms";
+};

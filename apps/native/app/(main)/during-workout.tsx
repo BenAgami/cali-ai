@@ -66,7 +66,7 @@ const DuringWorkoutScreen: React.FC = () => {
     isVoiceOn,
   });
 
-  const restAlert = useRestAlertBlocker();
+  const restAlert = useRestAlertBlocker(settings.restEnd);
 
   const chooseRestEnd = (restEnd: RestEndChoice) => {
     settings.chooseRestEnd(restEnd);
