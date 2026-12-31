@@ -17,6 +17,9 @@ model User {
 
   experienceLevel ExperienceLevel? @map("experience_level")
 
+  birthDate DateTime? @map("birth_date") @db.Date
+  sex       Sex?
+
   aiConsentAt      DateTime? @map("ai_consent_at")
   aiConsentVersion String?   @map("ai_consent_version") @db.VarChar(20)
 
