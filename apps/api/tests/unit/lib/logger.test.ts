@@ -50,6 +50,14 @@ describe("logger", () => {
     expect(lines[0]).not.toContain(newPassword);
   });
 
+  it("hides a birth date", () => {
+    const birthDate = "2012-03-04";
+
+    logger.error({ birthDate, body: { birthDate } }, "Save failed");
+
+    expect(lines[0]).not.toContain(birthDate);
+  });
+
   it("keeps the error code", () => {
     const err = Object.assign(new Error("connect failed"), {
       code: "ECONNREFUSED",
