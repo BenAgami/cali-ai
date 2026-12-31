@@ -27,6 +27,8 @@ type BodyNumberInputProps = {
   onChange: (value: number) => void;
 };
 
+type Draft = { text: string; value: number };
+
 const NumberInput: React.FC<BodyNumberInputProps> = ({
   label,
   value,
@@ -34,31 +36,37 @@ const NumberInput: React.FC<BodyNumberInputProps> = ({
   onChange,
 }) => {
   const { tokens } = useTheme();
-  /** What is being typed. Null while nothing is. */
-  const [draft, setDraft] = useState<string | null>(null);
+  /** What is being typed, and the value it goes with. Null while nothing is. */
+  const [draft, setDraft] = useState<Draft | null>(null);
   const inputRef = useRef<TextInput>(null);
+
+  // A value picked on the ruler or dial replaces what was typed before it.
+  if (draft !== null && draft.value !== value) setDraft(null);
 
   // `selectTextOnFocus` selects again when the field gets narrower on Android,
   // so the second digit would replace the first.
   const startTyping = () => {
     const text = formatBodyValue(value, unit);
-    setDraft(text);
+    setDraft({ text, value });
     inputRef.current?.setSelection(0, text.length);
   };
 
   const type = (text: string) => {
-    setDraft(text);
-    // A half-typed number, such as the 17 of 178, is usually off the scale.
     const typed = parseBodyValue(text, unit);
-    if (typed !== null && isOnBodyScale(typed, unit)) {
-      onChange(fromScaleValue(typed, unit));
+    // A half-typed number, such as the 17 of 178, is usually off the scale.
+    if (typed === null || !isOnBodyScale(typed, unit)) {
+      setDraft({ text, value });
+      return;
     }
+    const next = fromScaleValue(typed, unit);
+    setDraft({ text, value: next });
+    onChange(next);
   };
 
   const finishTyping = () => {
-    const typed = draft === null ? null : parseBodyValue(draft, unit);
+    const typed = draft === null ? null : parseBodyValue(draft.text, unit);
     // Leaving the field without a change must not round the saved value.
-    if (typed !== null && draft !== formatBodyValue(value, unit)) {
+    if (typed !== null && draft?.text !== formatBodyValue(value, unit)) {
       onChange(fromScaleValue(typed, unit));
     }
     setDraft(null);
@@ -93,7 +101,7 @@ const NumberInput: React.FC<BodyNumberInputProps> = ({
         <TextInput
           ref={inputRef}
           style={[typography.measurement, styles.input, { color: tokens.text }]}
-          value={draft ?? formatBodyValue(value, unit)}
+          value={draft?.text ?? formatBodyValue(value, unit)}
           onFocus={startTyping}
           onChangeText={type}
           onBlur={finishTyping}
