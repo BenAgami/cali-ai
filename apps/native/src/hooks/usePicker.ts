@@ -124,6 +124,7 @@ export const usePicker = ({
 
   const dragStart = useSharedValue(0);
   const wasGliding = useSharedValue(false);
+  const hasDragged = useSharedValue(false);
   const gesture = useMemo(() => {
     const isHorizontal = axis === "x";
     const marksPerPixel = (growsToward === "end" ? -1 : 1) / pixelsPerMark;
@@ -136,18 +137,20 @@ export const usePicker = ({
           cancelAnimation(position);
           dragStart.set(position.get());
           wasGliding.set(isPicking.get());
+          hasDragged.set(false);
           isPicking.set(true);
           scheduleOnRN(setIsMoving, true);
         })
         .onUpdate((event) => {
           const moved = isHorizontal ? event.translationX : event.translationY;
+          if (!hasDragged.get() && Math.abs(moved) < TAP_SLOP) return;
+          hasDragged.set(true);
           const next = dragStart.get() + moved * marksPerPixel;
           position.set(Math.min(max, Math.max(min, next)));
         })
         // Also called for a tap, which never becomes a drag.
         .onFinalize((event) => {
-          const moved = isHorizontal ? event.translationX : event.translationY;
-          const isTap = Math.abs(moved) < TAP_SLOP;
+          const isTap = !hasDragged.get();
           if (isTap && !wasGliding.get()) {
             if (tapLength === undefined) {
               // Only touching a ruler must not round the value under it.
@@ -173,6 +176,7 @@ export const usePicker = ({
     dragStart,
     glide,
     growsToward,
+    hasDragged,
     isPicking,
     max,
     min,
