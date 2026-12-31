@@ -37,6 +37,7 @@ import {
   recordedSetResponseSchema,
   recordedSetListItemSchema,
   bodyMetricInputSchema,
+  bodyMetricSchema,
   aiConsentSchema,
   aiConsentStatusSchema,
   deleteAccountSchema,
@@ -286,12 +287,8 @@ export const UserProfileResponse = registry.register(
     updatedAt: isoDateTime(),
     role: RoleEnum,
     goals: z.array(GoalSummary),
-    bodyMetric: z
-      .object({
-        heightCm: z.number(),
-        weightKg: z.number(),
-        createdAt: isoDateTime(),
-      })
+    bodyMetric: bodyMetricSchema
+      .extend({ createdAt: isoDateTime() })
       .nullable(),
     aiConsentVersion: z.string().nullable(),
     aiConsentAt: isoDateTime().nullable(),

@@ -86,7 +86,7 @@ export const createMyGoal = async (req: Request, res: Response) => {
 };
 
 /**
- * Save the current user's height and weight (skipped when unchanged)
+ * Save the current user's height, weight or both (skipped when unchanged)
  * @route POST /api/users/me/body-metrics
  */
 export const saveMyBodyMetrics = async (req: Request, res: Response) => {

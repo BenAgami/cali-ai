@@ -68,7 +68,7 @@ router.post(
 
 /**
  * POST /me/body-metrics
- * Save height and weight (new row only when changed)
+ * Save height, weight or both (new row only when changed)
  */
 router.post(
   "/me/body-metrics",

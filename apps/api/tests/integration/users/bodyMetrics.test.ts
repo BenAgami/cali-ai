@@ -11,6 +11,7 @@ import {
   getMyUser,
   postMyBodyMetrics,
 } from "../helpers/requestSender/usersRequests";
+import { waitForLockWaiters } from "../helpers/db/lockHelper";
 import { registerVerifiedUser } from "../helpers/requestSender/authRequests";
 
 import { RegisterUserBuilder } from "../builders/registerUserBuilder";
@@ -92,10 +93,66 @@ describe("POST /api/users/me/body-metrics", () => {
     expect(profile.body.data.bodyMetric.weightKg).toBe(76);
   });
 
-  it("should return 400 when weight is missing", async () => {
+  it.for([
+    [{ heightCm: 180 }, { heightCm: 180, weightKg: null }],
+    [{ weightKg: 75 }, { heightCm: null, weightKg: 75 }],
+  ])("should save %j alone", async ([body, expected]) => {
     const token = await registerAndGetToken();
 
-    const response = await postMyBodyMetrics(app, { heightCm: 180 }, token);
+    const response = await postMyBodyMetrics(app, body, token);
+
+    expect(response.status).toBe(StatusCodes.CREATED);
+    expect(response.body.data.bodyMetric).toMatchObject(expected);
+    const profile = await getMyUser(app, token);
+    expect(profile.body.data.bodyMetric).toMatchObject(expected);
+  });
+
+  it("should keep the first value when the second is added later", async () => {
+    const token = await registerAndGetToken();
+
+    await postMyBodyMetrics(app, { heightCm: 180 }, token);
+    await postMyBodyMetrics(app, { weightKg: 75 }, token);
+
+    const profile = await getMyUser(app, token);
+    expect(profile.body.data.bodyMetric).toMatchObject({
+      heightCm: 180,
+      weightKg: 75,
+    });
+  });
+
+  it("should keep both values when they are sent at the same moment", async () => {
+    const token = await registerAndGetToken();
+    const userId = (await getMyUser(app, token)).body.data.id as number;
+
+    const requests = await prisma.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
+        const pending = [
+          postMyBodyMetrics(app, { heightCm: 180 }, token),
+          postMyBodyMetrics(app, { weightKg: 75 }, token),
+        ];
+        await waitForLockWaiters(prisma, 2);
+        return pending;
+      },
+      { timeout: 10_000 },
+    );
+    const responses = await Promise.all(requests);
+
+    expect(responses.map(({ status }) => status)).toEqual([
+      StatusCodes.CREATED,
+      StatusCodes.CREATED,
+    ]);
+    const profile = await getMyUser(app, token);
+    expect(profile.body.data.bodyMetric).toMatchObject({
+      heightCm: 180,
+      weightKg: 75,
+    });
+  });
+
+  it("should return 400 for an empty body", async () => {
+    const token = await registerAndGetToken();
+
+    const response = await postMyBodyMetrics(app, {}, token);
 
     expect(response.status).toBe(StatusCodes.BAD_REQUEST);
   });

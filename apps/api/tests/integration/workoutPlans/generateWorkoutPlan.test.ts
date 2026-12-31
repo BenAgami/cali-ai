@@ -210,7 +210,12 @@ describe("POST /api/workout-plans/generate", () => {
     expect(second.status).toBe(StatusCodes.PRECONDITION_REQUIRED);
     expect(second.body.code).toBe("BODY_METRICS_REQUIRED");
 
-    await postMyBodyMetrics(app, { heightCm: 180, weightKg: 75 }, fresh.token);
+    await postMyBodyMetrics(app, { heightCm: 180 }, fresh.token);
+    const heightOnly = await postGenerateWorkoutPlan(app, GOAL, fresh.token);
+    expect(heightOnly.status).toBe(StatusCodes.PRECONDITION_REQUIRED);
+    expect(heightOnly.body.code).toBe("BODY_METRICS_REQUIRED");
+
+    await postMyBodyMetrics(app, { weightKg: 75 }, fresh.token);
     const third = await postGenerateWorkoutPlan(app, GOAL, fresh.token);
     expect(third.status).toBe(StatusCodes.PRECONDITION_REQUIRED);
     expect(third.body.code).toBe("AI_CONSENT_REQUIRED");

@@ -64,6 +64,18 @@ describe("AiPrerequisitesService.assertAiPrerequisites", () => {
     ],
     ["no body metric", completeUser, null, "BODY_METRICS_REQUIRED"],
     [
+      "only a height",
+      completeUser,
+      { ...metric, weightKg: null },
+      "BODY_METRICS_REQUIRED",
+    ],
+    [
+      "only a weight",
+      completeUser,
+      { ...metric, heightCm: null },
+      "BODY_METRICS_REQUIRED",
+    ],
+    [
       "an outdated consent version",
       { ...completeUser, aiConsentVersion: "old" },
       metric,

@@ -11,7 +11,7 @@ export type AiPrerequisiteCode = (typeof AI_PREREQUISITE_CODES)[number];
 export type AiPrerequisiteInput = {
   experienceLevel: ExperienceLevel | null;
   hasActiveGoal: boolean;
-  hasBodyMetric: boolean;
+  hasHeightAndWeight: boolean;
   aiConsentVersion: string | null;
 };
 
@@ -26,7 +26,7 @@ export const getMissingAiPrerequisites = (
   if (input.experienceLevel === null || !input.hasActiveGoal) {
     missing.push("PROFILE_INCOMPLETE");
   }
-  if (!input.hasBodyMetric) missing.push("BODY_METRICS_REQUIRED");
+  if (!input.hasHeightAndWeight) missing.push("BODY_METRICS_REQUIRED");
   if (!hasCurrentAiConsent(input.aiConsentVersion)) {
     missing.push("AI_CONSENT_REQUIRED");
   }

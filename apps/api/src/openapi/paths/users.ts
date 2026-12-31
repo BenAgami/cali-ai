@@ -97,7 +97,9 @@ registry.registerPath({
   method: "post",
   path: "/users/me/body-metrics",
   tags: ["Users"],
-  summary: "Save height and weight for the current user",
+  summary: "Save height, weight or both for the current user",
+  description:
+    "A missing value is copied from the latest record, or stays null when there is none.",
   security: [bearerAuth],
   request: {
     body: {
