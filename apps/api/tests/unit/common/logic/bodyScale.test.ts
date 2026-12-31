@@ -67,6 +67,9 @@ describe("nudgeBodyValue", () => {
     ["lb", 72.6, -1, 72.1],
     ["cm", 250, 1, 250],
     ["kg", 30, -1, 30],
+    ["lb", 300, 1, 300],
+    ["lb", 30, -1, 30],
+    ["ft", 100, -1, 100],
   ] as const)("moves %s %d by %d", ([unit, metric, direction, expected]) => {
     expect(nudgeBodyValue(metric, unit, direction)).toBe(expected);
   });

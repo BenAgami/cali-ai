@@ -68,7 +68,10 @@ export const fromScaleValue = (value: number, unit: BodyUnit): number => {
 export const isOnBodyScale = (value: number, unit: BodyUnit): boolean =>
   value >= BODY_SCALES[unit].min && value <= BODY_SCALES[unit].max;
 
-/** One press of - or +, from cm or kg to cm or kg. */
+/**
+ * One press of - or +, from cm or kg to cm or kg. A value between the end of
+ * the scale and the limit stays as it is, instead of moving the wrong way.
+ */
 export const nudgeBodyValue = (
   metric: number,
   unit: BodyUnit,
@@ -76,7 +79,8 @@ export const nudgeBodyValue = (
 ): number => {
   const { nudge } = BODY_SCALES[unit];
   const steps = Math.round(toScaleValue(metric, unit) / nudge) + direction;
-  return fromScaleValue(steps * nudge, unit);
+  const next = fromScaleValue(steps * nudge, unit);
+  return (next - metric) * direction > 0 ? next : metric;
 };
 
 /** The number alone, such as "178", "5′10″" or "72.4". */

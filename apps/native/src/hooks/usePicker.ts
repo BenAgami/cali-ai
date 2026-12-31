@@ -184,7 +184,9 @@ export const usePicker = ({
 
   const onAccessibilityAction = ({ nativeEvent }: AccessibilityActionEvent) => {
     const step = nativeEvent.actionName === "increment" ? 1 : -1;
-    onChange(Math.min(max, Math.max(min, Math.round(value) + step)));
+    const next = Math.min(max, Math.max(min, Math.round(value) + step));
+    // A value just outside the marks must not move the wrong way.
+    if ((next - value) * step > 0) onChange(next);
   };
 
   return {
