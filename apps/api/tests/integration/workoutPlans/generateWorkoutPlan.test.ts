@@ -38,6 +38,7 @@ vi.mock("../../../src/lib/llm", async (importOriginal) => ({
 }));
 
 const MODEL = "claude-haiku-5-5";
+const BIRTH_DATE = "1990-05-17";
 const GOAL = { goalText: "Build basic strength" };
 
 const validResult = () => ({
@@ -103,6 +104,7 @@ describe("POST /api/workout-plans/generate", () => {
   const makeReadyUser = async () => {
     const user = await registerFresh();
     await completeProfile(user.token);
+    await patchMyProfile(app, { birthDate: BIRTH_DATE }, user.token);
     await postMyBodyMetrics(app, { heightCm: 180, weightKg: 75 }, user.token);
     await postMyAiConsent(app, { version: AI_CONSENT_VERSION }, user.token);
     return user;
@@ -183,9 +185,8 @@ describe("POST /api/workout-plans/generate", () => {
   });
 
   it("sends the age and sex to the LLM, and never the birth date", async () => {
-    const birthDate = "1990-05-17";
     const { token } = await makeReadyUser();
-    await patchMyProfile(app, { birthDate, sex: "FEMALE" }, token);
+    await patchMyProfile(app, { sex: "FEMALE" }, token);
     generateWorkoutPlan.mockResolvedValue(validResult());
 
     const res = await postGenerateWorkoutPlan(app, GOAL, token);
@@ -193,13 +194,13 @@ describe("POST /api/workout-plans/generate", () => {
     expect(res.status).toBe(StatusCodes.OK);
     const [request] = generateWorkoutPlan.mock.calls[0];
     expect(request.user).toContain(
-      `Age: ${calculateAge(birthDate, new Date())}`,
+      `Age: ${calculateAge(BIRTH_DATE, new Date())}`,
     );
     expect(request.user).toContain("Sex: FEMALE");
     expect(request.system + request.user).not.toContain("1990");
   });
 
-  it("generates without mentioning a missing age or sex", async () => {
+  it("generates without mentioning a skipped sex", async () => {
     const { token } = await makeReadyUser();
     generateWorkoutPlan.mockResolvedValue(validResult());
 
@@ -207,7 +208,7 @@ describe("POST /api/workout-plans/generate", () => {
 
     expect(res.status).toBe(StatusCodes.OK);
     const [request] = generateWorkoutPlan.mock.calls[0];
-    expect(request.system + request.user).not.toMatch(/\b(age|sex)\b/i);
+    expect(request.system + request.user).not.toMatch(/\bsex\b/i);
   });
 
   it("returns 503 GENERATION_FAILED when every attempt is invalid", async () => {
@@ -236,6 +237,11 @@ describe("POST /api/workout-plans/generate", () => {
     expect(first.body.code).toBe("PROFILE_INCOMPLETE");
 
     await completeProfile(fresh.token);
+    const noBirthDate = await postGenerateWorkoutPlan(app, GOAL, fresh.token);
+    expect(noBirthDate.status).toBe(StatusCodes.PRECONDITION_REQUIRED);
+    expect(noBirthDate.body.code).toBe("BIRTH_DATE_REQUIRED");
+
+    await patchMyProfile(app, { birthDate: BIRTH_DATE }, fresh.token);
     const second = await postGenerateWorkoutPlan(app, GOAL, fresh.token);
     expect(second.status).toBe(StatusCodes.PRECONDITION_REQUIRED);
     expect(second.body.code).toBe("BODY_METRICS_REQUIRED");

@@ -87,6 +87,8 @@ type HeightRulerProps = {
   height: number;
   /** Where the height is read, from the top. In the middle by default. */
   pointerY?: number;
+  /** For a screen that draws its own line across the ruler. */
+  isPointerHidden?: boolean;
 };
 
 const Ruler: React.FC<HeightRulerProps> = ({
@@ -95,6 +97,7 @@ const Ruler: React.FC<HeightRulerProps> = ({
   onChange,
   height,
   pointerY = height / 2,
+  isPointerHidden = false,
 }) => {
   const { tokens } = useTheme();
   const { min, max } = BODY_SCALES[unit];
@@ -135,18 +138,22 @@ const Ruler: React.FC<HeightRulerProps> = ({
             fadeTo={{ x: 0, y: height }}
             fadeSize={FADE_SIZE}
           />
-          <Path
-            d={pointer}
-            stroke={tokens.pointerOutline}
-            strokeWidth={6}
-            strokeLinecap="round"
-          />
-          <Path
-            d={pointer}
-            stroke={tokens.accent}
-            strokeWidth={3}
-            strokeLinecap="round"
-          />
+          {isPointerHidden ? null : (
+            <>
+              <Path
+                d={pointer}
+                stroke={tokens.pointerOutline}
+                strokeWidth={6}
+                strokeLinecap="round"
+              />
+              <Path
+                d={pointer}
+                stroke={tokens.accent}
+                strokeWidth={3}
+                strokeLinecap="round"
+              />
+            </>
+          )}
         </Svg>
         {numberedMarks.map((mark) => (
           <RulerNumber

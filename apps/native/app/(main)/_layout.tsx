@@ -1,13 +1,21 @@
 import React from "react";
-import { Redirect, Stack } from "expo-router";
+import { Redirect, Stack, usePathname, useSegments } from "expo-router";
 
 import AnalysisToast from "@src/components/formAnalysis/AnalysisToast";
 import SignedOutRedirect from "@src/components/SignedOutRedirect";
 import { AnalysisTrackerProvider } from "@src/context/AnalysisTrackerContext";
 import { useAuth } from "@src/context/AuthContext";
+import { useProfile } from "@src/hooks/queries/useProfile";
 
 const MainLayout: React.FC = () => {
   const { token, isEmailVerified, isLoading } = useAuth();
+  const { data: profile } = useProfile();
+  const segments: string[] = useSegments();
+  const pathname = usePathname();
+  // Without a profile, such as with no connection, the app stays open. On the
+  // tabs only, so a profile that loads late can't interrupt a workout.
+  const shouldAskAboutYou =
+    profile?.birthDate === null && segments.includes("(tabs)");
 
   if (isLoading) return null;
   if (!token) return <SignedOutRedirect />;
@@ -24,15 +32,6 @@ const MainLayout: React.FC = () => {
         <Stack.Screen
           name="profile-edit"
           options={{ headerShown: true, title: "Edit Profile" }}
-        />
-        <Stack.Screen
-          name="onboarding-body-metrics"
-          options={{
-            headerShown: true,
-            title: "About you",
-            headerBackVisible: false,
-            gestureEnabled: false,
-          }}
         />
         <Stack.Screen
           name="exercise-catalog"
@@ -74,12 +73,13 @@ const MainLayout: React.FC = () => {
           name="dev-pipeline-check"
           options={{ headerShown: true, title: "Pipeline check" }}
         />
-        <Stack.Screen
-          name="dev-body-pickers"
-          options={{ headerShown: true, title: "Body pickers" }}
-        />
       </Stack>
       <AnalysisToast />
+      {shouldAskAboutYou ? (
+        <Redirect
+          href={{ pathname: "/about-you", params: { returnTo: pathname } }}
+        />
+      ) : null}
     </AnalysisTrackerProvider>
   );
 };

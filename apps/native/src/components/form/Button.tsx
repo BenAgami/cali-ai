@@ -17,6 +17,8 @@ type ButtonProps = {
   onPress: () => void;
   variant?: ButtonVariant;
   isDisabled?: boolean;
+  /** Looks unavailable, but a tap still says what is missing. */
+  isDimmed?: boolean;
   isLoading?: boolean;
   /** Replaces the label while loading. */
   loadingLabel?: string;
@@ -57,6 +59,7 @@ const Button: React.FC<ButtonProps> = ({
   onPress,
   variant = "primary",
   isDisabled = false,
+  isDimmed = false,
   isLoading = false,
   loadingLabel = label,
   icon,
@@ -77,6 +80,7 @@ const Button: React.FC<ButtonProps> = ({
         container,
         isLoading && styles.flat,
         (pressed || isLoading) && styles.dimmed,
+        isDimmed && styles.unavailable,
       ]}
       onPress={onPress}
       disabled={isDisabled || isLoading}
@@ -121,4 +125,5 @@ const styles = StyleSheet.create({
   flat: { boxShadow: [] },
   label: { flexShrink: 1, textAlign: "center" },
   dimmed: { opacity: 0.85 },
+  unavailable: { opacity: 0.45 },
 });

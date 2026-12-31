@@ -103,7 +103,7 @@ registry.registerPath({
     401: errorResponse("Unauthorized"),
     409: errorResponse("Generation already running (GENERATION_IN_PROGRESS)"),
     428: errorResponse(
-      "Prerequisite missing (PROFILE_INCOMPLETE | BODY_METRICS_REQUIRED | AI_CONSENT_REQUIRED)",
+      "Prerequisite missing (PROFILE_INCOMPLETE | BIRTH_DATE_REQUIRED | BODY_METRICS_REQUIRED | AI_CONSENT_REQUIRED)",
     ),
     429: errorResponse("Daily generation cap reached (DAILY_LIMIT_REACHED)"),
     503: errorResponse(

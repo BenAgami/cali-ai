@@ -4,7 +4,7 @@ import { StatusCodes } from "http-status-codes";
 
 import { API_ERROR_CODES, EMAIL_CODE_LENGTH } from "@repo/common";
 
-import { ApiError, NO_RESPONSE_STATUS, userApi } from "@src/api";
+import { ApiError, userApi } from "@src/api";
 import {
   DELETE_ACCOUNT_UNAVAILABLE_MESSAGE,
   DELETE_ACCOUNT_UNKNOWN_OUTCOME_MESSAGE,
@@ -16,27 +16,16 @@ import { useContactSupport } from "@src/hooks/useContactSupport";
 import { useCountdown } from "@src/hooks/useCountdown";
 import { usePendingAction } from "@src/hooks/usePendingAction";
 import { useStayOnScreen } from "@src/hooks/useStayOnScreen";
+import { hasStatus, isOutcomeUnknownAfter } from "@src/utils/apiErrors";
 import {
   toEmailCodeErrors,
   type EmailCodeErrors,
 } from "@src/utils/emailCodeErrors";
 
 /** The screen that Delete account was opened from. */
-export type DeleteAccountOrigin = "settings" | "verify-email";
+export type DeleteAccountOrigin = "settings" | "verify-email" | "about-you";
 
 type DeleteAccountAction = "send" | "delete";
-
-const hasStatus = (error: unknown, ...statuses: number[]): boolean =>
-  error instanceof ApiError && statuses.includes(error.status);
-
-/** A proxy that gives up on the API doesn't know what the API did. */
-const isOutcomeUnknownAfter = (error: unknown): boolean =>
-  hasStatus(
-    error,
-    NO_RESPONSE_STATUS,
-    StatusCodes.BAD_GATEWAY,
-    StatusCodes.GATEWAY_TIMEOUT,
-  );
 
 const toDeletionErrors = (error: unknown): EmailCodeErrors => {
   if (isOutcomeUnknownAfter(error)) {
@@ -165,7 +154,7 @@ export const useDeleteAccount = (origin: DeleteAccountOrigin) => {
     secondsUntilResend,
     canChangeEmail:
       origin === "verify-email" && profile?.isEmailVerified !== true,
-    canHaveReminders: origin === "settings",
+    canHaveReminders: origin !== "verify-email",
     canContactSupport: isCodeOverdue || hasFailed,
     isOutcomeUnknown,
     hasMailAppFailed,

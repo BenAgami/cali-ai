@@ -13,6 +13,7 @@ export const getMissingProfilePrerequisites = (
     ? getMissingAiPrerequisites({
         experienceLevel: profile.experienceLevel,
         hasActiveGoal: profile.goals.length > 0,
+        hasBirthDate: profile.birthDate !== null,
         hasHeightAndWeight: hasHeightAndWeight(profile.bodyMetric),
         aiConsentVersion: profile.aiConsentVersion,
       })

@@ -28,7 +28,7 @@ export const useEnterApp = () => {
       }
       if (isNewUser) {
         router.replace({
-          pathname: "/onboarding-body-metrics",
+          pathname: "/about-you",
           params: { returnTo },
         });
         return;

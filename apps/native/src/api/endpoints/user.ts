@@ -5,6 +5,7 @@ import {
   type AiConsentStatus,
   type BodyMetricInput,
   type DeleteAccountValues,
+  type DeleteUnderageAccountValues,
   type SaveBodyMetricResponse,
   type UserProfile,
   type UpdateProfileValues,
@@ -59,6 +60,11 @@ export const userApi = {
 
   deleteAccount: (data: DeleteAccountValues): Promise<void> =>
     apiClient.post(USER_ROUTES.deletion, data, {
+      timeoutMs: DELETE_ACCOUNT_TIMEOUT_MS,
+    }),
+
+  deleteUnderageAccount: (data: DeleteUnderageAccountValues): Promise<void> =>
+    apiClient.post(USER_ROUTES.underageDeletion, data, {
       timeoutMs: DELETE_ACCOUNT_TIMEOUT_MS,
     }),
 };

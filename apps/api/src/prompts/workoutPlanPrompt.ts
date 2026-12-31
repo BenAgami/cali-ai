@@ -18,7 +18,7 @@ export type WorkoutPlanPromptInput = {
   goal: { goalType: GoalType; title: string };
   heightCm: number;
   weightKg: number;
-  /** Null when the user has no birth date saved. */
+  /** Null only in the workout eval. Users need a birth date to generate. */
   age: number | null;
   /** Null when the user skipped the question. */
   sex: Sex | null;

@@ -49,6 +49,15 @@ export type ColorTokens = {
   majorMark: string;
   /** Around the accent line that points at the chosen mark. */
   pointerOutline: string;
+  /** A large card to choose, such as Male or Female. */
+  choiceCard: string;
+  choiceCardBorder: string;
+  selectedChoiceCard: string;
+  /** The empty circle of a choice. */
+  choiceCircle: string;
+  progressTrack: string;
+  /** Lights the ground under the 3D figure. */
+  floorGlow: string;
 };
 
 export const colorTokens: Record<ThemeNames, ColorTokens> = {
@@ -94,6 +103,13 @@ export const colorTokens: Record<ThemeNames, ColorTokens> = {
     minorMark: "#747982",
     majorMark: "#D5D8DC",
     pointerOutline: "rgba(23,19,10,0.55)",
+    choiceCard: "rgba(255,255,255,0.05)",
+    choiceCardBorder: "rgba(255,255,255,0.22)",
+    selectedChoiceCard: "rgba(255,185,56,0.13)",
+    choiceCircle: "rgba(255,255,255,0.45)",
+    progressTrack: "rgba(255,255,255,0.20)",
+    floorGlow:
+      "radial-gradient(50% 50% at 50% 50%, rgba(255,250,240,0.17), rgba(255,250,240,0))",
   },
   light: {
     background: "#E4E8EB",
@@ -137,6 +153,13 @@ export const colorTokens: Record<ThemeNames, ColorTokens> = {
     minorMark: "#7E858F",
     majorMark: "#2B2F36",
     pointerOutline: "rgba(23,19,10,0.9)",
+    choiceCard: "rgba(255,255,255,0.45)",
+    choiceCardBorder: "rgba(20,22,26,0.20)",
+    selectedChoiceCard: "rgba(255,185,56,0.20)",
+    choiceCircle: "rgba(20,22,26,0.45)",
+    progressTrack: "rgba(20,22,26,0.18)",
+    floorGlow:
+      "radial-gradient(50% 50% at 50% 50%, rgba(255,255,255,0.75), rgba(255,255,255,0))",
   },
 };
 

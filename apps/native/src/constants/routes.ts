@@ -19,6 +19,7 @@ export const USER_ROUTES = {
   aiConsent: "/api/users/me/ai-consent",
   deletion: "/api/users/me/deletion",
   deletionCode: "/api/users/me/deletion/code",
+  underageDeletion: "/api/users/me/deletion/underage",
 } as const;
 
 export const EXERCISE_ROUTES = {
