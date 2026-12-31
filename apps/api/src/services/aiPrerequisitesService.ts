@@ -2,6 +2,7 @@ import { getPrismaClient, type ExperienceLevel, type GoalType } from "@repo/db";
 import {
   getMissingAiPrerequisites,
   hasCurrentAiConsent,
+  hasHeightAndWeight,
   type AiPrerequisiteCode,
 } from "@repo/common";
 
@@ -23,6 +24,9 @@ const MESSAGES: Record<AiPrerequisiteCode, string> = {
   BODY_METRICS_REQUIRED: "Add your height and weight before using AI features",
   AI_CONSENT_REQUIRED: "Accept the AI privacy notice before using AI features",
 };
+
+const createMissingError = (code: AiPrerequisiteCode) =>
+  new PreconditionRequiredError(MESSAGES[code], code);
 
 export class AiPrerequisitesService {
   private get prisma() {
@@ -54,21 +58,21 @@ export class AiPrerequisitesService {
     const missing = getMissingAiPrerequisites({
       experienceLevel: user.experienceLevel,
       hasActiveGoal: goal !== undefined,
-      hasBodyMetric: bodyMetric !== null,
+      hasHeightAndWeight: hasHeightAndWeight(bodyMetric),
       aiConsentVersion: user.aiConsentVersion,
     });
 
     const [code] = missing;
-    if (code) {
-      throw new PreconditionRequiredError(MESSAGES[code], code);
+    if (code || !hasHeightAndWeight(bodyMetric)) {
+      throw createMissingError(code ?? "BODY_METRICS_REQUIRED");
     }
 
     return {
       userId,
       experienceLevel: user.experienceLevel!,
       goal: { goalType: goal.goalType, title: goal.title },
-      heightCm: bodyMetric!.heightCm,
-      weightKg: bodyMetric!.weightKg,
+      heightCm: bodyMetric.heightCm,
+      weightKg: bodyMetric.weightKg,
     };
   }
 
@@ -84,10 +88,7 @@ export class AiPrerequisitesService {
     }
 
     if (!hasCurrentAiConsent(user.aiConsentVersion)) {
-      throw new PreconditionRequiredError(
-        MESSAGES.AI_CONSENT_REQUIRED,
-        "AI_CONSENT_REQUIRED",
-      );
+      throw createMissingError("AI_CONSENT_REQUIRED");
     }
   }
 }

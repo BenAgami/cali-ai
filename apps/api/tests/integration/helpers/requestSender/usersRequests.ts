@@ -110,3 +110,19 @@ export const postMyDeletion = async (
 
   return request;
 };
+
+export const postMyUnderageDeletion = async (
+  app: Application,
+  body: Record<string, unknown>,
+  token?: string,
+) => {
+  const request = supertest(app)
+    .post("/api/users/me/deletion/underage")
+    .send(body);
+
+  if (token) {
+    request.set("Authorization", `Bearer ${token}`);
+  }
+
+  return request;
+};

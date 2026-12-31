@@ -24,6 +24,7 @@ import {
   createRecordedSetSchema,
   EXPERIENCE_LEVELS,
   GOAL_TYPES,
+  SEXES,
   exerciseDetailSchema,
   workoutPlanWithExercisesSchema,
   workoutRunResponseSchema,
@@ -36,9 +37,11 @@ import {
   recordedSetResponseSchema,
   recordedSetListItemSchema,
   bodyMetricInputSchema,
+  bodyMetricSchema,
   aiConsentSchema,
   aiConsentStatusSchema,
   deleteAccountSchema,
+  deleteUnderageAccountSchema,
   saveBodyMetricResponseSchema,
   generateWorkoutPlanSchema,
   workoutGenerationPreviewSchema,
@@ -60,6 +63,15 @@ const decimalString = () =>
   z.string().openapi({
     description: "Decimal value serialized as a string",
     example: "12.50",
+  });
+
+const birthDateField = () =>
+  z.iso.date().nullable().openapi({ example: "1998-04-23" });
+
+const sexField = () =>
+  z.enum(SEXES).nullable().openapi({
+    description:
+      "With a birth date saved, null means the person skipped the question.",
   });
 
 const RoleEnum = z.enum(enumValues(Role));
@@ -111,6 +123,10 @@ export const BodyMetricBody = registry.register(
 export const DeleteAccountBody = registry.register(
   "DeleteAccountBody",
   deleteAccountSchema,
+);
+export const DeleteUnderageAccountBody = registry.register(
+  "DeleteUnderageAccountBody",
+  deleteUnderageAccountSchema,
 );
 export const AiConsentBody = registry.register(
   "AiConsentBody",
@@ -265,16 +281,14 @@ export const UserProfileResponse = registry.register(
         "False for an account that only signs in with a provider, such as Google.",
     }),
     experienceLevel: ExperienceLevelEnum.nullable(),
+    birthDate: birthDateField(),
+    sex: sexField(),
     createdAt: isoDateTime(),
     updatedAt: isoDateTime(),
     role: RoleEnum,
     goals: z.array(GoalSummary),
-    bodyMetric: z
-      .object({
-        heightCm: z.number(),
-        weightKg: z.number(),
-        createdAt: isoDateTime(),
-      })
+    bodyMetric: bodyMetricSchema
+      .extend({ createdAt: isoDateTime() })
       .nullable(),
     aiConsentVersion: z.string().nullable(),
     aiConsentAt: isoDateTime().nullable(),
@@ -300,6 +314,8 @@ export const UpdateProfileResponse = registry.register(
     fullName: z.string(),
     avatarUrl: z.string().nullable(),
     experienceLevel: ExperienceLevelEnum.nullable(),
+    birthDate: birthDateField(),
+    sex: sexField(),
     createdAt: isoDateTime(),
     updatedAt: isoDateTime(),
     role: RoleEnum,

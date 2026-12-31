@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { aiConsentStatusSchema } from "./aiConsent";
 import { confirmEmailSchema, emailVerificationStatusSchema } from "./auth";
+import { birthDateSchema } from "./birthDate";
 import { bodyMetricSchema } from "./bodyMetric";
 
 export const EXPERIENCE_LEVELS = [
@@ -20,11 +21,17 @@ export const GOAL_TYPES = [
 ] as const;
 export type GoalType = (typeof GOAL_TYPES)[number];
 
+export const SEXES = ["MALE", "FEMALE"] as const;
+export type Sex = (typeof SEXES)[number];
+
 export const updateProfileSchema = z
   .object({
     username: z.string().trim().min(3).max(30).optional(),
     avatarUrl: z.url().optional(),
     experienceLevel: z.enum(EXPERIENCE_LEVELS).optional(),
+    birthDate: birthDateSchema.optional(),
+    /** Null removes the answer. */
+    sex: z.enum(SEXES).nullable().optional(),
   })
   .refine((obj) => Object.keys(obj).length > 0, {
     message: "At least one field required",
@@ -41,6 +48,13 @@ export type UpsertGoalValues = z.infer<typeof upsertGoalSchema>;
 
 export const deleteAccountSchema = confirmEmailSchema.pick({ code: true });
 export type DeleteAccountValues = z.infer<typeof deleteAccountSchema>;
+
+export const deleteUnderageAccountSchema = z.object({
+  birthDate: birthDateSchema,
+});
+export type DeleteUnderageAccountValues = z.infer<
+  typeof deleteUnderageAccountSchema
+>;
 
 export const goalSchema = z.object({
   goalType: z.enum(GOAL_TYPES),
@@ -59,6 +73,9 @@ export const userProfileSchema = emailVerificationStatusSchema.extend({
   /** False for an account that only signs in with a provider. */
   hasPassword: z.boolean(),
   experienceLevel: z.enum(EXPERIENCE_LEVELS).nullable(),
+  birthDate: z.iso.date().nullable(),
+  /** With a birth date saved, null means the person skipped the question. */
+  sex: z.enum(SEXES).nullable(),
   goals: z.array(goalSchema),
   bodyMetric: bodyMetricSchema.nullable(),
   ...aiConsentStatusSchema.shape,

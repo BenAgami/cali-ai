@@ -5,6 +5,7 @@ import {
   aiConsentSchema,
   bodyMetricInputSchema,
   deleteAccountSchema,
+  deleteUnderageAccountSchema,
   updateProfileSchema,
   upsertGoalSchema,
 } from "@repo/common";
@@ -26,6 +27,7 @@ import {
   withdrawMyAiConsent,
   sendAccountDeletionCode,
   deleteMyAccount,
+  deleteMyUnderageAccount,
 } from "../controllers/user";
 
 const router: Router = Router();
@@ -66,7 +68,7 @@ router.post(
 
 /**
  * POST /me/body-metrics
- * Save height and weight (new row only when changed)
+ * Save height, weight or both (new row only when changed)
  */
 router.post(
   "/me/body-metrics",
@@ -112,6 +114,18 @@ router.post(
   accountDeletionRateLimiter,
   validateSchema(z.object({ body: deleteAccountSchema })),
   deleteMyAccount,
+);
+
+/**
+ * POST /me/deletion/underage
+ * Delete a new account without a code, for a person below the minimum age
+ */
+router.post(
+  "/me/deletion/underage",
+  authenticateToken,
+  accountDeletionRateLimiter,
+  validateSchema(z.object({ body: deleteUnderageAccountSchema })),
+  deleteMyUnderageAccount,
 );
 
 export default router;

@@ -29,8 +29,9 @@ Imports go one way: `logic` → `schemas` → `constants`. A one-line guard stay
 | File                | Covers                                                                                                                      |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `auth`              | Login, register, social sign-in, refresh, logout, email verification and password reset inputs; token and session responses |
-| `user`              | Profile update, goal upsert, account deletion with a code; `UserProfile`                                                    |
-| `bodyMetric`        | Height and weight input and response                                                                                        |
+| `user`              | Profile update, goal upsert, account deletion with a code or below the minimum age; `UserProfile`                           |
+| `birthDate`         | `birthDateSchema`, a `YYYY-MM-DD` date that exists, isn't in the future and isn't over the maximum age. Internal            |
+| `bodyMetric`        | Height and weight input (either one or both) and response; `hasHeightAndWeight`                                             |
 | `exercise`          | `ExerciseSummary`, `ExerciseDetail`, list response                                                                          |
 | `workoutPlan`       | Plan create/update inputs, route params, plan and workout run responses                                                     |
 | `workoutGeneration` | AI plan generation input and preview                                                                                        |
@@ -51,11 +52,13 @@ Imports go one way: `logic` → `schemas` → `constants`. A one-line guard stay
 | `formFeedback`    | `bandFromScore` turns a score into a band; `buildUntrackableAdvice` words the advice for a set that couldn't be scored |
 | `passwordRules`   | `isPasswordRuleMet` checks one rule of a new password, to tick it off while the user types                             |
 | `emailSuggestion` | `getEmailCompletion` suggests the rest of a common email domain while the user types                                   |
+| `age`             | `calculateAge` and `isBelowMinimumAge`, from a birth date and the current time, in UTC                                 |
 | `aiPrerequisites` | `getMissingAiPrerequisites` lists what a user still needs to use generation; `hasCurrentAiConsent`                     |
 | `units`           | Converts and formats heights and weights, and picks the default units for a region                                     |
 
 ### Constants (`src/constants/`)
 
+- `age`: the minimum and maximum age. Internal, not exported from the index.
 - `apiErrors`: the error `code` values clients branch on, and the analysis limit messages.
 - `emailCode`: the length of emailed codes.
 - `emailDomains`: the email domains that `getEmailCompletion` suggests. Internal, not exported from the index.
@@ -67,9 +70,9 @@ Imports go one way: `logic` → `schemas` → `constants`. A one-line guard stay
 
 - **Define once.** Never re-declare a response shape in `apps/native/src/types/` or in the OpenAPI registry.
 - **Stay framework-agnostic.** No React, Express or Node imports, and no `.openapi()` calls. OpenAPI metadata is added in `apps/api/src/openapi/schemas.ts`.
-- **Keep functions pure.** No I/O and no clock reads; callers pass the time in.
+- **Keep functions pure.** No I/O and no clock reads; callers pass the time in. `birthDateSchema` is the one exception: it compares with today's UTC date, because a schema gets only the value.
 - **Dates are strings in responses**, because that is what JSON delivers.
-- **Keep enum arrays in sync with Prisma by hand.** `EXERCISE_TYPES`, `GOAL_TYPES`, `EXPERIENCE_LEVELS`, `PROCESSING_STATUSES`, `ANALYSIS_STAGES` and `ANALYSIS_OUTCOMES` mirror `packages/database/prisma/enums.prisma`. The app can't import `@repo/db`, so change both together.
+- **Keep enum arrays in sync with Prisma by hand.** `EXERCISE_TYPES`, `GOAL_TYPES`, `EXPERIENCE_LEVELS`, `SEXES`, `PROCESSING_STATUSES`, `ANALYSIS_STAGES` and `ANALYSIS_OUTCOMES` mirror `packages/database/prisma/enums.prisma`. The app can't import `@repo/db`, so change both together.
 
 ## Making a change
 

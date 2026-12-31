@@ -6,6 +6,7 @@ import {
   BodyMetricBody,
   AiConsentBody,
   DeleteAccountBody,
+  DeleteUnderageAccountBody,
   SaveBodyMetricResponse,
   AiConsentResponse,
   UserProfileResponse,
@@ -38,6 +39,7 @@ registry.registerPath({
   path: "/users/me",
   tags: ["Users"],
   summary: "Update current user profile",
+  description: "Send `sex: null` to remove a saved answer.",
   security: [bearerAuth],
   request: {
     body: {
@@ -47,7 +49,9 @@ registry.registerPath({
   },
   responses: {
     200: successResponse(UpdateProfileResponse, "Updated user profile"),
-    400: errorResponse("Validation error"),
+    400: errorResponse(
+      "Validation error, or a birth date below the minimum age (BELOW_MINIMUM_AGE); nothing was saved",
+    ),
     401: errorResponse("Unauthorized"),
     404: errorResponse("User not found"),
     409: errorResponse("Username already taken"),
@@ -93,7 +97,9 @@ registry.registerPath({
   method: "post",
   path: "/users/me/body-metrics",
   tags: ["Users"],
-  summary: "Save height and weight for the current user",
+  summary: "Save height, weight or both for the current user",
+  description:
+    "A missing value is copied from the latest record, or stays null when there is none.",
   security: [bearerAuth],
   request: {
     body: {
@@ -186,5 +192,32 @@ registry.registerPath({
     503: errorResponse(
       "Cleanup queue unavailable; nothing was deleted and the code still works",
     ),
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/users/me/deletion/underage",
+  tags: ["Users"],
+  summary: "Permanently delete a new account of a person below the minimum age",
+  description:
+    "Needs no code, but works only for an account less than 24 hours old that never saved a birth date. The date isn't stored.",
+  security: [bearerAuth],
+  request: {
+    body: {
+      required: true,
+      content: { "application/json": { schema: DeleteUnderageAccountBody } },
+    },
+  },
+  responses: {
+    204: { description: "Account deleted" },
+    400: errorResponse("Validation error"),
+    401: errorResponse("Unauthorized"),
+    403: errorResponse(
+      "Nothing was deleted: delete the account with a code instead (ACCOUNT_DELETION_CODE_REQUIRED), or the email isn't verified (EMAIL_NOT_VERIFIED)",
+    ),
+    429: errorResponse("Too many attempts"),
+    500: errorResponse("Internal server error"),
+    503: errorResponse("Cleanup queue unavailable; nothing was deleted"),
   },
 });

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import {
   bodyMetricInputSchema,
+  type BodyMetric,
   type BodyMetricInput,
   cmToFeetInches,
   feetInchesToCm,
@@ -15,11 +16,22 @@ type WeightFields = Record<"weightKg" | "weightLb", string>;
 
 export type BodyMetricsField = keyof HeightFields | keyof WeightFields;
 
-type InitialMetrics = { heightCm: number; weightKg: number } | null;
+type InitialMetrics = Pick<BodyMetric, "heightCm" | "weightKg"> | null;
 
 export type BodyMetricsValidation =
   | { isValid: true; data: BodyMetricInput }
   | { isValid: false; message: string };
+
+/** Null data means that there is nothing new to save. */
+export type BodyMetricsEditValidation =
+  | { isValid: true; data: BodyMetricInput | null }
+  | { isValid: false; message: string };
+
+const RANGE_MESSAGE =
+  "Height must be 100-250 cm (3'4\"-8'2\") and weight 30-300 kg (66-661 lb)";
+
+const hasText = (fields: Record<string, string>): boolean =>
+  Object.values(fields).some((text) => text.trim() !== "");
 
 const parseNumber = (text: string): number | null => {
   if (text.trim() === "") return null;
@@ -104,10 +116,9 @@ export const useBodyMetricsForm = (initial: InitialMetrics) => {
     }
   };
 
-  const isEmpty = heightCm === null && weightKg === null;
-
+  /** For forms that need both values. */
   const validate = (): BodyMetricsValidation => {
-    if (isEmpty) {
+    if (heightCm === null && weightKg === null) {
       return { isValid: false, message: "Enter your height and weight" };
     }
     if (heightCm === null || weightKg === null) {
@@ -115,26 +126,55 @@ export const useBodyMetricsForm = (initial: InitialMetrics) => {
     }
     const parsed = bodyMetricInputSchema.safeParse({ heightCm, weightKg });
     if (!parsed.success) {
-      return {
-        isValid: false,
-        message:
-          "Height must be 100-250 cm (3'4\"-8'2\") and weight 30-300 kg (66-661 lb)",
-      };
+      return { isValid: false, message: RANGE_MESSAGE };
     }
     return { isValid: true, data: parsed.data };
   };
 
-  const isChangedFrom = (base: InitialMetrics): boolean => {
-    if (!base) return !isEmpty;
-    return heightCm !== base.heightCm || weightKg !== base.weightKg;
+  /**
+   * For editing, where one value is enough. The API can't clear a saved value,
+   * so emptying its field is an error.
+   */
+  const validateEdit = (saved: InitialMetrics): BodyMetricsEditValidation => {
+    const savedHeightCm = saved?.heightCm ?? null;
+    const savedWeightKg = saved?.weightKg ?? null;
+
+    if (
+      (heightCm === null && hasText(heightFields)) ||
+      (weightKg === null && hasText(weightFields))
+    ) {
+      return { isValid: false, message: RANGE_MESSAGE };
+    }
+    if (heightCm === null && savedHeightCm !== null) {
+      return {
+        isValid: false,
+        message: "Your height can't be removed. Enter a new one.",
+      };
+    }
+    if (weightKg === null && savedWeightKg !== null) {
+      return {
+        isValid: false,
+        message: "Your weight can't be removed. Enter a new one.",
+      };
+    }
+    if (heightCm === savedHeightCm && weightKg === savedWeightKg) {
+      return { isValid: true, data: null };
+    }
+
+    const parsed = bodyMetricInputSchema.safeParse({
+      ...(heightCm !== null && { heightCm }),
+      ...(weightKg !== null && { weightKg }),
+    });
+    return parsed.success
+      ? { isValid: true, data: parsed.data }
+      : { isValid: false, message: RANGE_MESSAGE };
   };
 
   return {
     fields: { ...heightFields, ...weightFields },
-    isEmpty,
     setField,
     validate,
-    isChangedFrom,
+    validateEdit,
   };
 };
 

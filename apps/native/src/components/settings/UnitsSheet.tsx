@@ -52,14 +52,14 @@ const UnitsSheet: React.FC<UnitsSheetProps> = ({
 }) => {
   const { heightUnit, weightUnit, chooseHeightUnit, chooseWeightUnit } =
     useUnits();
+  const heightCm = bodyMetric?.heightCm ?? null;
+  const weightKg = bodyMetric?.weightKg ?? null;
 
   return (
     <BottomSheet isOpen={isOpen} onClose={onClose} title="Units">
       <UnitSetting
         title="Height"
-        example={
-          bodyMetric ? formatHeight(bodyMetric.heightCm, heightUnit) : null
-        }
+        example={heightCm === null ? null : formatHeight(heightCm, heightUnit)}
       >
         <SegmentedControl
           label="Height"
@@ -70,9 +70,7 @@ const UnitsSheet: React.FC<UnitsSheetProps> = ({
       </UnitSetting>
       <UnitSetting
         title="Weight"
-        example={
-          bodyMetric ? formatWeight(bodyMetric.weightKg, weightUnit) : null
-        }
+        example={weightKg === null ? null : formatWeight(weightKg, weightUnit)}
       >
         <SegmentedControl
           label="Weight"

@@ -25,6 +25,8 @@ const ProfileScreen: React.FC = () => {
   const { data: user, isLoading, error } = useProfile();
   const { heightUnit, weightUnit } = useUnits();
   const activeGoal = user?.goals?.[0] ?? null;
+  const heightCm = user?.bodyMetric?.heightCm ?? null;
+  const weightKg = user?.bodyMetric?.weightKg ?? null;
 
   return (
     <SafeAreaView
@@ -85,9 +87,9 @@ const ProfileScreen: React.FC = () => {
                 style={[styles.badge, { backgroundColor: colors.background }]}
               >
                 <Text style={[styles.badgeText, { color: colors.text }]}>
-                  {user.bodyMetric
-                    ? formatHeight(user.bodyMetric.heightCm, heightUnit)
-                    : "Not set"}
+                  {heightCm === null
+                    ? "Not set"
+                    : formatHeight(heightCm, heightUnit)}
                 </Text>
               </View>
             </View>
@@ -100,9 +102,9 @@ const ProfileScreen: React.FC = () => {
                 style={[styles.badge, { backgroundColor: colors.background }]}
               >
                 <Text style={[styles.badgeText, { color: colors.text }]}>
-                  {user.bodyMetric
-                    ? formatWeight(user.bodyMetric.weightKg, weightUnit)
-                    : "Not set"}
+                  {weightKg === null
+                    ? "Not set"
+                    : formatWeight(weightKg, weightUnit)}
                 </Text>
               </View>
             </View>

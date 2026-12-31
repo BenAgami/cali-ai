@@ -1,5 +1,6 @@
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
+import { API_ERROR_CODES } from "@repo/common";
 import { getPrismaClient } from "@repo/db";
 
 import { ConflictError, NotFoundError } from "../../../src/errors";
@@ -183,6 +184,37 @@ describe("UserService.updateProfile", () => {
     await userService.updateProfile("uuid-1", input as never);
 
     expect(patchData()).toEqual(expected);
+  });
+
+  it.for([["MALE"], [null]] as const)("saves sex %s", async ([sex]) => {
+    await userService.updateProfile("uuid-1", { sex });
+
+    expect(patchData()).toEqual({ sex });
+  });
+
+  it("saves the birth date as midnight UTC and returns it as a date", async () => {
+    const birthDate = new Date("1998-04-23T00:00:00.000Z");
+    prisma.user.update.mockResolvedValue({ uuid: "uuid-1", birthDate });
+
+    const result = await userService.updateProfile("uuid-1", {
+      birthDate: "1998-04-23",
+    });
+
+    expect(patchData()).toEqual({ birthDate });
+    expect(result.birthDate).toBe("1998-04-23");
+  });
+
+  it("saves nothing below the minimum age, and names neither age nor date", async () => {
+    vi.useFakeTimers({ now: new Date("2026-06-14T12:00:00.000Z") });
+
+    const error: unknown = await userService
+      .updateProfile("uuid-1", { username: "newname", birthDate: "2010-06-15" })
+      .catch((err: unknown) => err);
+    vi.useRealTimers();
+
+    expect(error).toMatchObject({ code: API_ERROR_CODES.BELOW_MINIMUM_AGE });
+    expect((error as Error).message).not.toMatch(/\d/);
+    expect(prisma.user.update).not.toHaveBeenCalled();
   });
 
   it("converts a unique constraint violation into a ConflictError", async () => {

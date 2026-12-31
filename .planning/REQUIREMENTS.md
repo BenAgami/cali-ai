@@ -22,7 +22,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **PROF-03**: User can set fitness level (beginner / intermediate / advanced)
 - [x] **PROF-04**: User can set a primary goal (e.g. "build strength", "learn handstand", "lose weight")
 - [x] **PROF-05**: User can view and edit their profile
-- [x] **PROF-06**: User must provide their height (cm) and weight (kg), both together, before using any AI feature (workout generation or form analysis); they can update them later, and each submission is kept as a new `body_metrics` entry (the latest is the current value)
+- [x] **PROF-06**: User must provide both their height (cm) and weight (kg) before using AI workout generation; they can save them separately and update them later, and each submission is kept as a new `body_metrics` entry (the latest is the current value)
 - [x] **PROF-07**: The latest height and weight are included in the LLM context for workout generation. Form feedback is composed from templates on our servers and sends nothing to the LLM provider (changed 2026-11-23). The privacy notice states which profile data is sent to the LLM provider
 
 ### Workout Builder

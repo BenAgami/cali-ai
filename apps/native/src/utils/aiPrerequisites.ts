@@ -1,5 +1,6 @@
 import {
   getMissingAiPrerequisites,
+  hasHeightAndWeight,
   type AiPrerequisiteCode,
   type UserProfile,
 } from "@repo/common";
@@ -12,7 +13,7 @@ export const getMissingProfilePrerequisites = (
     ? getMissingAiPrerequisites({
         experienceLevel: profile.experienceLevel,
         hasActiveGoal: profile.goals.length > 0,
-        hasBodyMetric: profile.bodyMetric !== null,
+        hasHeightAndWeight: hasHeightAndWeight(profile.bodyMetric),
         aiConsentVersion: profile.aiConsentVersion,
       })
     : [];

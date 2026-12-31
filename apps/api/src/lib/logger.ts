@@ -24,6 +24,8 @@ const REDACT_PATHS = [
   "*.nonce",
   "apiKey",
   "*.apiKey",
+  "birthDate",
+  "*.birthDate",
   "code",
   "variables.code",
   "*.variables.code",
