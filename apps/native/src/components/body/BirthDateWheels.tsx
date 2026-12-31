@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import {
@@ -30,14 +30,22 @@ const BirthDateWheels: React.FC<BirthDateWheelsProps> = ({
   const { tokens } = useTheme();
   const [years] = useState(() => getBirthYearRange(new Date()));
   const parts = toBirthDateParts(value);
-  const [pickedDay, setPickedDay] = useState(parts.day);
+  const pickedDay = useRef(parts.day);
+  // Two wheels can report before the next render, and both picks must count.
+  const latestDate = useRef(value);
+
+  useLayoutEffect(() => {
+    latestDate.current = value;
+  }, [value]);
 
   const change = (changed: Partial<BirthDateParts>) => {
+    const latest = toBirthDateParts(latestDate.current);
     // Going from 31 January past February to March gives the 31st back.
     const isPickedDayShown =
-      toBirthDate({ ...parts, day: pickedDay }) === value;
-    const day = isPickedDayShown ? pickedDay : parts.day;
-    onChange(toBirthDate({ ...parts, day, ...changed }));
+      toBirthDate({ ...latest, day: pickedDay.current }) === latestDate.current;
+    const day = isPickedDayShown ? pickedDay.current : latest.day;
+    latestDate.current = toBirthDate({ ...latest, day, ...changed });
+    onChange(latestDate.current);
   };
 
   return (
@@ -53,8 +61,8 @@ const BirthDateWheels: React.FC<BirthDateWheelsProps> = ({
           min={1}
           max={getDaysInMonth(parts.year, parts.month)}
           onChange={(day) => {
-            setPickedDay(day);
             change({ day });
+            pickedDay.current = day;
           }}
         />
       </View>
