@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from "react";
 
 import {
   bodyMetricInputSchema,
-  type BodyMetric,
   type BodyMetricInput,
+  type BodyMetricValues,
   cmToFeetInches,
   feetInchesToCm,
+  getBodyMetricEdit,
   kgToLb,
   lbToKg,
   roundToTenth,
@@ -15,8 +16,6 @@ type HeightFields = Record<"heightCm" | "heightFt" | "heightIn", string>;
 type WeightFields = Record<"weightKg" | "weightLb", string>;
 
 export type BodyMetricsField = keyof HeightFields | keyof WeightFields;
-
-type InitialMetrics = Pick<BodyMetric, "heightCm" | "weightKg"> | null;
 
 export type BodyMetricsValidation =
   | { isValid: true; data: BodyMetricInput }
@@ -70,16 +69,16 @@ const parseFeetInches = (fields: HeightFields): number | null => {
  * Keeps each value in cm or kg beside its text in every unit. Typing in one
  * unit fills in the other, so changing units never changes the value.
  */
-export const useBodyMetricsForm = (initial: InitialMetrics) => {
+export const useBodyMetricsForm = (initial: BodyMetricValues | null) => {
   const [heightCm, setHeightCm] = useState<number | null>(null);
   const [weightKg, setWeightKg] = useState<number | null>(null);
   const [heightFields, setHeightFields] = useState(() => toHeightFields(null));
   const [weightFields, setWeightFields] = useState(() => toWeightFields(null));
-  const seededRef = useRef(false);
+  const seededRef = useRef<BodyMetricValues | null>(null);
 
   useEffect(() => {
     if (!initial || seededRef.current) return;
-    seededRef.current = true;
+    seededRef.current = initial;
     setHeightCm(initial.heightCm);
     setWeightKg(initial.weightKg);
     setHeightFields(toHeightFields(initial.heightCm));
@@ -135,36 +134,25 @@ export const useBodyMetricsForm = (initial: InitialMetrics) => {
    * For editing, where one value is enough. The API can't clear a saved value,
    * so emptying its field is an error.
    */
-  const validateEdit = (saved: InitialMetrics): BodyMetricsEditValidation => {
-    const savedHeightCm = saved?.heightCm ?? null;
-    const savedWeightKg = saved?.weightKg ?? null;
-
+  const validateEdit = (): BodyMetricsEditValidation => {
     if (
       (heightCm === null && hasText(heightFields)) ||
       (weightKg === null && hasText(weightFields))
     ) {
       return { isValid: false, message: RANGE_MESSAGE };
     }
-    if (heightCm === null && savedHeightCm !== null) {
+
+    const edit = getBodyMetricEdit(seededRef.current, { heightCm, weightKg });
+    if (edit.kind === "UNCHANGED") return { isValid: true, data: null };
+    if (edit.kind === "REMOVED") {
+      const name = edit.field === "heightCm" ? "height" : "weight";
       return {
         isValid: false,
-        message: "Your height can't be removed. Enter a new one.",
+        message: `Your ${name} can't be removed. Enter a new one.`,
       };
-    }
-    if (weightKg === null && savedWeightKg !== null) {
-      return {
-        isValid: false,
-        message: "Your weight can't be removed. Enter a new one.",
-      };
-    }
-    if (heightCm === savedHeightCm && weightKg === savedWeightKg) {
-      return { isValid: true, data: null };
     }
 
-    const parsed = bodyMetricInputSchema.safeParse({
-      ...(heightCm !== null && { heightCm }),
-      ...(weightKg !== null && { weightKg }),
-    });
+    const parsed = bodyMetricInputSchema.safeParse(edit.changes);
     return parsed.success
       ? { isValid: true, data: parsed.data }
       : { isValid: false, message: RANGE_MESSAGE };

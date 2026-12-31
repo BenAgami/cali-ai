@@ -190,7 +190,7 @@ export const useProfileEdit = () => {
       return;
     }
     setUsernameError(null);
-    const validated = bodyMetricsForm.validateEdit(initialBodyMetric);
+    const validated = bodyMetricsForm.validateEdit();
     if (!validated.isValid) {
       setBodyMetricsError(validated.message);
       return;
