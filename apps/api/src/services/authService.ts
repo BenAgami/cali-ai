@@ -17,7 +17,7 @@ import { normalizeString } from "../utils/normalizeString";
 
 import emailVerificationService from "./emailVerificationService";
 import refreshTokenService from "./refreshTokenService";
-import sessionService from "./sessionService";
+import sessionService, { SESSION_USER_SELECT } from "./sessionService";
 
 const createEmailTakenError = () =>
   new ConflictError(
@@ -61,17 +61,7 @@ class AuthService {
           fullName: name,
           username,
         },
-        select: {
-          id: true,
-          uuid: true,
-          email: true,
-          fullName: true,
-          username: true,
-          createdAt: true,
-          role: true,
-          emailVerifiedAt: true,
-          sessionVersion: true,
-        },
+        select: SESSION_USER_SELECT,
       });
 
       await emailVerificationService.trySendCode(user.id);
@@ -93,6 +83,7 @@ class AuthService {
 
     const user = await this.prisma.user.findUnique({
       where: { email: normalizedEmail },
+      select: { ...SESSION_USER_SELECT, passwordHash: true },
     });
 
     if (!user?.passwordHash) {

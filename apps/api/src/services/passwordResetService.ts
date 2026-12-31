@@ -16,7 +16,7 @@ import { toError } from "../utils/toError";
 
 import emailCodeService, { createInvalidCodeError } from "./emailCodeService";
 import refreshTokenService from "./refreshTokenService";
-import sessionService from "./sessionService";
+import sessionService, { SESSION_USER_SELECT } from "./sessionService";
 
 const PURPOSE = "PASSWORD_RESET";
 
@@ -109,7 +109,7 @@ export class PasswordResetService {
 
       const user = await tx.user.findUniqueOrThrow({
         where: { id: account.id },
-        omit: { passwordHash: true },
+        select: SESSION_USER_SELECT,
       });
       return sessionService.createSession(user, tx);
     });

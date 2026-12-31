@@ -17,7 +17,7 @@ import emailCodeService, {
   createInvalidCodeError,
   type IssueCodeOptions,
 } from "./emailCodeService";
-import sessionService from "./sessionService";
+import sessionService, { SESSION_USER_SELECT } from "./sessionService";
 
 const PURPOSE = "EMAIL_VERIFICATION";
 const UNVERIFIED_ACCOUNT_LIFETIME_MS = ms("7d");
@@ -73,7 +73,7 @@ export class EmailVerificationService {
 
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id },
-      omit: { passwordHash: true },
+      select: SESSION_USER_SELECT,
     });
     return sessionService.createSession({ ...user, sessionVersion });
   }
