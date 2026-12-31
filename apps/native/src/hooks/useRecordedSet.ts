@@ -51,7 +51,6 @@ type Stage =
 
 export type RecordedSetPhase = Stage | "permission";
 
-const AUTO_START_COUNTDOWN_SECS = 5;
 const AUTO_STOP_SEC = 175;
 const RECORDING_TARGET_FPS = 15;
 
@@ -178,7 +177,8 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
     onSubmitted,
   } = params;
   const { track } = useAnalysisTracker();
-  const { voice } = useWorkoutSettings();
+  const { voice, countdown } = useWorkoutSettings();
+  const countdownSecs = Number(countdown);
   const { hasPermission, requestPermission } = useCameraPermission();
   const [cameraPosition, setCameraPosition] = useState<CameraPosition>("front");
   const device = useCameraDevice(cameraPosition);
@@ -188,9 +188,8 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
 
   const [stage, setStage] = useState<Stage>("setup");
   const [setupResult, setSetupResult] = useState<SetupCheckResult>(NOT_READY);
-  const [countdownSecondsLeft, setCountdownSecondsLeft] = useState(
-    AUTO_START_COUNTDOWN_SECS,
-  );
+  const [countdownSecondsLeft, setCountdownSecondsLeft] =
+    useState(countdownSecs);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [uploadErrorCode, setUploadErrorCode] =
     useState<UploadErrorCode | null>(null);
@@ -297,12 +296,12 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
 
   useEffect(() => {
     if (phase === "setup" && isPlacementReady) {
-      setCountdownSecondsLeft(AUTO_START_COUNTDOWN_SECS);
+      setCountdownSecondsLeft(countdownSecs);
       setStage("countdown");
     } else if (phase === "countdown" && !isPlacementReady) {
       setStage("setup");
     }
-  }, [phase, isPlacementReady]);
+  }, [phase, isPlacementReady, countdownSecs]);
 
   useEffect(() => {
     if (phase !== "countdown") return;
