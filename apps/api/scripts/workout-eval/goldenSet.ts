@@ -1,4 +1,4 @@
-import type { ExerciseSummary, GoalType } from "@repo/common";
+import type { ExerciseSummary, GoalType, Sex } from "@repo/common";
 
 export const EVAL_CATALOG: ExerciseSummary[] = [
   { id: 1, code: "push_up", displayName: "Push Up", exerciseType: "DYNAMIC" },
@@ -39,3 +39,20 @@ export const EVAL_PROFILE: {
   heightCm: 175,
   weightKg: 72,
 };
+
+export type EvalPerson = { age: number | null; sex: Sex | null };
+
+/** Every goal runs with this one, so its numbers compare with older prompts. */
+export const EVAL_NO_ANSWERS: EvalPerson = { age: null, sex: null };
+
+/** These run with one goal only, to keep the number of paid calls down. */
+export const EVAL_PEOPLE_GOAL = "Build upper-body strength";
+
+export const EVAL_AGES = [16, 30, 55, 70] as const;
+
+/** Each age with every possible answer. */
+export const EVAL_PEOPLE: EvalPerson[] = EVAL_AGES.flatMap((age) => [
+  { age, sex: "MALE" as const },
+  { age, sex: "FEMALE" as const },
+  { age, sex: null },
+]);

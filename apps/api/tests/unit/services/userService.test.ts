@@ -1,6 +1,6 @@
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
-import { API_ERROR_CODES } from "@repo/common";
+import { AI_CONSENT_VERSION, API_ERROR_CODES } from "@repo/common";
 import { getPrismaClient } from "@repo/db";
 
 import { ConflictError, NotFoundError } from "../../../src/errors";
@@ -243,13 +243,15 @@ describe("UserService.recordAiConsent", () => {
     vi.setSystemTime(new Date("2026-11-08T10:00:00.000Z"));
     prisma.user.update.mockResolvedValue({});
 
-    await userService.recordAiConsent("uuid-1", { version: "2026-11-08" });
+    await userService.recordAiConsent("uuid-1", {
+      version: AI_CONSENT_VERSION,
+    });
 
     expect(prisma.user.update).toHaveBeenCalledWith({
       where: { uuid: "uuid-1" },
       data: {
         aiConsentAt: new Date("2026-11-08T10:00:00.000Z"),
-        aiConsentVersion: "2026-11-08",
+        aiConsentVersion: AI_CONSENT_VERSION,
       },
       select: { aiConsentAt: true, aiConsentVersion: true },
     });

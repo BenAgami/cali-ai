@@ -11,6 +11,8 @@ const makeInput = (
   goal: { goalType: "SKILL", title: "Do a muscle-up" },
   heightCm: 180,
   weightKg: 75,
+  age: null,
+  sex: null,
   goalText: "SECRET-GOAL-TEXT build upper body strength",
   catalog: [
     { code: "push-up", displayName: "Push-up", exerciseType: "DYNAMIC" },
@@ -21,7 +23,7 @@ const makeInput = (
 
 describe("buildWorkoutPlanPrompt", () => {
   it("exposes the prompt version", () => {
-    expect(WORKOUT_PLAN_PROMPT_VERSION).toBe("workout-plan-v1");
+    expect(WORKOUT_PLAN_PROMPT_VERSION).toBe("workout-plan-v2");
   });
 
   it("lists every catalog entry in the system prompt", () => {
@@ -70,5 +72,29 @@ describe("buildWorkoutPlanPrompt", () => {
     expect(withIssues.user).toContain("- Unknown exercise code: handstand");
     expect(without.user).not.toContain("Your previous plan was rejected");
     expect(empty.user).not.toContain("Your previous plan was rejected");
+  });
+
+  it("sends the age and sex when they are saved", () => {
+    const { system, user } = buildWorkoutPlanPrompt(
+      makeInput({ age: 34, sex: "FEMALE" }),
+    );
+
+    expect(user).toContain("Age: 34");
+    expect(user).toContain("Sex: FEMALE");
+    expect(system).toContain(
+      "Decide yourself how the user's age should affect volume and rest",
+    );
+    expect(system).toContain("Sex only lightly adjusts volume");
+    expect(system).toContain("never overrides the experience level");
+  });
+
+  it.each([
+    ["age", makeInput({ sex: "MALE" }), /\bage\b/i],
+    ["sex", makeInput({ age: 70 }), /\bsex\b/i],
+  ])("never mentions a missing %s", (_label, input, word) => {
+    const { system, user } = buildWorkoutPlanPrompt(input);
+
+    expect(system).not.toMatch(word);
+    expect(user).not.toMatch(word);
   });
 });

@@ -1,5 +1,11 @@
-import { getPrismaClient, type ExperienceLevel, type GoalType } from "@repo/db";
 import {
+  getPrismaClient,
+  type ExperienceLevel,
+  type GoalType,
+  type Sex,
+} from "@repo/db";
+import {
+  calculateAge,
   getMissingAiPrerequisites,
   hasCurrentAiConsent,
   hasHeightAndWeight,
@@ -7,6 +13,7 @@ import {
 } from "@repo/common";
 
 import { NotFoundError, PreconditionRequiredError } from "../errors";
+import { toCalendarDate } from "../utils/calendarDate";
 
 import bodyMetricService from "./bodyMetricService";
 
@@ -16,6 +23,9 @@ export type AiUserContext = {
   goal: { goalType: GoalType; title: string };
   heightCm: number;
   weightKg: number;
+  /** Never the birth date, which must not reach the AI provider. */
+  age: number | null;
+  sex: Sex | null;
 };
 
 const MESSAGES: Record<AiPrerequisiteCode, string> = {
@@ -38,6 +48,8 @@ export class AiPrerequisitesService {
       where: { id: userId },
       select: {
         experienceLevel: true,
+        birthDate: true,
+        sex: true,
         aiConsentVersion: true,
         goals: {
           where: { status: "ACTIVE" },
@@ -73,6 +85,10 @@ export class AiPrerequisitesService {
       goal: { goalType: goal.goalType, title: goal.title },
       heightCm: bodyMetric.heightCm,
       weightKg: bodyMetric.weightKg,
+      age:
+        user.birthDate &&
+        calculateAge(toCalendarDate(user.birthDate), new Date()),
+      sex: user.sex,
     };
   }
 

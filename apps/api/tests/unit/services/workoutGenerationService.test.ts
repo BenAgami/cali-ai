@@ -12,6 +12,7 @@ import {
   LlmError,
   type WorkoutPlanResult,
 } from "../../../src/lib/llm";
+import { WORKOUT_PLAN_PROMPT_VERSION } from "../../../src/prompts/workoutPlanPrompt";
 import aiPrerequisitesService from "../../../src/services/aiPrerequisitesService";
 import {
   createFakeLlmProvider,
@@ -128,6 +129,8 @@ beforeEach(() => {
     goal: { goalType: "STRENGTH", title: "Get strong" },
     heightCm: 180,
     weightKg: 80,
+    age: 70,
+    sex: "MALE",
   });
   service = new WorkoutGenerationService();
 });
@@ -176,7 +179,7 @@ describe("WorkoutGenerationService.generate preconditions", () => {
       data: {
         userId: USER_ID,
         goalText: "get stronger",
-        promptVersion: "workout-plan-v1",
+        promptVersion: WORKOUT_PLAN_PROMPT_VERSION,
       },
       select: { id: true },
     });
@@ -254,7 +257,7 @@ describe("WorkoutGenerationService.generate ladder", () => {
       data: {
         userId: USER_ID,
         goalText: "get stronger",
-        promptVersion: "workout-plan-v1",
+        promptVersion: WORKOUT_PLAN_PROMPT_VERSION,
       },
       select: { id: true },
     });
@@ -275,6 +278,17 @@ describe("WorkoutGenerationService.generate ladder", () => {
     });
     expect(preview.exercises.map((e) => e.exerciseId)).toEqual([1, 2, 4]);
     expect(preview.exercises[0].exercise).toEqual(catalogRows[0]);
+  });
+
+  it("sends the age and sex on every attempt", async () => {
+    const provider = useProvider([badPlan(), goodPlan()]);
+
+    await generate();
+
+    for (const call of [0, 1]) {
+      expect(requestAt(provider, call).user).toContain("Age: 70");
+      expect(requestAt(provider, call).user).toContain("Sex: MALE");
+    }
   });
 
   it("retries on the primary model with validation feedback after an unknown code", async () => {
