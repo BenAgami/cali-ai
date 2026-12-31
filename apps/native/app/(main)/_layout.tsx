@@ -74,6 +74,10 @@ const MainLayout: React.FC = () => {
           name="dev-pipeline-check"
           options={{ headerShown: true, title: "Pipeline check" }}
         />
+        <Stack.Screen
+          name="dev-body-pickers"
+          options={{ headerShown: true, title: "Body pickers" }}
+        />
       </Stack>
       <AnalysisToast />
     </AnalysisTrackerProvider>
