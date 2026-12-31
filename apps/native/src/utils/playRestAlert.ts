@@ -15,6 +15,8 @@ import {
 
 /** A timer this late was paused in the background: the notification alerted. */
 const MAX_DELAY_MS = 500;
+/** The long beep takes 700 ms. Any later, the sound was interrupted. */
+const MAX_SOUND_TAIL_MS = 1500;
 
 type StopAlert = () => void;
 
@@ -31,9 +33,11 @@ const playSoundAt = (restEndsAt: number): StopAlert => {
   const startsAt = Math.max(Date.now(), soundStartsAt);
   let player: AudioPlayer | null = createAudioPlayer(restEndSound);
   let hasStarted = false;
+  let releaseTimer: ReturnType<typeof setTimeout> | undefined;
 
   const release = () => {
     clearTimeout(timer);
+    clearTimeout(releaseTimer);
     backgroundListener.remove();
     // Pausing first gives other apps their volume back.
     player?.pause();
@@ -54,6 +58,7 @@ const playSoundAt = (restEndsAt: number): StopAlert => {
       player?.play();
     } catch (e) {
       console.warn("[playRestAlert] Failed to play the sound", e);
+      release();
     }
   };
 
@@ -71,6 +76,11 @@ const playSoundAt = (restEndsAt: number): StopAlert => {
   });
   const timer = runWhileOpen(startsAt, () => {
     hasStarted = true;
+    // Another app can pause the sound, which would then resume mid-set.
+    releaseTimer = setTimeout(
+      release,
+      restEndsAt + MAX_SOUND_TAIL_MS - Date.now(),
+    );
     void play();
   });
 
