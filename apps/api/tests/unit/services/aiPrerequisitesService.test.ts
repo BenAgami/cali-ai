@@ -24,7 +24,7 @@ let service: InstanceType<typeof AiPrerequisitesService>;
 
 const completeUser = {
   experienceLevel: "BEGINNER",
-  birthDate: null,
+  birthDate: new Date("1996-06-15T00:00:00.000Z"),
   sex: null,
   aiConsentVersion: AI_CONSENT_VERSION,
   goals: [{ goalType: "STRENGTH", title: "10 pull-ups" }],
@@ -68,6 +68,12 @@ describe("AiPrerequisitesService.assertAiPrerequisites", () => {
       metric,
       "PROFILE_INCOMPLETE",
     ],
+    [
+      "no birth date",
+      { ...completeUser, birthDate: null },
+      metric,
+      "BIRTH_DATE_REQUIRED",
+    ],
     ["no body metric", completeUser, null, "BODY_METRICS_REQUIRED"],
     [
       "only a height",
@@ -97,7 +103,9 @@ describe("AiPrerequisitesService.assertAiPrerequisites", () => {
     });
   });
 
-  it("returns the AI user context when everything is present", async () => {
+  it("returns the AI user context without a skipped sex", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-01T00:00:00.000Z"));
     prisma.user.findUnique.mockResolvedValue(completeUser);
 
     await expect(service.assertAiPrerequisites(7)).resolves.toEqual({
@@ -106,7 +114,7 @@ describe("AiPrerequisitesService.assertAiPrerequisites", () => {
       goal: { goalType: "STRENGTH", title: "10 pull-ups" },
       heightCm: 180,
       weightKg: 75,
-      age: null,
+      age: 30,
       sex: null,
     });
   });
@@ -121,7 +129,6 @@ describe("AiPrerequisitesService.assertAiPrerequisites", () => {
       vi.setSystemTime(new Date(now));
       prisma.user.findUnique.mockResolvedValue({
         ...completeUser,
-        birthDate: new Date("1996-06-15T00:00:00.000Z"),
         sex: "FEMALE",
       });
 
