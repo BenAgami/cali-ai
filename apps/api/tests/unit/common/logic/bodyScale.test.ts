@@ -109,6 +109,7 @@ describe("parseBodyValue", () => {
     ["ft", "5 10", 70],
     ["ft", "5.10", 70],
     ["ft", "5'1\"", 61],
+    ["ft", "5.11", 71],
     ["ft", "6", 72],
   ] as const)("reads %s %j", ([unit, text, expected]) => {
     expect(parseBodyValue(text, unit)).toBe(expected);
@@ -119,6 +120,8 @@ describe("parseBodyValue", () => {
     ["kg", "."],
     ["ft", "″"],
     ["ft", "510"],
+    ["ft", "5.12"],
+    ["ft", "5.25"],
   ] as const)("doesn't guess what %s %j means", ([unit, text]) => {
     expect(parseBodyValue(text, unit)).toBeNull();
   });

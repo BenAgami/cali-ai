@@ -28,6 +28,7 @@ export type BodyScale = {
 const INCHES_PER_CM = 1 / feetInchesToCm(0, 1);
 const LB_PER_KG = kgToLb(1);
 const MAX_TYPED_FEET = 9;
+const MAX_TYPED_INCHES = 11;
 
 const toScale = (
   limits: { min: number; max: number },
@@ -101,7 +102,9 @@ export const parseBodyValue = (text: string, unit: BodyUnit): number | null => {
   if (unit === "ft") {
     // Anything between two numbers separates them: 5′10″, 5 10 and 5.10.
     const [feet, inches = 0] = (text.match(/\d+/g) ?? []).map(Number);
-    return feet === undefined || feet > MAX_TYPED_FEET
+    return feet === undefined ||
+      feet > MAX_TYPED_FEET ||
+      inches > MAX_TYPED_INCHES
       ? null
       : feet * 12 + inches;
   }
