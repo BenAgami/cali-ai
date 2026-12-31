@@ -35,7 +35,7 @@ const HeightStage: React.FC<HeightStageProps> = ({
 }) => {
   const { tokens } = useTheme();
   const { top, height, crownY, lineStartX } = placeRuler(sex, stage);
-  // Also covers the line of the ruler, so there is no seam between the two.
+  // One line over the ruler too, so there is no seam.
   const lineWidth = stage.width - lineStartX + LINE_HEIGHT / 2;
   const line = `M${LINE_HEIGHT / 2} ${LINE_HEIGHT / 2}H${lineWidth}`;
 
@@ -52,6 +52,7 @@ const HeightStage: React.FC<HeightStageProps> = ({
           onChange={onChange}
           height={height}
           pointerY={crownY - top}
+          isPointerHidden
         />
       </View>
       <View
