@@ -1,4 +1,4 @@
-import { AppState, Vibration } from "react-native";
+import { AppState, Platform, Vibration } from "react-native";
 import {
   type AudioPlayer,
   createAudioPlayer,
@@ -18,6 +18,9 @@ const MAX_DELAY_MS = 500;
 /** The long beep takes 700 ms. Any later, the sound was interrupted. */
 const MAX_SOUND_TAIL_MS = 1500;
 
+/** `expo-audio` gives other apps their volume back 100 ms after a pause. */
+const RESTORE_AUDIO_MODE_DELAY_MS = 300;
+
 type StopAlert = () => void;
 
 /** Runs `alert` at `startsAt`, unless the app isn't open then. */
@@ -26,6 +29,34 @@ const runWhileOpen = (startsAt: number, alert: () => void) =>
     const isLate = Date.now() - startsAt > MAX_DELAY_MS;
     if (!isLate && AppState.currentState !== "background") alert();
   }, startsAt - Date.now());
+
+let restoreTimer: ReturnType<typeof setTimeout> | undefined;
+
+const lowerOtherApps = async () => {
+  clearTimeout(restoreTimer);
+  // An iPhone lowers other apps only if this also plays in silent mode.
+  await setAudioModeAsync({
+    playsInSilentMode: true,
+    interruptionMode: "duckOthers",
+  });
+};
+
+/**
+ * Back to an iPhone's default. The mode is for the whole app there, so the
+ * spoken cues would also play in silent mode. Too early, and it stops music.
+ */
+const restoreAudioMode = () => {
+  if (Platform.OS !== "ios") return;
+  clearTimeout(restoreTimer);
+  restoreTimer = setTimeout(() => {
+    setAudioModeAsync({
+      playsInSilentMode: false,
+      interruptionMode: "doNotMix",
+    }).catch((e: unknown) => {
+      console.warn("[playRestAlert] Failed to restore the audio mode", e);
+    });
+  }, RESTORE_AUDIO_MODE_DELAY_MS);
+};
 
 const playSoundAt = (restEndsAt: number): StopAlert => {
   const soundStartsAt = restEndsAt - REST_SOUND_LEAD_MS;
@@ -43,15 +74,12 @@ const playSoundAt = (restEndsAt: number): StopAlert => {
     player?.pause();
     player?.release();
     player = null;
+    if (hasStarted) restoreAudioMode();
   };
 
   const play = async () => {
     try {
-      // An iPhone lowers other apps only if this also plays in silent mode.
-      await setAudioModeAsync({
-        playsInSilentMode: true,
-        interruptionMode: "duckOthers",
-      });
+      await lowerOtherApps();
       if (startsAt > soundStartsAt) {
         await player?.seekTo((startsAt - soundStartsAt) / 1000);
       }
