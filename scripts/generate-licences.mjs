@@ -38,6 +38,7 @@ const STANDARD_TEXTS = {
   MIT: "standard-mit.txt",
   "Apache-2.0": "standard-apache-2.0.txt",
   "BSD-3-Clause": "standard-bsd-3-clause.txt",
+  ISC: "standard-isc.txt",
 };
 
 const readText = (path) =>
