@@ -5,16 +5,19 @@ import { StatusBar } from "expo-status-bar";
 import { Entypo, Ionicons } from "@expo/vector-icons";
 
 import { useTheme } from "@src/context/ThemeContext";
+import { REST_ALERT_ID } from "@src/notifications/restAlert";
 
 Notifications.setNotificationHandler({
-  handleNotification: () =>
-    Promise.resolve({
-      shouldShowAlert: true,
-      shouldShowBanner: true,
-      shouldShowList: true,
-      shouldPlaySound: true,
+  handleNotification: ({ request }) => {
+    // The open app plays the rest alert itself.
+    const isShown = request.identifier !== REST_ALERT_ID;
+    return Promise.resolve({
+      shouldShowBanner: isShown,
+      shouldShowList: isShown,
+      shouldPlaySound: isShown,
       shouldSetBadge: false,
-    }),
+    });
+  },
 });
 
 const TabsLayout: React.FC = () => {

@@ -19,6 +19,7 @@ import {
   cancelReminders,
   cancelRemindersOfOtherUsers,
 } from "@src/notifications/reminders";
+import { cancelRestNotification } from "@src/notifications/restAlert";
 import { clearGeneratedPlan } from "@src/state/generatedPlanStore";
 import { clearPickedExercise } from "@src/state/pickedExerciseStore";
 import { clearRecordedSetDone } from "@src/state/recordedSetStore";
@@ -90,6 +91,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
 
       const results = await Promise.allSettled([
         tokenStore.endSession(),
+        cancelRestNotification(),
         shouldCancelReminders ? cancelReminders() : undefined,
       ]);
       for (const result of results) {
