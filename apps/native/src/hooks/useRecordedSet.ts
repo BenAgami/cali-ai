@@ -34,6 +34,7 @@ import {
   type UploadErrorCode,
 } from "@src/constants/recordingMessages";
 import { useAnalysisTracker } from "@src/context/AnalysisTrackerContext";
+import { useWorkoutSettings } from "@src/context/WorkoutSettingsContext";
 import { useCaptureOrientation } from "@src/hooks/useCaptureOrientation";
 import { useSpokenCues } from "@src/hooks/useSpokenCues";
 import { POSE_MODEL_NAME, type CameraPosition } from "@src/pose/types";
@@ -177,6 +178,7 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
     onSubmitted,
   } = params;
   const { track } = useAnalysisTracker();
+  const { voice } = useWorkoutSettings();
   const { hasPermission, requestPermission } = useCameraPermission();
   const [cameraPosition, setCameraPosition] = useState<CameraPosition>("front");
   const device = useCameraDevice(cameraPosition);
@@ -469,6 +471,7 @@ export const useRecordedSet = (params: UseRecordedSetParams) => {
     cameraPosition,
   );
   useSpokenCues({
+    isVoiceOn: voice === "on",
     phase,
     guidance: setupIssueMessage(
       SPOKEN_ISSUE_MESSAGES,

@@ -13,18 +13,20 @@ const GUIDANCE_REPEAT_MS = 6000;
 /**
  * Speaks the recorder's guidance so it works with the screen facing away
  * (back camera): placement advice, the countdown, a warning before the set
- * ends by itself, and start/stop of the set.
+ * ends by itself, and start/stop of the set. Silent when the voice is off.
  */
 export const useSpokenCues = (input: {
+  isVoiceOn: boolean;
   phase: RecordedSetPhase;
   guidance: string | null;
   countdownSecondsLeft: number;
   stopsInSecs: number | null;
 }) => {
-  const { phase, guidance, countdownSecondsLeft, stopsInSecs } = input;
+  const { isVoiceOn, phase, guidance, countdownSecondsLeft, stopsInSecs } =
+    input;
 
   useEffect(() => {
-    if (phase !== "setup" || guidance === null) return;
+    if (!isVoiceOn || phase !== "setup" || guidance === null) return;
     let repeat: ReturnType<typeof setInterval> | undefined;
     const first = setTimeout(() => {
       say(guidance);
@@ -36,16 +38,17 @@ export const useSpokenCues = (input: {
       clearTimeout(first);
       clearInterval(repeat);
     };
-  }, [phase, guidance]);
+  }, [isVoiceOn, phase, guidance]);
 
   useEffect(() => {
-    if (phase === "countdown" && countdownSecondsLeft > 0) {
+    if (isVoiceOn && phase === "countdown" && countdownSecondsLeft > 0) {
       say(String(countdownSecondsLeft));
     }
-  }, [phase, countdownSecondsLeft]);
+  }, [isVoiceOn, phase, countdownSecondsLeft]);
 
   const isWarningSpokenRef = useRef(false);
   useEffect(() => {
+    if (!isVoiceOn) return;
     if (stopsInSecs !== null) {
       isWarningSpokenRef.current = true;
       say(String(stopsInSecs));
@@ -53,12 +56,13 @@ export const useSpokenCues = (input: {
       isWarningSpokenRef.current = false;
       if (phase === "recording") stopSpeaking();
     }
-  }, [phase, stopsInSecs]);
+  }, [isVoiceOn, phase, stopsInSecs]);
 
   useEffect(() => {
+    if (!isVoiceOn) return;
     if (phase === "recording") say(SPOKEN_RECORDING_STARTED);
     if (phase === "uploading") say(SPOKEN_RECORDING_STOPPED);
-  }, [phase]);
+  }, [isVoiceOn, phase]);
 
   useEffect(() => stopSpeaking, []);
 };
