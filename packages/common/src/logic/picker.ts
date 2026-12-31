@@ -15,7 +15,10 @@ type PickerRelease = {
   max: number;
 };
 
-/** Where a wheel, ruler or dial comes to rest after a drag or a flick. */
+/**
+ * Where a wheel, ruler or dial comes to rest after a drag or a flick. The app
+ * calls it on the UI thread, so it is a worklet.
+ */
 export const getPickerGlide = ({
   position,
   velocity,
@@ -24,6 +27,7 @@ export const getPickerGlide = ({
   min,
   max,
 }: PickerRelease): { mark: number; durationMs: number } => {
+  "worklet";
   const mark = Math.min(
     max,
     Math.max(min, Math.round(position + velocity * momentumMs)),

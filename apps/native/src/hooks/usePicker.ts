@@ -98,8 +98,10 @@ export const usePicker = ({
     setIsMoving(false);
   }, []);
 
+  // Runs on the UI thread, so it can't start after a newer touch.
   const glide = useCallback(
     (from: number, velocity: number) => {
+      "worklet";
       const { mark, durationMs } = getPickerGlide({
         position: from,
         velocity,
@@ -170,15 +172,11 @@ export const usePicker = ({
             }
             const tapped = (isHorizontal ? event.x : event.y) - tapLength / 2;
             const marks = Math.round(tapped * -marksPerPixel);
-            scheduleOnRN(glide, dragStart.get() + marks, 0);
+            glide(dragStart.get() + marks, 0);
             return;
           }
           const speed = isHorizontal ? event.velocityX : event.velocityY;
-          scheduleOnRN(
-            glide,
-            position.get(),
-            isTap ? 0 : (speed * marksPerPixel) / 1000,
-          );
+          glide(position.get(), isTap ? 0 : (speed * marksPerPixel) / 1000);
         })
     );
   }, [
