@@ -1,6 +1,5 @@
 import {
   buildWorkoutPlanPrompt,
-  getAgeLimits,
   WORKOUT_PLAN_PROMPT_VERSION,
   type WorkoutPlanPromptInput,
 } from "../../../src/prompts/workoutPlanPrompt";
@@ -82,7 +81,9 @@ describe("buildWorkoutPlanPrompt", () => {
 
     expect(user).toContain("Age: 34");
     expect(user).toContain("Sex: FEMALE");
-    expect(system).toContain("Never comment on the user's age");
+    expect(system).toContain(
+      "Decide yourself how the user's age should affect volume and rest",
+    );
     expect(system).toContain("Sex only lightly adjusts volume");
     expect(system).toContain("never overrides the experience level");
   });
@@ -95,37 +96,5 @@ describe("buildWorkoutPlanPrompt", () => {
 
     expect(system).not.toMatch(word);
     expect(user).not.toMatch(word);
-  });
-
-  it("puts only the limits for the user's age in the system prompt", () => {
-    const { system } = buildWorkoutPlanPrompt(makeInput({ age: 70 }));
-
-    expect(system).toContain(
-      "at most 3 sets, 12 reps and 30 s holds per exercise, and at least 90 s rest",
-    );
-    expect(system.match(/Age limits/g)).toHaveLength(1);
-  });
-
-  it("adds no age limits when the level alone decides", () => {
-    const { system } = buildWorkoutPlanPrompt(makeInput({ age: 34 }));
-
-    expect(system).not.toContain("Age limits");
-  });
-});
-
-describe("getAgeLimits", () => {
-  it.each([
-    [16, 3, 60],
-    [17, 3, 60],
-    [50, 4, 75],
-    [64, 4, 75],
-    [65, 3, 90],
-    [99, 3, 90],
-  ])("limits age %i to %i sets with %i s rest", (age, maxSets, minRestSecs) => {
-    expect(getAgeLimits(age)).toMatchObject({ maxSets, minRestSecs });
-  });
-
-  it.each([null, 18, 49])("has no limits for %s", (age) => {
-    expect(getAgeLimits(age)).toBeNull();
   });
 });

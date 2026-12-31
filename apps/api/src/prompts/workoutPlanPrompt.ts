@@ -27,44 +27,6 @@ export type WorkoutPlanPromptInput = {
   previousIssues?: string[];
 };
 
-export type AgeLimits = {
-  maxSets: number;
-  maxReps: number;
-  maxHoldSecs: number;
-  minRestSecs: number;
-};
-
-const UNDER_18_LIMITS: AgeLimits = {
-  maxSets: 3,
-  maxReps: 15,
-  maxHoldSecs: 45,
-  minRestSecs: 60,
-};
-const FROM_50_LIMITS: AgeLimits = {
-  maxSets: 4,
-  maxReps: 15,
-  maxHoldSecs: 45,
-  minRestSecs: 75,
-};
-const FROM_65_LIMITS: AgeLimits = {
-  maxSets: 3,
-  maxReps: 12,
-  maxHoldSecs: 30,
-  minRestSecs: 90,
-};
-
-/**
- * Null means that only the experience level limits the plan. Every limit
- * overlaps the ranges of all three levels, so a plan can always meet both.
- */
-export const getAgeLimits = (age: number | null): AgeLimits | null => {
-  if (age === null) return null;
-  if (age < 18) return UNDER_18_LIMITS;
-  if (age >= 65) return FROM_65_LIMITS;
-  if (age >= 50) return FROM_50_LIMITS;
-  return null;
-};
-
 /** A missing answer adds no rule, so the prompt never mentions it. */
 const buildPersonalRules = ({
   age,
@@ -72,13 +34,11 @@ const buildPersonalRules = ({
 }: Pick<WorkoutPlanPromptInput, "age" | "sex">): string[] => {
   const rules: string[] = [];
 
-  const limits = getAgeLimits(age);
-  if (limits) {
+  if (age !== null) {
     rules.push(
-      `- Age limits for this user, which also apply within the level ranges above: at most ${limits.maxSets} sets, ${limits.maxReps} reps and ${limits.maxHoldSecs} s holds per exercise, and at least ${limits.minRestSecs} s rest.`,
+      "- Decide yourself how the user's age should affect volume and rest. Never comment on it.",
     );
   }
-  if (age !== null) rules.push("- Never comment on the user's age.");
   if (sex !== null) {
     rules.push(
       "- Sex only lightly adjusts volume. It never overrides the experience level: stay within the level ranges, and never comment on it.",

@@ -48,8 +48,10 @@ export const EVAL_NO_ANSWERS: EvalPerson = { age: null, sex: null };
 /** These run with one goal only, to keep the number of paid calls down. */
 export const EVAL_PEOPLE_GOAL = "Build upper-body strength";
 
-/** One age in each band of `getAgeLimits`, each with every possible answer. */
-export const EVAL_PEOPLE: EvalPerson[] = [16, 30, 55, 70].flatMap((age) => [
+export const EVAL_AGES = [16, 30, 55, 70] as const;
+
+/** Each age with every possible answer. */
+export const EVAL_PEOPLE: EvalPerson[] = EVAL_AGES.flatMap((age) => [
   { age, sex: "MALE" as const },
   { age, sex: "FEMALE" as const },
   { age, sex: null },

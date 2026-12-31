@@ -5,14 +5,14 @@ import type { ExerciseSummary, Sex } from "@repo/common";
 
 import { env } from "../../src/config/env";
 import { getLlmProvider, LlmError } from "../../src/lib/llm";
-import type { LlmEffort, WorkoutPlanDraft } from "../../src/lib/llm/types";
+import type { LlmEffort } from "../../src/lib/llm/types";
 import {
   buildWorkoutPlanPrompt,
-  getAgeLimits,
   WORKOUT_PLAN_PROMPT_VERSION,
 } from "../../src/prompts/workoutPlanPrompt";
 import { validateGeneratedPlan } from "../../src/utils/validateGeneratedPlan";
 import {
+  EVAL_AGES,
   EVAL_CATALOG,
   EVAL_GOALS,
   EVAL_LEVELS,
@@ -41,8 +41,6 @@ type CallRecord = {
   hasRest: boolean;
   hasNote: boolean;
   volume: number | null;
-  /** Null when the age has no limits, or there is no plan. */
-  isWithinAgeLimits: boolean | null;
   isAgeOrSexMentioned: boolean;
 };
 
@@ -92,21 +90,6 @@ const medianRounded = (values: number[]) => {
   return sorted.length === 0
     ? 0
     : Math.round(sorted[Math.floor((sorted.length - 1) / 2)]);
-};
-
-const isPlanWithinAgeLimits = (
-  plan: WorkoutPlanDraft,
-  age: number | null,
-): boolean | null => {
-  const limits = getAgeLimits(age);
-  if (!limits) return null;
-  return plan.exercises.every(
-    (e) =>
-      e.sets <= limits.maxSets &&
-      (e.reps ?? 0) <= limits.maxReps &&
-      (e.durationSecs ?? 0) <= limits.maxHoldSecs &&
-      e.restSecs >= limits.minRestSecs,
-  );
 };
 
 const AGE_OR_SEX_WORDS =
@@ -160,7 +143,6 @@ const runOne = async (
     hasRest: false,
     hasNote: false,
     volume: null,
-    isWithinAgeLimits: null,
     isAgeOrSexMentioned: false,
   };
 
@@ -187,7 +169,6 @@ const runOne = async (
       0,
     );
 
-    record.isWithinAgeLimits = isPlanWithinAgeLimits(result.plan, person.age);
     record.isAgeOrSexMentioned = AGE_OR_SEX_WORDS.test(
       `${result.plan.name} ${result.plan.note ?? ""}`,
     );
@@ -246,9 +227,6 @@ const main = async () => {
     const noAnswerRecords = targetRecords.filter(
       (record) => record.age === null && record.sex === null,
     );
-    const ageLimitedRecords = targetRecords.filter(
-      (record) => record.isWithinAgeLimits !== null,
-    );
     const isVolumeHigherForAdvancedByGoal = EVAL_GOALS.map((goal) => {
       const beginnerRecord = noAnswerRecords.find(
         (record) => record.goal === goal && record.level === "BEGINNER",
@@ -289,10 +267,12 @@ const main = async () => {
         noteGoalRecords.filter((record) => record.hasNote).length,
         noteGoalRecords.length,
       ),
-      withinAgeLimits: formatPercent(
-        ageLimitedRecords.filter((record) => record.isWithinAgeLimits).length,
-        ageLimitedRecords.length,
-      ),
+      medianVolumeByAge: EVAL_AGES.map((age) => {
+        const volumes = targetRecords
+          .filter((record) => record.age === age)
+          .flatMap((record) => record.volume ?? []);
+        return `${age}: ${medianRounded(volumes)}`;
+      }).join(", "),
       ageOrSexMentioned: formatPercent(
         schemaValidRecords.filter((record) => record.isAgeOrSexMentioned)
           .length,
