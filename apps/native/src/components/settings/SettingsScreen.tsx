@@ -23,8 +23,10 @@ import UnitsSheet from "@src/components/settings/UnitsSheet";
 import { SUPPORT_EMAIL } from "@src/constants/support";
 import { THEME_CHOICES } from "@src/constants/themeChoices";
 import { HEIGHT_UNIT_OPTIONS, WEIGHT_UNIT_OPTIONS } from "@src/constants/units";
+import { COUNTDOWN_OPTIONS } from "@src/constants/workoutSettings";
 import { useTheme } from "@src/context/ThemeContext";
 import { useUnits } from "@src/context/UnitsContext";
+import { useWorkoutSettings } from "@src/context/WorkoutSettingsContext";
 import { useProfile } from "@src/hooks/queries/useProfile";
 import { useContactSupport } from "@src/hooks/useContactSupport";
 import { controlSize, spacing, typography } from "@src/theme/tokens";
@@ -44,6 +46,7 @@ const labelOf = <Value extends string>(
 const SettingsScreen: React.FC = () => {
   const { tokens, themeChoice } = useTheme();
   const { heightUnit, weightUnit } = useUnits();
+  const { voice, countdown } = useWorkoutSettings();
   const router = useRouter();
   const profile = useProfile();
   const { contactSupport, hasMailAppFailed } = useContactSupport();
@@ -55,6 +58,12 @@ const SettingsScreen: React.FC = () => {
     <>
       <PageLayout title="Settings">
         <SettingsGroup title="Training">
+          <SettingsRow
+            icon="videocam-outline"
+            title="During a workout"
+            detail={`Voice ${voice}, ${labelOf(COUNTDOWN_OPTIONS, countdown)} countdown`}
+            onPress={() => router.push("/during-workout")}
+          />
           <SettingsRow
             icon="ruler"
             title="Units"
