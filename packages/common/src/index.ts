@@ -15,6 +15,7 @@ export * from "./schemas/user";
 export * from "./schemas/workoutGeneration";
 export * from "./schemas/workoutPlan";
 
+export * from "./logic/aboutYou";
 export * from "./logic/age";
 export * from "./logic/aiPrerequisites";
 export * from "./logic/birthDate";
