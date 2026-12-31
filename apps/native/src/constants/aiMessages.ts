@@ -32,16 +32,16 @@ export const AI_ALREADY_SAVED_TEXT = "This plan is already saved.";
 
 /** Keep this and the consent text below the same as what the API sends. */
 export const AI_DATA_SENT_TEXT =
-  "Your level, goal, height, weight and what you type when you ask for a " +
-  "workout. We never add your name, email or photos.";
+  "Your level, goal, age, sex, height, weight and what you type when you ask " +
+  "for a workout. We never add your name, email, birth date or photos.";
 
 export const AI_CONSENT_BODY_TEXT =
   "To build your workouts we send your fitness level, primary goal, " +
-  "height, weight and the goal you type to our AI provider, Anthropic " +
-  "(Claude). Video never leaves your phone, and we don't send your name, " +
-  "email, photos or keypoints to Anthropic. Your recorded sets' " +
-  "keypoints, form results and generated plans are stored in your " +
-  "account.";
+  "age, sex, height, weight and the goal you type to our AI provider, " +
+  "Anthropic (Claude). Video never leaves your phone, and we don't send " +
+  "your name, email, birth date, photos or keypoints to Anthropic. Your " +
+  "recorded sets' keypoints, form results and generated plans are stored " +
+  "in your account.";
 
 export const AI_CHANGE_UNCONFIRMED_MESSAGE: FormMessage = {
   text: "We couldn’t confirm this change. Check your connection and try again.",
