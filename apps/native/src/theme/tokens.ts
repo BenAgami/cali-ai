@@ -42,6 +42,8 @@ export type ColorTokens = {
   sheetShadow: string;
   /** Lights the top of a page. */
   pageGlow: string;
+  /** Lights the athlete on During a workout. */
+  previewGlow: string;
 };
 
 export const colorTokens: Record<ThemeNames, ColorTokens> = {
@@ -82,6 +84,8 @@ export const colorTokens: Record<ThemeNames, ColorTokens> = {
     sheetShadow: "0 -20px 50px rgba(0,0,0,0.30)",
     pageGlow:
       "radial-gradient(75% 70% at 50% 0%, rgba(255,250,240,0.16), rgba(255,250,240,0.05) 45%, rgba(255,250,240,0) 100%)",
+    previewGlow:
+      "radial-gradient(60% 75% at 74% 32%, rgba(255,250,240,0.24), rgba(255,250,240,0.05) 60%, rgba(255,250,240,0) 100%)",
   },
   light: {
     background: "#E4E8EB",
@@ -120,6 +124,8 @@ export const colorTokens: Record<ThemeNames, ColorTokens> = {
     sheetShadow: "0 -20px 50px rgba(0,0,0,0.30)",
     pageGlow:
       "radial-gradient(90% 80% at 40% 0%, rgba(255,255,255,0.95), rgba(255,255,255,0) 100%)",
+    previewGlow:
+      "radial-gradient(60% 75% at 74% 32%, #FFFFFF, rgba(255,255,255,0) 100%)",
   },
 };
 
@@ -155,6 +161,7 @@ export const radius = {
   segmentedControl: 16,
   themePreview: 22,
   card: 24,
+  workoutPreview: 28,
   sheet: 32,
 } as const;
 
@@ -247,5 +254,12 @@ export const typography = {
   cue: { ...medium, fontSize: 14, lineHeight: 20 },
   caption: { ...regular, fontSize: 13, lineHeight: 18 },
   captionStrong: { ...semiBold, fontSize: 13, lineHeight: 18 },
+  countdown: {
+    ...semiBold,
+    fontSize: 64,
+    lineHeight: 64,
+    letterSpacing: -3.2,
+    fontVariant: ["tabular-nums"],
+  },
   code: { ...semiBold, fontSize: 26, lineHeight: 32 },
 } as const satisfies Record<string, TextStyle>;
