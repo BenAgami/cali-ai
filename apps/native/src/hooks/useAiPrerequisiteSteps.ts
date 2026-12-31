@@ -55,7 +55,7 @@ export const useAiPrerequisiteSteps = () => {
     profileMutation.mutate(experienceLevel);
   };
 
-  const bodyMetricsForm = useBodyMetricsForm(null);
+  const bodyMetricsForm = useBodyMetricsForm(profile?.bodyMetric ?? null);
   const bodyMetricsMutation = useSaveBodyMetrics();
   const [bodyMetricsError, setBodyMetricsError] = useState<string | null>(null);
 
