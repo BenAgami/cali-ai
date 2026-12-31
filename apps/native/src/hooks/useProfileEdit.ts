@@ -11,7 +11,7 @@ import { GENERIC_ERROR_MESSAGE } from "@src/constants/messages";
 import { useProfile } from "@src/hooks/queries/useProfile";
 import { useBodyMetricsForm } from "@src/hooks/useBodyMetricsForm";
 import type { GoalDraft } from "@src/types/user";
-import type { ExperienceLevel } from "@repo/common";
+import type { BodyMetricInput, ExperienceLevel } from "@repo/common";
 
 export const useProfileEdit = () => {
   const queryClient = useQueryClient();
@@ -69,7 +69,7 @@ export const useProfileEdit = () => {
   }, [data]);
 
   const saveMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (bodyMetrics: BodyMetricInput | null) => {
       await userApi.updateProfile({
         username: username.trim(),
         ...(experienceLevel ? { experienceLevel } : {}),
@@ -92,15 +92,7 @@ export const useProfileEdit = () => {
         });
       }
 
-      if (!bodyMetricsForm.isEmpty) {
-        const validated = bodyMetricsForm.validate();
-        if (
-          validated.isValid &&
-          bodyMetricsForm.isChangedFrom(initialBodyMetric)
-        ) {
-          await userApi.saveBodyMetrics(validated.data);
-        }
-      }
+      if (bodyMetrics) await userApi.saveBodyMetrics(bodyMetrics);
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: userKeys.all });
@@ -198,15 +190,13 @@ export const useProfileEdit = () => {
       return;
     }
     setUsernameError(null);
-    if (!bodyMetricsForm.isEmpty) {
-      const validated = bodyMetricsForm.validate();
-      if (!validated.isValid) {
-        setBodyMetricsError(validated.message);
-        return;
-      }
+    const validated = bodyMetricsForm.validateEdit(initialBodyMetric);
+    if (!validated.isValid) {
+      setBodyMetricsError(validated.message);
+      return;
     }
     setBodyMetricsError(null);
-    saveMutation.mutate();
+    saveMutation.mutate(validated.data);
   };
 
   return {
