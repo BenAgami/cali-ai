@@ -212,7 +212,7 @@ Fields:
 - `session_version` INT DEFAULT `0` (raised by a password reset; access tokens carrying another version are rejected).
 - `role` `Role` DEFAULT `USER`.
 - `experience_level` `ExperienceLevel` NULL (nullable; new users start unset and set it during onboarding or via Generate with AI).
-- `ai_consent_at` TIMESTAMPTZ NULL, `ai_consent_version` VARCHAR(20) NULL (consent to send profile data to the LLM provider).
+- `ai_consent_at` TIMESTAMPTZ NULL, `ai_consent_version` VARCHAR(20) NULL (consent to send profile data to the LLM provider; both NULL without consent, also after it is withdrawn).
 - `created_at` TIMESTAMPTZ DEFAULT `now()`.
 - `updated_at` TIMESTAMPTZ.
 

@@ -134,6 +134,21 @@ registry.registerPath({
 });
 
 registry.registerPath({
+  method: "delete",
+  path: "/users/me/ai-consent",
+  tags: ["Users"],
+  summary: "Withdraw AI consent",
+  description:
+    "Safe to repeat. Generating a workout then fails with AI_CONSENT_REQUIRED until a new consent. Existing workout plans stay.",
+  security: [bearerAuth],
+  responses: {
+    200: successResponse(AiConsentResponse, "AI consent withdrawn"),
+    401: errorResponse("Unauthorized"),
+    500: errorResponse("Internal server error"),
+  },
+});
+
+registry.registerPath({
   method: "post",
   path: "/users/me/deletion/code",
   tags: ["Users"],

@@ -15,6 +15,10 @@ export type AiPrerequisiteInput = {
   aiConsentVersion: string | null;
 };
 
+/** False when it was withdrawn, or given for an older version of the notice. */
+export const hasCurrentAiConsent = (aiConsentVersion: string | null): boolean =>
+  aiConsentVersion === AI_CONSENT_VERSION;
+
 export const getMissingAiPrerequisites = (
   input: AiPrerequisiteInput,
 ): AiPrerequisiteCode[] => {
@@ -23,7 +27,7 @@ export const getMissingAiPrerequisites = (
     missing.push("PROFILE_INCOMPLETE");
   }
   if (!input.hasBodyMetric) missing.push("BODY_METRICS_REQUIRED");
-  if (input.aiConsentVersion !== AI_CONSENT_VERSION) {
+  if (!hasCurrentAiConsent(input.aiConsentVersion)) {
     missing.push("AI_CONSENT_REQUIRED");
   }
   return missing;

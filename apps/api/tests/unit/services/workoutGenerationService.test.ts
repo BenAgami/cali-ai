@@ -38,7 +38,7 @@ vi.mock("../../../src/lib/llm", async (importOriginal) => ({
   getLlmProvider: vi.fn(),
 }));
 vi.mock("../../../src/services/aiPrerequisitesService", () => ({
-  default: { assertAiPrerequisites: vi.fn() },
+  default: { assertAiPrerequisites: vi.fn(), assertAiConsent: vi.fn() },
 }));
 vi.mock("../../../src/lib/logger", () => ({
   logger: { child: vi.fn(() => mockLog) },
@@ -353,6 +353,33 @@ describe("WorkoutGenerationService.generate ladder", () => {
         attempts: 1,
         errorCode,
       }),
+    });
+  });
+
+  it("checks consent before each retry and stops once it is withdrawn", async () => {
+    const provider = useProvider([badPlan(), badPlan(), goodPlan()]);
+    const withdrawn = new PreconditionRequiredError(
+      "Accept the AI privacy notice",
+      "AI_CONSENT_REQUIRED",
+    );
+    vi.mocked(aiPrerequisitesService.assertAiConsent)
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(withdrawn);
+
+    await expect(generate()).rejects.toBe(withdrawn);
+
+    expect(aiPrerequisitesService.assertAiConsent).toHaveBeenCalledWith(
+      USER_ID,
+    );
+    expect(provider.generateWorkoutPlan).toHaveBeenCalledTimes(2);
+    expect(prisma.workoutGeneration.update).toHaveBeenCalledExactlyOnceWith({
+      where: { id: GENERATION_ID },
+      data: {
+        status: "FAILED",
+        attempts: 2,
+        errorCode: "AI_CONSENT_REQUIRED",
+        completedAt: NOW,
+      },
     });
   });
 

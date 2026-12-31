@@ -38,7 +38,7 @@ Imports go one way: `logic` → `schemas` → `constants`. A one-line guard stay
 | `poseCapture`       | Keypoint upload payload and accepted response, `CAPTURE_LIMITS`                                                             |
 | `analysis`          | Status stream (SSE) event, processing statuses, stages, failure reasons                                                     |
 | `formAnalysis`      | Form analysis response, recorded set summary and page                                                                       |
-| `aiConsent`         | AI consent input, `AI_CONSENT_VERSION`                                                                                      |
+| `aiConsent`         | AI consent input and status, `AI_CONSENT_VERSION`                                                                           |
 | `pagination`        | `paginatedSchema(item)`, `PageMeta`                                                                                         |
 
 ### Shared logic (`src/logic/`)
@@ -51,7 +51,7 @@ Imports go one way: `logic` → `schemas` → `constants`. A one-line guard stay
 | `formFeedback`    | `bandFromScore` turns a score into a band; `buildUntrackableAdvice` words the advice for a set that couldn't be scored |
 | `passwordRules`   | `isPasswordRuleMet` checks one rule of a new password, to tick it off while the user types                             |
 | `emailSuggestion` | `getEmailCompletion` suggests the rest of a common email domain while the user types                                   |
-| `aiPrerequisites` | `getMissingAiPrerequisites` lists what a user still needs to use generation                                            |
+| `aiPrerequisites` | `getMissingAiPrerequisites` lists what a user still needs to use generation; `hasCurrentAiConsent`                     |
 | `units`           | Converts and formats heights and weights, and picks the default units for a region                                     |
 
 ### Constants (`src/constants/`)

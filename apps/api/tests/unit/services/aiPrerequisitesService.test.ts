@@ -91,3 +91,33 @@ describe("AiPrerequisitesService.assertAiPrerequisites", () => {
     });
   });
 });
+
+describe("AiPrerequisitesService.assertAiConsent", () => {
+  it("accepts the current consent version", async () => {
+    prisma.user.findUnique.mockResolvedValue({
+      aiConsentVersion: AI_CONSENT_VERSION,
+    });
+
+    await expect(service.assertAiConsent(7)).resolves.toBeUndefined();
+  });
+
+  it.for([
+    ["withdrawn", null],
+    ["outdated", "1999-01-01"],
+  ] as const)("rejects %s consent", async ([_label, aiConsentVersion]) => {
+    prisma.user.findUnique.mockResolvedValue({ aiConsentVersion });
+
+    await expect(service.assertAiConsent(7)).rejects.toMatchObject({
+      status: StatusCodes.PRECONDITION_REQUIRED,
+      code: "AI_CONSENT_REQUIRED",
+    });
+  });
+
+  it("throws NotFoundError when the user is missing", async () => {
+    prisma.user.findUnique.mockResolvedValue(null);
+
+    await expect(service.assertAiConsent(7)).rejects.toThrow(
+      new NotFoundError("User not found"),
+    );
+  });
+});

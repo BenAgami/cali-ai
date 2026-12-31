@@ -10,6 +10,7 @@ import {
 } from "../helpers/testSetup";
 import { registerVerifiedUser } from "../helpers/requestSender/authRequests";
 import {
+  deleteMyAiConsent,
   patchMyProfile,
   postMyAiConsent,
   postMyBodyMetrics,
@@ -215,6 +216,58 @@ describe("POST /api/workout-plans/generate", () => {
     expect(third.body.code).toBe("AI_CONSENT_REQUIRED");
 
     expect(generateWorkoutPlan).not.toHaveBeenCalled();
+  });
+
+  it("refuses after consent is withdrawn, keeps saved plans, and works after a new consent", async () => {
+    const { token } = await makeReadyUser();
+    generateWorkoutPlan.mockResolvedValue(validResult());
+    const preview = (await postGenerateWorkoutPlan(app, GOAL, token)).body.data;
+    const [{ exerciseId }] = preview.exercises;
+    const saved = await createWorkoutPlan(app, token, {
+      name: preview.name,
+      generationId: preview.generationId,
+      exercises: [{ exerciseId, sets: 3, reps: 10, restSecs: 90 }],
+    });
+    expect(saved.status).toBe(StatusCodes.CREATED);
+    generateWorkoutPlan.mockClear();
+
+    await deleteMyAiConsent(app, token);
+    const refused = await postGenerateWorkoutPlan(app, GOAL, token);
+
+    expect(refused.status).toBe(StatusCodes.PRECONDITION_REQUIRED);
+    expect(refused.body.code).toBe("AI_CONSENT_REQUIRED");
+    expect(generateWorkoutPlan).not.toHaveBeenCalled();
+    const plan = await getWorkoutPlan(app, token, saved.body.data.id);
+    expect(plan.status).toBe(StatusCodes.OK);
+    expect(plan.body.data.aiModel).toBe(MODEL);
+
+    await postMyAiConsent(app, { version: AI_CONSENT_VERSION }, token);
+    const allowed = await postGenerateWorkoutPlan(app, GOAL, token);
+
+    expect(allowed.status).toBe(StatusCodes.OK);
+    expect(generateWorkoutPlan).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops retrying when consent is withdrawn during a generation", async () => {
+    const { token, email } = await makeReadyUser();
+    generateWorkoutPlan.mockImplementation(async () => {
+      await deleteMyAiConsent(app, token);
+      return invalidResult();
+    });
+
+    const res = await postGenerateWorkoutPlan(app, GOAL, token);
+
+    expect(res.status).toBe(StatusCodes.PRECONDITION_REQUIRED);
+    expect(res.body.code).toBe("AI_CONSENT_REQUIRED");
+    expect(generateWorkoutPlan).toHaveBeenCalledTimes(1);
+    const row = await prisma.workoutGeneration.findFirstOrThrow({
+      where: { user: { email } },
+    });
+    expect(row).toMatchObject({
+      status: "FAILED",
+      errorCode: "AI_CONSENT_REQUIRED",
+      attempts: 1,
+    });
   });
 
   it("returns 429 DAILY_LIMIT_REACHED once the cap is used", async () => {

@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { aiConsentStatusSchema } from "./aiConsent";
 import { confirmEmailSchema, emailVerificationStatusSchema } from "./auth";
 import { bodyMetricSchema } from "./bodyMetric";
 
@@ -60,7 +61,6 @@ export const userProfileSchema = emailVerificationStatusSchema.extend({
   experienceLevel: z.enum(EXPERIENCE_LEVELS).nullable(),
   goals: z.array(goalSchema),
   bodyMetric: bodyMetricSchema.nullable(),
-  aiConsentVersion: z.string().nullable(),
-  aiConsentAt: z.string().nullable(),
+  ...aiConsentStatusSchema.shape,
 });
 export type UserProfile = z.infer<typeof userProfileSchema>;
