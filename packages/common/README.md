@@ -44,23 +44,28 @@ Imports go one way: `logic` → `schemas` → `constants`. A one-line guard stay
 
 ### Shared logic (`src/logic/`)
 
-| File              | Covers                                                                                                                 |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `formSetup`       | `evaluateSetup` gates the recording countdown on camera framing; `exitEdgeOf` names the edge the body left by          |
-| `formSetEnd`      | `evaluateSetEnd` detects that a set is over, so recording stops without a tap                                          |
-| `poseCapture`     | `buildPoseCapturePayload` prepares the upload; `quantizeCapture` rounds it to save space                               |
-| `formFeedback`    | `bandFromScore` turns a score into a band; `buildUntrackableAdvice` words the advice for a set that couldn't be scored |
-| `passwordRules`   | `isPasswordRuleMet` checks one rule of a new password, to tick it off while the user types                             |
-| `emailSuggestion` | `getEmailCompletion` suggests the rest of a common email domain while the user types                                   |
-| `age`             | `calculateAge` and `isBelowMinimumAge`, from a birth date and the current time, in UTC                                 |
-| `aiPrerequisites` | `getMissingAiPrerequisites` lists what a user still needs to use generation; `hasCurrentAiConsent`                     |
-| `bodyMetrics`     | `getBodyMetricEdit` finds which of height and weight a user changed or removed in a form                               |
-| `units`           | Converts and formats heights and weights, and picks the default units for a region                                     |
+| File              | Covers                                                                                                                                 |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `formSetup`       | `evaluateSetup` gates the recording countdown on camera framing; `exitEdgeOf` names the edge the body left by                          |
+| `formSetEnd`      | `evaluateSetEnd` detects that a set is over, so recording stops without a tap                                                          |
+| `poseCapture`     | `buildPoseCapturePayload` prepares the upload; `quantizeCapture` rounds it to save space                                               |
+| `formFeedback`    | `bandFromScore` turns a score into a band; `buildUntrackableAdvice` words the advice for a set that couldn't be scored                 |
+| `passwordRules`   | `isPasswordRuleMet` checks one rule of a new password, to tick it off while the user types                                             |
+| `emailSuggestion` | `getEmailCompletion` suggests the rest of a common email domain while the user types                                                   |
+| `age`             | `calculateAge` and `isBelowMinimumAge`, from a birth date and the current time, in UTC                                                 |
+| `aiPrerequisites` | `getMissingAiPrerequisites` lists what a user still needs to use generation; `hasCurrentAiConsent`                                     |
+| `bodyMetrics`     | `getBodyMetricEdit` finds which of height and weight a user changed or removed in a form                                               |
+| `units`           | Converts and formats heights and weights, and picks the default units for a region                                                     |
+| `bodyScale`       | `BODY_SCALES` and the conversions behind the height and weight pickers, from cm or kg to a unit and back; reads and formats the number |
+| `birthDate`       | Splits and joins a birth date for the wheels, with the days of each month and the years to choose from                                 |
+| `picker`          | `getPickerGlide` decides where a wheel, ruler or dial comes to rest                                                                    |
+| `typicalBody`     | `getTypicalHeightAndWeight`, where the height and weight pickers start                                                                 |
 
 ### Constants (`src/constants/`)
 
 - `age`: the minimum and maximum age. Internal, not exported from the index.
 - `apiErrors`: the error `code` values clients branch on, and the analysis limit messages.
+- `bodyMetrics`: the lowest and highest height and weight. Internal, not exported from the index.
 - `emailCode`: the length of emailed codes.
 - `emailDomains`: the email domains that `getEmailCompletion` suggests. Internal, not exported from the index.
 - `form`: supported exercises, camera setup, BlazePose joints, bands, dimensions, and untrackable reasons with their advice text.

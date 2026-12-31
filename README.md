@@ -78,18 +78,18 @@ yarn dev
 
 Run these from the repo root.
 
-| Command                                          | Purpose                                                        |
-| ------------------------------------------------ | -------------------------------------------------------------- |
-| `yarn dev`                                       | Start the API and the app's dev server, and watch the packages |
-| `yarn build`                                     | Build every workspace                                          |
-| `yarn test`                                      | Run all tests; needs Docker and `apps/api/.env.test`           |
-| `yarn workspace api test:unit`                   | Run the unit tests only; no Docker needed                      |
-| `yarn lint` / `yarn check-types`                 | Lint and type-check                                            |
-| `yarn format`                                    | Format with Prettier                                           |
-| `yarn knip`                                      | Find unused files, exports and dependencies                    |
-| `yarn deps:lint` / `yarn deps:fix`               | Check or align dependency versions across workspaces           |
-| `yarn media:check`                               | Check that the auth images and videos fit their size budget    |
-| `yarn licences:check` / `yarn licences:generate` | Check or rebuild the list on the app's Licences screen         |
+| Command                                          | Purpose                                                         |
+| ------------------------------------------------ | --------------------------------------------------------------- |
+| `yarn dev`                                       | Start the API and the app's dev server, and watch the packages  |
+| `yarn build`                                     | Build every workspace                                           |
+| `yarn test`                                      | Run all tests; needs Docker and `apps/api/.env.test`            |
+| `yarn workspace api test:unit`                   | Run the unit tests only; no Docker needed                       |
+| `yarn lint` / `yarn check-types`                 | Lint and type-check                                             |
+| `yarn format`                                    | Format with Prettier                                            |
+| `yarn knip`                                      | Find unused files, exports and dependencies                     |
+| `yarn deps:lint` / `yarn deps:fix`               | Check or align dependency versions across workspaces            |
+| `yarn media:check`                               | Check that the bundled images and videos fit their size budgets |
+| `yarn licences:check` / `yarn licences:generate` | Check or rebuild the list on the app's Licences screen          |
 
 [CI](.github/workflows/ci.yml) runs the build, these checks and the tests on every pull request, with integration tests against real PostgreSQL and Redis. It then boots the production build and verifies that it shuts down cleanly.
 

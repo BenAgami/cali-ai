@@ -1,9 +1,19 @@
 import { z } from "zod";
 
+import { HEIGHT_CM_LIMITS, WEIGHT_KG_LIMITS } from "../constants/bodyMetrics";
+
 export const bodyMetricInputSchema = z
   .object({
-    heightCm: z.number().min(100).max(250).optional(),
-    weightKg: z.number().min(30).max(300).optional(),
+    heightCm: z
+      .number()
+      .min(HEIGHT_CM_LIMITS.min)
+      .max(HEIGHT_CM_LIMITS.max)
+      .optional(),
+    weightKg: z
+      .number()
+      .min(WEIGHT_KG_LIMITS.min)
+      .max(WEIGHT_KG_LIMITS.max)
+      .optional(),
   })
   .refine(
     ({ heightCm, weightKg }) =>

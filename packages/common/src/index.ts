@@ -17,11 +17,15 @@ export * from "./schemas/workoutPlan";
 
 export * from "./logic/age";
 export * from "./logic/aiPrerequisites";
+export * from "./logic/birthDate";
 export * from "./logic/bodyMetrics";
+export * from "./logic/bodyScale";
 export * from "./logic/emailSuggestion";
 export * from "./logic/formFeedback";
 export * from "./logic/formSetEnd";
 export * from "./logic/formSetup";
 export * from "./logic/passwordRules";
+export * from "./logic/picker";
 export * from "./logic/poseCapture";
+export * from "./logic/typicalBody";
 export * from "./logic/units";
