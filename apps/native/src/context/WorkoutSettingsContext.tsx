@@ -49,11 +49,12 @@ const loadSetting = async <Value extends string>(
   return options.find(({ value }) => value === saved)?.value;
 };
 
-/** How recording a set works on this phone. */
+/** How recording a set works on this phone. Children wait for the saved values. */
 export const WorkoutSettingsProvider: React.FC<{ children: ReactNode }> = ({
   children,
 }) => {
   const [settings, setSettings] = useState(DEFAULT_WORKOUT_SETTINGS);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const loadSettings = async () => {
@@ -70,6 +71,8 @@ export const WorkoutSettingsProvider: React.FC<{ children: ReactNode }> = ({
         }));
       } catch (e) {
         console.warn("[WorkoutSettingsContext] Failed to load settings", e);
+      } finally {
+        setIsLoading(false);
       }
     };
     void loadSettings();
@@ -89,6 +92,8 @@ export const WorkoutSettingsProvider: React.FC<{ children: ReactNode }> = ({
     setSettings((current) => ({ ...current, startingCamera }));
     void saveSetting(STARTING_CAMERA_KEY, startingCamera);
   };
+
+  if (isLoading) return null;
 
   return (
     <WorkoutSettingsContext.Provider
