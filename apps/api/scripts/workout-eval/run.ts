@@ -151,7 +151,7 @@ const main = async () => {
         const callRecord = await runOne(target, goal, level);
         records.push(callRecord);
         out(
-          `${target.model} | ${goal} | ${level} | ${callRecord.latencyMs}ms | ${
+          `${target.model} ${target.effort} | ${goal} | ${level} | ${callRecord.latencyMs}ms | ${
             callRecord.llmErrorCode ??
             (callRecord.isCatalogValid ? "ok" : "invalid")
           }`,
@@ -162,7 +162,8 @@ const main = async () => {
 
   const summary = targets.map((target) => {
     const targetRecords = records.filter(
-      (record) => record.model === target.model,
+      (record) =>
+        record.model === target.model && record.effort === target.effort,
     );
     const schemaValidRecords = targetRecords.filter(
       (record) => record.isSchemaValid,
