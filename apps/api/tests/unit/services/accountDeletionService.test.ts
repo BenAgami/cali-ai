@@ -4,6 +4,7 @@ import { API_ERROR_CODES } from "@repo/common";
 import { getPrismaClient } from "@repo/db";
 
 import {
+  ForbiddenError,
   ServiceUnavailableError,
   TooManyRequestsError,
   UnauthorizedError,
@@ -51,7 +52,11 @@ beforeEach(() => {
   vi.resetAllMocks();
   prisma = createPrismaMock();
   vi.mocked(getPrismaClient).mockReturnValue(asPrismaClient(prisma));
-  prisma.user.findUnique.mockResolvedValue({ id: 1, email: EMAIL });
+  prisma.user.findUnique.mockResolvedValue({
+    id: 1,
+    uuid: USER,
+    email: EMAIL,
+  });
   mockAdd.mockResolvedValue({});
   mockEmailAdd.mockResolvedValue({});
   vi.spyOn(emailCodeService, "issueCode").mockResolvedValue();
@@ -185,6 +190,81 @@ describe("AccountDeletionService.deleteAccount", () => {
     vi.useRealTimers();
 
     expect(prisma.user.delete).not.toHaveBeenCalled();
+  });
+});
+
+describe("AccountDeletionService.deleteUnderageAccount", () => {
+  const NOW = new Date("2026-06-14T12:00:00.000Z");
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const UNDERAGE = { birthDate: "2010-06-15" };
+  const account = (ageMs = 0, birthDate: Date | null = null) => ({
+    id: 1,
+    uuid: USER,
+    email: EMAIL,
+    birthDate,
+    createdAt: new Date(NOW.getTime() - ageMs),
+  });
+
+  beforeEach(() => {
+    vi.useFakeTimers({ now: NOW });
+    prisma.user.findUnique.mockResolvedValue(account(DAY_MS - 1));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const expectRefused = async (birthDate = UNDERAGE.birthDate) => {
+    const deletion = service.deleteUnderageAccount(USER, { birthDate });
+
+    await expect(deletion).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(deletion).rejects.toMatchObject({
+      code: API_ERROR_CODES.ACCOUNT_DELETION_CODE_REQUIRED,
+      message: expect.not.stringMatching(/\d/) as string,
+    });
+    expect(prisma.user.delete).not.toHaveBeenCalled();
+    expect(mockEmailAdd).not.toHaveBeenCalled();
+  };
+
+  it("deletes like deleteAccount, without a code or logging the date", async () => {
+    await service.deleteUnderageAccount(USER, UNDERAGE);
+
+    expect(emailCodeService.verifyCode).not.toHaveBeenCalled();
+    expect(prisma.user.delete).toHaveBeenCalledWith({ where: { id: 1 } });
+    expect(mockAdd.mock.invocationCallOrder[0]).toBeLessThan(
+      prisma.user.delete.mock.invocationCallOrder[0],
+    );
+    expect(mockEmailAdd).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(mockLogger.info.mock.calls)).not.toContain(
+      UNDERAGE.birthDate,
+    );
+  });
+
+  it.for([
+    ["an account that is exactly 24 hours old", account(DAY_MS)],
+    ["a saved birth date", account(0, new Date("2000-01-01"))],
+  ] as const)("refuses %s without queueing a job", async ([_label, user]) => {
+    prisma.user.findUnique.mockResolvedValue(user);
+
+    await expectRefused();
+    expect(mockAdd).not.toHaveBeenCalled();
+  });
+
+  it("refuses a date that is old enough", async () => {
+    await expectRefused("2010-06-14");
+    expect(mockAdd).not.toHaveBeenCalled();
+  });
+
+  it("checks again under the lock", async () => {
+    prisma.user.findUnique
+      .mockResolvedValueOnce(account())
+      .mockResolvedValueOnce(account())
+      .mockResolvedValue(account(0, new Date("2000-01-01")));
+
+    await expectRefused();
+    expect(prisma.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
+      prisma.user.findUnique.mock.invocationCallOrder[2],
+    );
   });
 });
 

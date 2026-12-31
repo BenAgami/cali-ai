@@ -5,6 +5,7 @@ import type {
   AiConsentValues,
   BodyMetricInput,
   DeleteAccountValues,
+  DeleteUnderageAccountValues,
   UpdateProfileValues,
   UpsertGoalValues,
 } from "@repo/common";
@@ -168,6 +169,22 @@ export const deleteMyAccount = async (req: Request, res: Response) => {
   await accountDeletionService.deleteAccount(
     userUuid,
     req.body as DeleteAccountValues,
+  );
+
+  res.status(StatusCodes.NO_CONTENT).send();
+};
+
+/**
+ * Permanently delete a new account of a person below the minimum age
+ * @route POST /api/users/me/deletion/underage
+ */
+export const deleteMyUnderageAccount = async (req: Request, res: Response) => {
+  const userUuid = requireUserUuid(req, res);
+  if (!userUuid) return;
+
+  await accountDeletionService.deleteUnderageAccount(
+    userUuid,
+    req.body as DeleteUnderageAccountValues,
   );
 
   res.status(StatusCodes.NO_CONTENT).send();

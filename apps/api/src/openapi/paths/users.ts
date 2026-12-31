@@ -6,6 +6,7 @@ import {
   BodyMetricBody,
   AiConsentBody,
   DeleteAccountBody,
+  DeleteUnderageAccountBody,
   SaveBodyMetricResponse,
   AiConsentResponse,
   UserProfileResponse,
@@ -189,5 +190,32 @@ registry.registerPath({
     503: errorResponse(
       "Cleanup queue unavailable; nothing was deleted and the code still works",
     ),
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/users/me/deletion/underage",
+  tags: ["Users"],
+  summary: "Permanently delete a new account of a person below the minimum age",
+  description:
+    "Needs no code, but works only for an account less than 24 hours old that never saved a birth date. The date isn't stored.",
+  security: [bearerAuth],
+  request: {
+    body: {
+      required: true,
+      content: { "application/json": { schema: DeleteUnderageAccountBody } },
+    },
+  },
+  responses: {
+    204: { description: "Account deleted" },
+    400: errorResponse("Validation error"),
+    401: errorResponse("Unauthorized"),
+    403: errorResponse(
+      "Nothing was deleted: delete the account with a code instead (ACCOUNT_DELETION_CODE_REQUIRED), or the email isn't verified (EMAIL_NOT_VERIFIED)",
+    ),
+    429: errorResponse("Too many attempts"),
+    500: errorResponse("Internal server error"),
+    503: errorResponse("Cleanup queue unavailable; nothing was deleted"),
   },
 });

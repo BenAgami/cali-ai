@@ -49,6 +49,13 @@ export type UpsertGoalValues = z.infer<typeof upsertGoalSchema>;
 export const deleteAccountSchema = confirmEmailSchema.pick({ code: true });
 export type DeleteAccountValues = z.infer<typeof deleteAccountSchema>;
 
+export const deleteUnderageAccountSchema = z.object({
+  birthDate: birthDateSchema,
+});
+export type DeleteUnderageAccountValues = z.infer<
+  typeof deleteUnderageAccountSchema
+>;
+
 export const goalSchema = z.object({
   goalType: z.enum(GOAL_TYPES),
   title: z.string(),

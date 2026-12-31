@@ -40,6 +40,7 @@ import {
   aiConsentSchema,
   aiConsentStatusSchema,
   deleteAccountSchema,
+  deleteUnderageAccountSchema,
   saveBodyMetricResponseSchema,
   generateWorkoutPlanSchema,
   workoutGenerationPreviewSchema,
@@ -121,6 +122,10 @@ export const BodyMetricBody = registry.register(
 export const DeleteAccountBody = registry.register(
   "DeleteAccountBody",
   deleteAccountSchema,
+);
+export const DeleteUnderageAccountBody = registry.register(
+  "DeleteUnderageAccountBody",
+  deleteUnderageAccountSchema,
 );
 export const AiConsentBody = registry.register(
   "AiConsentBody",

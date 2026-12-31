@@ -390,6 +390,7 @@ describe("/api/users/me/deletion", () => {
       ["post", "/api/users/me/ai-consent"],
       ["post", "/api/users/me/deletion/code"],
       ["post", "/api/users/me/deletion"],
+      ["post", "/api/users/me/deletion/underage"],
       ["post", "/api/auth/email-verification"],
       ["post", "/api/auth/email-verification/confirm"],
       ["patch", "/api/auth/email-verification/email"],
