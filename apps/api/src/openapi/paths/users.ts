@@ -38,6 +38,7 @@ registry.registerPath({
   path: "/users/me",
   tags: ["Users"],
   summary: "Update current user profile",
+  description: "Send `sex: null` to remove a saved answer.",
   security: [bearerAuth],
   request: {
     body: {
@@ -47,7 +48,9 @@ registry.registerPath({
   },
   responses: {
     200: successResponse(UpdateProfileResponse, "Updated user profile"),
-    400: errorResponse("Validation error"),
+    400: errorResponse(
+      "Validation error, or a birth date below the minimum age (BELOW_MINIMUM_AGE); nothing was saved",
+    ),
     401: errorResponse("Unauthorized"),
     404: errorResponse("User not found"),
     409: errorResponse("Username already taken"),

@@ -2,23 +2,29 @@ import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 import { getPrismaClient } from "@repo/db";
-import type {
-  AiConsentValues,
-  UpdateProfileValues,
-  UpsertGoalValues,
+import {
+  API_ERROR_CODES,
+  isBelowMinimumAge,
+  type AiConsentValues,
+  type UpdateProfileValues,
+  type UpsertGoalValues,
 } from "@repo/common";
 
-import { ConflictError, NotFoundError } from "../errors";
+import { BadRequestError, ConflictError, NotFoundError } from "../errors";
 
 import {
   PrismaErrorCode,
   isPrismaKnownRequestError,
 } from "../utils/prismaErrorCodes";
 import { avatarKeyPrefix } from "../utils/avatarKeyPrefix";
+import { fromCalendarDate, toCalendarDate } from "../utils/calendarDate";
 import { normalizeString } from "../utils/normalizeString";
 
 import { r2Client } from "../lib/r2";
 import { env } from "../config/env";
+
+const toBirthDateField = (birthDate: Date | null): string | null =>
+  birthDate && toCalendarDate(birthDate);
 
 export class UserService {
   private get prisma() {
@@ -58,6 +64,8 @@ export class UserService {
         username: true,
         avatarUrl: true,
         experienceLevel: true,
+        birthDate: true,
+        sex: true,
         createdAt: true,
         updatedAt: true,
         role: true,
@@ -89,10 +97,12 @@ export class UserService {
       throw new NotFoundError("User not found");
     }
 
-    const { bodyMetrics, emailVerifiedAt, passwordHash, ...rest } = user;
+    const { birthDate, bodyMetrics, emailVerifiedAt, passwordHash, ...rest } =
+      user;
 
     return {
       ...rest,
+      birthDate: toBirthDateField(birthDate),
       isEmailVerified: emailVerifiedAt !== null,
       hasPassword: passwordHash !== null,
       bodyMetric: bodyMetrics[0] ?? null,
@@ -125,6 +135,13 @@ export class UserService {
   }
 
   async updateProfile(uuid: string, data: UpdateProfileValues) {
+    if (data.birthDate && isBelowMinimumAge(data.birthDate, new Date())) {
+      throw new BadRequestError(
+        "You can't use Cali AI with this birth date.",
+        API_ERROR_CODES.BELOW_MINIMUM_AGE,
+      );
+    }
+
     try {
       const user = await this.prisma.user.update({
         where: { uuid },
@@ -134,6 +151,10 @@ export class UserService {
           ...(data.experienceLevel && {
             experienceLevel: data.experienceLevel,
           }),
+          ...(data.birthDate && {
+            birthDate: fromCalendarDate(data.birthDate),
+          }),
+          ...(data.sex !== undefined && { sex: data.sex }),
         },
         select: {
           uuid: true,
@@ -142,13 +163,15 @@ export class UserService {
           fullName: true,
           avatarUrl: true,
           experienceLevel: true,
+          birthDate: true,
+          sex: true,
           createdAt: true,
           updatedAt: true,
           role: true,
         },
       });
 
-      return user;
+      return { ...user, birthDate: toBirthDateField(user.birthDate) };
     } catch (error) {
       if (
         isPrismaKnownRequestError(error) &&

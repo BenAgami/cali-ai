@@ -24,6 +24,7 @@ import {
   createRecordedSetSchema,
   EXPERIENCE_LEVELS,
   GOAL_TYPES,
+  SEXES,
   exerciseDetailSchema,
   workoutPlanWithExercisesSchema,
   workoutRunResponseSchema,
@@ -60,6 +61,15 @@ const decimalString = () =>
   z.string().openapi({
     description: "Decimal value serialized as a string",
     example: "12.50",
+  });
+
+const birthDateField = () =>
+  z.iso.date().nullable().openapi({ example: "1998-04-23" });
+
+const sexField = () =>
+  z.enum(SEXES).nullable().openapi({
+    description:
+      "With a birth date saved, null means the person skipped the question.",
   });
 
 const RoleEnum = z.enum(enumValues(Role));
@@ -265,6 +275,8 @@ export const UserProfileResponse = registry.register(
         "False for an account that only signs in with a provider, such as Google.",
     }),
     experienceLevel: ExperienceLevelEnum.nullable(),
+    birthDate: birthDateField(),
+    sex: sexField(),
     createdAt: isoDateTime(),
     updatedAt: isoDateTime(),
     role: RoleEnum,
@@ -300,6 +312,8 @@ export const UpdateProfileResponse = registry.register(
     fullName: z.string(),
     avatarUrl: z.string().nullable(),
     experienceLevel: ExperienceLevelEnum.nullable(),
+    birthDate: birthDateField(),
+    sex: sexField(),
     createdAt: isoDateTime(),
     updatedAt: isoDateTime(),
     role: RoleEnum,
