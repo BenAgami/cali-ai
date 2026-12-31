@@ -44,6 +44,11 @@ export type ColorTokens = {
   pageGlow: string;
   /** Lights the athlete on During a workout. */
   previewGlow: string;
+  /** The marks of a ruler or dial. */
+  minorMark: string;
+  majorMark: string;
+  /** Around the accent line that points at the chosen mark. */
+  pointerOutline: string;
 };
 
 export const colorTokens: Record<ThemeNames, ColorTokens> = {
@@ -86,6 +91,9 @@ export const colorTokens: Record<ThemeNames, ColorTokens> = {
       "radial-gradient(75% 70% at 50% 0%, rgba(255,250,240,0.16), rgba(255,250,240,0.05) 45%, rgba(255,250,240,0) 100%)",
     previewGlow:
       "radial-gradient(60% 75% at 74% 32%, rgba(255,250,240,0.24), rgba(255,250,240,0.05) 60%, rgba(255,250,240,0) 100%)",
+    minorMark: "#747982",
+    majorMark: "#D5D8DC",
+    pointerOutline: "rgba(23,19,10,0.55)",
   },
   light: {
     background: "#E4E8EB",
@@ -126,6 +134,9 @@ export const colorTokens: Record<ThemeNames, ColorTokens> = {
       "radial-gradient(90% 80% at 40% 0%, rgba(255,255,255,0.95), rgba(255,255,255,0) 100%)",
     previewGlow:
       "radial-gradient(60% 75% at 74% 32%, #FFFFFF, rgba(255,255,255,0) 100%)",
+    minorMark: "#7E858F",
+    majorMark: "#2B2F36",
+    pointerOutline: "rgba(23,19,10,0.9)",
   },
 };
 
@@ -172,6 +183,7 @@ export const controlSize = {
   codeSlot: 62,
   segmentedControl: 48,
   stepIcon: 52,
+  wheelRow: 44,
   sheetAction: 60,
   row: 56,
   rowWithDetail: 66,
@@ -262,4 +274,19 @@ export const typography = {
     fontVariant: ["tabular-nums"],
   },
   code: { ...semiBold, fontSize: 26, lineHeight: 32 },
+  wheelRow: {
+    ...semiBold,
+    fontSize: 26,
+    lineHeight: 34,
+    letterSpacing: -0.78,
+    fontVariant: ["tabular-nums"],
+  },
+  /** Has no line height, for the same reason as `input`. */
+  measurement: {
+    ...semiBold,
+    fontSize: 58,
+    letterSpacing: -2.32,
+    fontVariant: ["tabular-nums"],
+  },
+  measurementUnit: { ...medium, fontSize: 20, lineHeight: 26 },
 } as const satisfies Record<string, TextStyle>;
