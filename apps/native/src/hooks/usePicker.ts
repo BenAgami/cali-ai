@@ -17,6 +17,8 @@ import { getPickerGlide } from "@repo/common";
 const FOLLOW_MS = 160;
 /** A finger that moves less is tapping. */
 const TAP_SLOP = 4;
+/** A finger that moves this far up or down on the dial scrolls the page. */
+const SCROLL_SLOP = 10;
 const GLIDE_EASING = Easing.out(Easing.poly(4));
 
 type PickerOptions = {
@@ -129,9 +131,17 @@ export const usePicker = ({
     const isHorizontal = axis === "x";
     const marksPerPixel = (growsToward === "end" ? -1 : 1) / pixelsPerMark;
 
+    // Both report a touch at once, but only a sideways drag moves the dial.
+    const pan = isHorizontal
+      ? Gesture.Pan()
+          .activeOffsetX([-TAP_SLOP, TAP_SLOP])
+          .failOffsetY([-SCROLL_SLOP, SCROLL_SLOP])
+      : Gesture.Pan().minDistance(0);
+    // The dial's gesture has already waited for the finger to move this far.
+    const slop = isHorizontal ? 0 : TAP_SLOP;
+
     return (
-      Gesture.Pan()
-        .minDistance(0)
+      pan
         // A drag starts only once the finger moves. Touching stops a glide.
         .onBegin(() => {
           cancelAnimation(position);
@@ -143,7 +153,7 @@ export const usePicker = ({
         })
         .onUpdate((event) => {
           const moved = isHorizontal ? event.translationX : event.translationY;
-          if (!hasDragged.get() && Math.abs(moved) < TAP_SLOP) return;
+          if (!hasDragged.get() && Math.abs(moved) < slop) return;
           hasDragged.set(true);
           const next = dragStart.get() + moved * marksPerPixel;
           position.set(Math.min(max, Math.max(min, next)));
