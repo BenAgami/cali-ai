@@ -775,6 +775,11 @@
       "textIndex": 18
     },
     {
+      "name": "expo-audio",
+      "licence": "MIT",
+      "textIndex": 18
+    },
+    {
       "name": "expo-constants",
       "licence": "MIT",
       "textIndex": 18
